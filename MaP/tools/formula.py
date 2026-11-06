@@ -100,7 +100,8 @@ def shell(k, b):
     k.box(b["line"], -HALF, HALF, 0, 0.125, z0, z0 + 2.5)          # threshold strip
 
 def props(k, b):
-    """Four trees of the biome's own kind (two per side, by the walls) and one landmark on the +x side.
+    """Heroes are natural landmarks, never buildings (Design: nothing human-made; the Jungle Ruins
+    are the one historic exception). Four trees of the biome's own kind (two per side, by the walls) and one landmark on the +x side.
     The middle of the lane (|x| < 20) stays clear for the orb."""
     z0, z1 = b["z0"], b["z1"]; L = z1 - z0
     trees = [(-31, z0 + L * 0.25), (-31, z0 + L * 0.75), (31, z0 + L * 0.14), (31, z0 + L * 0.88)]
@@ -140,43 +141,90 @@ def palm(k, b, x, z):                     # Jungle Ruins: a leaning palm
         k.boxc(l1, cx + dx * 5.5, 20.5, z + dz * 5.5, 9 if dx else 2.5, 1, 2.5 if dx else 9)
         k.boxc(l1, cx + dx * 10, 19.5, z + dz * 10, 3.5 if dx else 2.5, 1, 2.5 if dx else 3.5)
 
-def windmill(k, b, x, z):                 # Meadow landmark: a windmill
-    k.boxc("Md_White", x, 11, z, 10, 22, 10)
-    for w, y in ((12, 23), (9, 25), (6, 27), (3, 29)):
-        k.boxc("Md_Pink", x, y, z, w, 2, w)
-    k.boxc("Md_Trunk", x - 5.25, 2.75, z, 0.5, 5.5, 3.5)             # door, facing the lane
-    k.boxc("Md_Trunk", x - 5.75, 17, z, 1.5, 2, 2)                  # blade hub
-    for deg in (45, 135):
-        k.boxr("Md_Yellow", x - 6.75, 17, z, 0.75, 24, 3, "x", deg)   # sails
+def flower(k, x, z, h, r):                # one sunflower: stem height h, head radius r, face to the lane (-x)
+    k.boxc("Md_Leaf2", x, h / 2, z, 0.3 * r, h, 0.3 * r)                   # stem
+    for i, y in enumerate((h * 0.3, h * 0.5, h * 0.7)):                      # leaves, alternating sides
+        sd = 1 if i % 2 == 0 else -1
+        k.boxr("Md_Leaf", x, y, z + sd * r * 0.55, 1.25, 1.5, r, "x", sd * 28)
+    hy = h + r * 0.4
+    for deg in (0, 45):                                                      # green back of the head
+        k.boxr("Md_Leaf", x + 0.9, hy, z, 1.25, r * 1.35, r * 1.35, "x", deg)
+    n = 12 if r > 5 else 8
+    for i in range(n):                                                       # outer petals
+        a = math.radians(i * 360 / n)
+        k.boxr("Md_Yellow", x - 0.1, hy + math.sin(a) * r, z + math.cos(a) * r, 1.25, r * 0.6, r * 0.6, "x", 45)
+    if r > 5:
+        for i in range(n):                                                   # inner petals, between them
+            a = math.radians(i * 360 / n + 15)
+            k.boxr("Md_Yellow", x - 0.4, hy + math.sin(a) * r * 0.72, z + math.cos(a) * r * 0.72, 1.25, r * 0.42, r * 0.42, "x", 45)
+    for deg in (0, 45):                                                      # seed disc
+        k.boxr("Md_Trunk", x - 0.75, hy, z, 1.25, r, r, "x", deg)
+    for dy, dz in ((0, 0), (1.3, 1.3), (-1.3, 1.3), (1.3, -1.3), (-1.3, -1.3)):  # seeds
+        k.boxc("Md_Hole", x - 1.45, hy + dy * r / 7, z + dz * r / 7, 0.3, r * 0.14, r * 0.14)
 
-def henge(k, b, x, z):                    # Windy Highlands landmark: a standing-stone gate
-    st = b["rock"]
-    k.boxc(st, x, 7, z - 5, 4, 14, 3)
-    k.boxc(st, x, 7, z + 5, 4, 14, 3)
-    k.boxc(st, x, 15.25, z, 5, 2.5, 14.5)                            # lintel
-    for dz, h in ((-14, 10), (14, 9), (-22, 7), (22, 6)):
-        k.boxc(st, x + 2, h / 2, z + dz, 3.5, h, 3)
+def sunflower(k, b, x, z):                # Meadow landmark: a giant sunflower with a small one beside it
+    flower(k, x, z, 22, 7)
+    flower(k, x + 3, z + 9, 12, 4)
+    k.boxc("Md_Grass2", x + 1, 0.5, z + 3, 9, 1, 15)                       # a grass tuft at their feet
+    for dz in (-5, 1, 8):
+        k.boxc("Md_Clover", x - 3.5, 0.6, z + dz, 2.5, 1.2, 2.5)
 
-def igloo(k, b, x, z):                    # Tundra landmark: an igloo
-    snow, dark = b["snow"], "Tg_CaveDark"
-    for w, y, h in ((17, 2, 4), (15, 6, 4), (12, 9.5, 3), (8, 12, 2), (4, 13.5, 1)):
-        k.boxc(snow, x, y, z, w, h, w)
-    k.boxc(snow, x - 10.5, 2.5, z, 5, 5, 6)                         # entrance tunnel, toward the lane
-    k.boxc(dark, x - 13.05, 2, z, 0.1, 3.5, 3)
+def henge(k, b, x, z):                    # Windy Highlands landmark: a standing-stone circle around a great gate
+    st, st2 = "Fb_Travertine", "Fb_TravShade"                              # pale stone, so it stands off the walls
+    for dz in (-5.5, 5.5):                                                  # the gate's uprights
+        k.boxc(st, x, 8, z + dz, 4.5, 16, 3.5)
+        k.boxc("Wh_Lichen", x - 2.35, 6 + dz * 0.3, z + dz, 0.2, 3, 2)      # lichen on the lane side
+        k.boxc("Wh_Heather", x - 1.5, 0.75, z + dz, 3, 1.5, 4.5)
+    k.boxc(st2, x, 17.5, z, 5.5, 3, 16.5)                                   # lintel
+    k.boxc("Wh_Moss", x, 19.2, z, 5.3, 0.4, 16)                             # moss on top
+    k.boxc("Wh_RidgeStone", x - 1, 0.75, z, 6, 1.5, 4)                      # altar stone in the gate
+    for dx, dz, h, w in ((2, -14, 12, 3.5), (2, 14, 11, 3.5), (3.5, -22, 9, 3), (3.5, 22, 8, 3),
+                         (-6, -11, 6, 2.5), (-6, 11, 5, 2.5)):              # the ring of stones
+        k.boxc(st if h > 8 else st2, x + dx, h / 2, z + dz, w + 0.5, h, w)
+        k.boxc("Wh_Moss", x + dx, h + 0.2, z + dz, w + 0.3, 0.4, w - 0.2)
+        k.boxc("Wh_Heather2", x + dx - 1, 0.6, z + dz, 2.5, 1.2, 3)
+    k.boxr(st2, x + 6, 1.5, z - 30, 3.5, 3, 11, "y", 25)                    # a fallen stone
 
-def temple(k, b, x, z):                   # Jungle Ruins landmark: a step temple
-    s1, s2, moss, dark = "Jr_Stone2", "Jr_Stone", "Jr_Moss", "Jr_Dark"
-    for i, (w, y) in enumerate(((22, 2), (17, 6), (12, 10))):
+def ice_spire(k, b, x, z):                # Tundra landmark: a spire of ice crystals out of a frozen pool
+    snow, cr, deep, glow, light = b["snow"], "Tg_Crystal", "Tg_IceDeep", "Tg_CaveGlow", "Tg_IceLight"
+    k.boxc("Tg_Frozen", x - 1, 0.12, z, 20, 0.25, 22)                       # frozen pool
+    k.boxc(snow, x, 1, z, 13, 2, 13)                                        # snow mound
+    k.boxc(snow, x, 2.5, z, 8.5, 1.5, 8.5)
+    for deg in (0, 45):                                                     # the main crystal, eight-sided
+        k.boxr(cr, x, 15, z, 5.5, 26, 5.5, "y", deg)
+    k.boxr(cr, x, 29, z, 3.6, 3.6, 3.6, "y", 45)                            # its point
+    k.boxc(cr, x, 29.5, z, 2.4, 5, 2.4)
+    k.boxr(glow, x - 5, 2.75, z + 1.5, 1.6, 5.5, 1.6, "z", -14)             # a small glowing crystal in front
+    for dx, dz, h, deg, m in ((2.5, -4.5, 15, -22, deep), (2.5, 4.5, 13, 20, cr), (1, -2.5, 9, -12, light),
+                              (-2.5, 3.5, 8, 18, deep), (3.5, 0, 11, 0, deep)):
+        k.boxr(m, x + dx, 2 + h / 2, z + dz, 2.6, h, 2.6, "x", deg)       # side crystals, leaning out
+    k.boxr(cr, x - 3, 4.5, z - 3, 2.2, 7, 2.2, "z", 18)
+    for dz in (-8, -2, 6, 9):                                               # shards on the ice
+        k.boxr(light, x - 6.5, 0.9, z + dz, 1.2, 1.6, 1.2, "y", 45)
+
+def temple(k, b, x, z):                   # Jungle Ruins landmark: a step temple with a fire on top
+    s1, s2, moss, dark = "Fb_Sinter", "Fb_Sinter2", "Jr_Moss", "Jr_Dark"  # sandstone, so it stands off the walls
+    tiers = ((22, 2), (17, 6), (12, 10), (8, 14))
+    for i, (w, y) in enumerate(tiers):
         k.boxc(s1 if i % 2 == 0 else s2, x, y, z, w, 4, w)
-        k.boxc(moss, x, y + 2.1, z, w - 2, 0.2, w - 2)
-    k.boxc(s2, x, 14.5, z, 7, 5, 7)                                  # shrine
-    k.boxc(moss, x, 17.1, z, 7.5, 0.2, 7.5)
-    k.boxc(dark, x - 3.55, 13.75, z, 0.1, 3, 2.5)                    # shrine door, facing the lane
-    for i in range(3):                                               # stairs up the lane side
-        k.boxc(s1, x - 11.75 - 0 + i * 2.5 + 0, 1 + i * 2, z, 2.5, 2 + i * 4, 5)
+        k.boxc(moss, x, y + 2.1, z, w - 1.5, 0.2, w - 1.5)
+        for dz in (-w * 0.32, w * 0.3):                                     # vines over the lane-side face
+            k.boxc("Jr_Vine", x - w / 2 - 0.15, y + 0.5, z + dz, 0.3, 3, 1.2)
+    k.boxc(s2, x, 18.5, z, 6, 5, 6)                                         # shrine
+    k.boxc(s1, x, 21.5, z, 7.5, 1, 7.5)                                     # its roof
+    k.boxc(moss, x, 22.1, z, 7, 0.2, 7)
+    k.boxc(s2, x, 22.75, z, 3, 1.5, 3)
+    k.boxc(dark, x - 3.05, 17.75, z, 0.1, 3.5, 2.5)                         # shrine door, facing the lane
+    k.boxr("Jr_Gold", x - 3.15, 20.4, z, 0.3, 1.4, 1.4, "x", 45)            # a gold sun above it
+    k.boxc("Fb_Flame", x, 24.2, z, 1.6, 1.5, 1.6)                           # the shrine's fire
+    for j in range(8):                                                      # stairs up the lane side
+        k.boxc(s1, x - 11.6 + j * 1.25, j + 1, z, 1.25, 2 * (j + 1), 5)
+    for dz in (-4, 4):                                                      # braziers at the foot
+        k.boxc(s2, x - 12, 1.5, z + dz, 1.5, 3, 1.5)
+        k.boxc("Fb_Flame", x - 12, 3.6, z + dz, 1.1, 1.2, 1.1)
 
 TREES = {"trees": oak, "boulders": windswept, "pines": pine, "jungle": palm}
-HEROES = {"trees": windmill, "boulders": henge, "pines": igloo, "jungle": temple}
+HEROES = {"trees": sunflower, "boulders": henge, "pines": ice_spire, "jungle": temple}
 
 def archive():
     arch = bpy.data.collections.get("ARCHIVE_pre_formula")

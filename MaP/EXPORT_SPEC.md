@@ -152,9 +152,13 @@ Roblox studs:
   0.625 inward, a 2.5-deep threshold strip where each biome starts, and a few props by the walls.
 - Props per biome (the quick sweep): four trees, one kind per biome, at (-31, 25% and 75% of the
   biome) and (31, 14% and 88%), and one hero item at (31, 50%) so a biome is named at a glance:
-  Meadow an oak and a windmill, Windy Highlands a wind-bent tree and a standing-stone henge, Tundra
-  a snowy pine and an igloo, Jungle Ruins a palm and a step temple (`TREES` and `HEROES`).
-- Parts per biome: Meadow 79, Windy Highlands 77, Tundra 109, Jungle Ruins 142 (1,170 to 1,489
+  Meadow an oak and a giant sunflower with a small one beside it, Windy Highlands a wind-bent tree
+  and a ring of pale standing stones around a great gate, Tundra a snowy pine and an ice-crystal
+  spire out of a frozen pool, Jungle Ruins a palm and a sandstone step temple with braziers and a
+  fire on top (`TREES` and `HEROES`). Heroes use a colour that stands off the biome's walls (the
+  henge and temple borrow the Geyser Flats' pale travertine and sinter). Heroes are natural landmarks, never buildings (the Design tab's "nothing human-made";
+  the Jungle Ruins are the one historic exception).
+- Parts per biome: Meadow 132, Windy Highlands 98, Tundra 120, Jungle Ruins 165 (1,170 to 1,489
   each before).
 - Reef (biome 5) keeps its crafted layout but its floor and walls are blues (`Reef_Rock`,
   `Reef_RockLight`, `Reef_RockBand`, `Reef_Sand`, `Rf_Sand2`, `Reef_Lagoon` in

@@ -265,6 +265,112 @@ local function grade(): ColorCorrectionEffect
 	return g :: ColorCorrectionEffect
 end
 
+-- The reveal ladder's sky (Design, Nov 10), from Epic up: the picture tints toward the rarity's
+-- colour and the day turns (purple for an Epic, dusk for a Legendary, near night for a Mythic,
+-- where only the orb is lit). Local to this client; `seconds` to get there. skyBack() undoes it.
+local skyWas: { clock: number, brightness: number }? = nil
+local function skyFor(rank: number, color: Color3, seconds: number)
+	if rank < 4 then
+		return
+	end
+	if skyWas == nil then
+		skyWas = { clock = Lighting.ClockTime, brightness = Lighting.Brightness }
+	end
+	local info = TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	local g = Lighting:FindFirstChild("RevealSky") :: ColorCorrectionEffect?
+	if g == nil then
+		local made = Instance.new("ColorCorrectionEffect")
+		made.Name = "RevealSky"
+		made.Parent = Lighting
+		g = made
+	end
+	local tint = Color3.new(1, 1, 1):Lerp(color, if rank == 4 then 0.45 elseif rank == 5 then 0.3 else 0.2)
+	TweenService:Create(g :: ColorCorrectionEffect, info, { TintColor = tint }):Play()
+	if rank == 5 then
+		TweenService:Create(Lighting, info, { ClockTime = 17.85 }):Play() -- dusk
+	elseif rank >= 6 then
+		TweenService:Create(Lighting, info, { ClockTime = 23.5, Brightness = 0.4 }):Play() -- near night
+	end
+end
+
+local function skyBack(seconds: number)
+	local was = skyWas
+	skyWas = nil
+	local info = TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+	local g = Lighting:FindFirstChild("RevealSky")
+	if g and g:IsA("ColorCorrectionEffect") then
+		TweenService:Create(g, info, { TintColor = Color3.new(1, 1, 1) }):Play()
+	end
+	if was then
+		TweenService:Create(Lighting, info, { ClockTime = was.clock, Brightness = was.brightness }):Play()
+	end
+end
+
+-- Wind gathering around the cloud (Epic up): pale streaks circling the orb. Returns its stop.
+local function wind(center: Vector3, color: Color3): () -> ()
+	local arm = Instance.new("Part")
+	arm.Name = "RevealWind"
+	arm.Anchored = true
+	arm.CanCollide = false
+	arm.CanQuery = false
+	arm.CanTouch = false
+	arm.Transparency = 1
+	arm.Size = Vector3.one
+	arm.Position = center
+	local emitters = {}
+	for i = 1, 3 do
+		local at = Instance.new("Attachment")
+		at.Position = CFrame.Angles(0, i * math.pi * 2 / 3, 0):VectorToWorldSpace(Vector3.new(13, -3 + i, 0))
+		at.Parent = arm
+		local e = Instance.new("ParticleEmitter")
+		e.Rate = 26
+		e.Lifetime = NumberRange.new(0.5, 0.8)
+		e.Speed = NumberRange.new(0)
+		e.Size = NumberSequence.new(0.9, 0)
+		e.Transparency = NumberSequence.new(0.35, 1)
+		e.LightEmission = 0.8
+		e.Color = ColorSequence.new(Color3.new(1, 1, 1), color)
+		e.LockedToPart = false
+		e.Parent = at
+		table.insert(emitters, e)
+	end
+	arm.Parent = workspace
+	local spin = RunService.Heartbeat:Connect(function(dt)
+		arm.CFrame *= CFrame.Angles(0, dt * 4.5, 0)
+	end)
+	return function()
+		spin:Disconnect()
+		for _, e in emitters do
+			e.Enabled = false
+		end
+		task.delay(1, arm.Destroy, arm)
+	end
+end
+
+-- A shaft of light rising from the orb (Legendary up). Returns the part; the caller fades it.
+local function shaft(center: Vector3, color: Color3, seconds: number): Part
+	local beam = Instance.new("Part")
+	beam.Name = "RevealShaft"
+	beam.Shape = Enum.PartType.Cylinder
+	beam.Material = Enum.Material.Neon
+	beam.Color = color:Lerp(Color3.new(1, 1, 1), 0.5)
+	beam.Anchored = true
+	beam.CanCollide = false
+	beam.CanQuery = false
+	beam.CanTouch = false
+	beam.CastShadow = false
+	beam.Transparency = 1
+	beam.Size = Vector3.new(1, 0.6, 0.6)
+	beam.CFrame = CFrame.new(center) * CFrame.Angles(0, 0, math.pi / 2)
+	beam.Parent = workspace
+	TweenService:Create(beam, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		Size = Vector3.new(120, 1.1, 1.1),
+		CFrame = CFrame.new(center + Vector3.new(0, 60, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+		Transparency = 0.6,
+	}):Play()
+	return beam
+end
+
 -- Sparkles drawn into the orb from all around while it charges.
 local function chargeField(center: Vector3, color: Color3): (Part, ParticleEmitter)
 	local field = Instance.new("Part")
@@ -294,7 +400,7 @@ local function chargeField(center: Vector3, color: Color3): (Part, ParticleEmitt
 end
 
 -- The creature's little show while its card is up: a hop as it lands, then a bob, wings flapping.
-local function pose(model: Model, base: CFrame, until_: () -> boolean)
+local function pose(model: Model, base: CFrame, until_: () -> boolean, signature: boolean?)
 	local body = model:FindFirstChild("Body") :: BasePart?
 	local wings = {}
 	if body then
@@ -314,9 +420,17 @@ local function pose(model: Model, base: CFrame, until_: () -> boolean)
 		end
 		local t = os.clock() - t0
 		local hop = if t < 0.45 then math.sin(t / 0.45 * math.pi) * 1.4 else math.abs(math.sin(t * 3)) * 0.3
-		model:PivotTo(base + Vector3.new(0, hop, 0))
+		if signature then
+			-- the signature pose (Epic up): reared up, chest out, wings spread wide and held
+			local rear = math.rad(-22) * math.min(t / 0.5, 1)
+			model:PivotTo((base + Vector3.new(0, hop * 0.4, 0)) * CFrame.Angles(rear, 0, 0))
+		else
+			model:PivotTo(base + Vector3.new(0, hop, 0))
+		end
 		if body then
-			local flap = math.rad(35) * math.sin(t * (if t < 0.6 then 22 else 9))
+			local flap = if signature
+				then math.rad(-48) * math.min(t / 0.5, 1) + math.rad(4) * math.sin(t * 3)
+				else math.rad(35) * math.sin(t * (if t < 0.6 then 22 else 9))
 			for _, w in wings do
 				w.part.CFrame = body.CFrame * w.rel * CFrame.Angles(0, 0, w.side * flap)
 			end
@@ -358,7 +472,7 @@ end
 -- The scene (Nov 7; sharpened, pass 2): from your hand to the cloud as a cutscene, the build-up,
 -- the crack; then the bars go, you're free and the camera follows you again while the new
 -- creature shows off and comes to your hand.
-local function scene(creature: any)
+local function scene(creature: any, res: any)
 	local r0 = root()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -367,6 +481,14 @@ local function scene(creature: any)
 	local r = rarity(creature.rank)
 	local pc = pace(creature.rank)
 	local center = c.CENTER + Vector3.new(0, ORB_Y, 0)
+	local rank = creature.rank
+	local kind = Creatures.get(creature.species)
+	-- the burst and the entrance are in the creature's own colours: that's the payoff
+	local own = if kind then kind.color else r.color
+	local ownTip = if kind then kind.tip else r.color
+	if creature.golden then
+		own, ownTip = Color3.fromRGB(255, 205, 70), Color3.fromRGB(255, 240, 170)
+	end
 	-- hold still for the cutscene part (your own character; the speeds come back at the crack)
 	local walk, jump = 0, 0
 	if humanoid then
@@ -483,6 +605,10 @@ local function scene(creature: any)
 	}):Play()
 	-- the charge's shimmer speeds up and swells as it builds
 	local hum = Sfx.loop("charge", 0.2)
+	-- the ladder (Nov 10): each step up adds to the one below
+	skyFor(rank, r.color, charge * 0.8) -- Epic: the sky tints; Legendary: dusk; Mythic: near night
+	local stopWind = if rank >= 4 then wind(center, r.color) else nil
+	local light2 = if rank >= 5 then shaft(center, r.color, charge) else nil
 	do
 		local t0 = os.clock()
 		local charging = RunService.RenderStepped:Connect(function()
@@ -509,6 +635,13 @@ local function scene(creature: any)
 	emitter.Rate = 0
 	if hum then
 		hum:Destroy()
+	end
+	if stopWind then
+		stopWind()
+	end
+	if rank >= 6 then
+		-- Mythic: a beat of silence in the dark, only the orb lit
+		task.wait(0.7)
 	end
 
 	-- The crack: everything holds for a beat (longer the rarer), then a white flash, a
@@ -538,8 +671,13 @@ local function scene(creature: any)
 	task.delay(0.35, ring.Destroy, ring)
 	task.delay(0.5, field.Destroy, field)
 	burst.Position = center
-	sparks.Color = ColorSequence.new(Color3.new(1, 1, 1), r.color)
+	sparks.Color = ColorSequence.new(own, ownTip)
 	sparks:Emit(30 + 12 * creature.rank)
+	skyBack(1.4)
+	if light2 then
+		TweenService:Create(light2, TweenInfo.new(0.5), { Transparency = 1 }):Play()
+		task.delay(0.55, light2.Destroy, light2)
+	end
 	TweenService:Create(orb, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		Size = Vector3.one * 8,
 		Transparency = 1,
@@ -568,10 +706,39 @@ local function scene(creature: any)
 	end)
 	TweenService:Create(grow, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Value = SHOW_SCALE }):Play()
 	local posing = true
-	task.delay(0.36, function()
+	local signature = rank >= 4 -- from Epic up it strikes its signature pose
+	task.spawn(function()
+		task.wait(0.36)
+		if rank >= 6 and model.Parent then
+			-- Mythic: one flight lap around the cloud before the pose
+			local t0 = os.clock()
+			local lap = 2.2
+			local radius = 15
+			local start = math.atan2(base.Position.Z - c.CENTER.Z, base.Position.X - c.CENTER.X)
+			local flying: RBXScriptConnection
+			local arrived = false
+			flying = RunService.RenderStepped:Connect(function()
+				local a = math.clamp((os.clock() - t0) / lap, 0, 1)
+				local e = a * a * (3 - 2 * a)
+				local out = math.sin(a * math.pi) -- out to the lap and back to the middle
+				local angle = start + e * math.pi * 2
+				local at = Vector3.new(c.CENTER.X + math.cos(angle) * radius * out, feet.Y + 5 * out, c.CENTER.Z + math.sin(angle) * radius * out)
+				local ahead = Vector3.new(-math.sin(angle), 0, math.cos(angle))
+				if model.Parent then
+					model:PivotTo(if out > 0.05 then CFrame.lookAt(at, at + ahead) * CFrame.Angles(0, 0, math.rad(-18) * out) else base)
+				end
+				if a >= 1 then
+					flying:Disconnect()
+					arrived = true
+				end
+			end)
+			while not arrived do
+				task.wait()
+			end
+		end
 		pose(model, base, function()
 			return not posing
-		end)
+		end, signature)
 	end)
 	task.delay(0.2, SwingAnimator.Cheer) -- you cheer as it pops out
 
@@ -585,7 +752,14 @@ local function scene(creature: any)
 	if r0 and r0.Parent then
 		-- The shockwave knocks the camera back out of the way first (the creature appears where it
 		-- was), then it eases round to behind you, the creature in view ahead.
-		local back = CFrame.lookAt(r0.Position - dir * 12 + Vector3.new(0, 5, 0), r0.Position + dir * 6 + Vector3.new(0, 3, 0))
+		-- From Epic up the camera drops low, so the creature towers in its pose.
+		local back = if signature
+			then CFrame.lookAt(
+				-- low and off to your side, so you don't stand between the camera and the creature
+				r0.Position - dir * 5 + sideways * 9 + Vector3.new(0, 0.8 - r0.Position.Y + feet.Y - 2, 0),
+				Vector3.new(c.CENTER.X, feet.Y + (if kind then kind.size * 0.28 else 4), c.CENTER.Z)
+			)
+			else CFrame.lookAt(r0.Position - dir * 12 + Vector3.new(0, 5, 0), r0.Position + dir * 6 + Vector3.new(0, 3, 0))
 		local from = camera.CFrame
 		local kick = CFrame.lookAt(far + sideways * 6 + Vector3.new(0, 3, 0), aim)
 		local t2 = os.clock()
@@ -599,7 +773,8 @@ local function scene(creature: any)
 			end
 			local a = math.clamp((t - 0.2) / 0.6, 0, 1)
 			camera.CFrame = kick:Lerp(back, a * a * (3 - 2 * a))
-			if a >= 1 then
+			-- the low shot holds a moment (longer for a Mythic's lap) before the camera is yours again
+			if a >= 1 and t >= 0.8 + (if signature then (if rank >= 6 then 3.2 else 1.3) else 0) then
 				easing:Disconnect()
 				camera.CameraType = Enum.CameraType.Custom
 				if humanoid then
@@ -614,14 +789,16 @@ local function scene(creature: any)
 	-- the card, while the creature shows off
 	cardTitle.TextColor3 = r.color
 	cardName.Text = Creatures.name(creature.species, creature.golden)
-	cardRarity.Text = r.displayName
+	local dust = if type(res) == "table" and type(res.stardust) == "number" then res.stardust else 0
+	cardRarity.Text = if dust > 0 then `{r.displayName}  ·  +{dust} Stardust` else r.displayName
 	cardRarity.TextColor3 = r.color
+	cardTitle.Text = if type(res) == "table" and res.isNew == false then "ANOTHER ONE!" else "NEW CREATURE!"
 	card.Visible = true
 	local scale = card:FindFirstChildOfClass("UIScale") :: UIScale
 	scale.Scale = 0.6
 	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	onCard = true
-	wait(c.CARD_TIME)
+	wait(c.CARD_TIME + (if rank >= 6 then 2.4 elseif signature then 0.8 else 0)) -- the show earns its time
 	onCard = false
 	card.Visible = false
 	posing = false
@@ -685,7 +862,10 @@ local function otherReveal(info: any)
 		end)
 		task.wait(pc.float)
 		floating:Disconnect()
-		-- the charge
+		-- the charge (a Mythic's sky goes near night for everyone in the server)
+		if rank >= 6 then
+			skyFor(rank, r.color, pc.charge * 0.8)
+		end
 		local t2 = os.clock()
 		local charging = RunService.Heartbeat:Connect(function()
 			local a = math.clamp((os.clock() - t2) / pc.charge, 0, 1)
@@ -694,8 +874,11 @@ local function otherReveal(info: any)
 			orb.Position = center + Vector3.new(math.sin(k) * amp, math.abs(math.sin(k * 0.7)) * amp, math.cos(k * 1.2) * amp)
 			light.Brightness = 1.5 + 4 * a
 		end)
-		task.wait(pc.charge + pc.hitstop)
+		task.wait(pc.charge + pc.hitstop + (if rank >= 6 then 0.7 else 0))
 		charging:Disconnect()
+		if rank >= 6 then
+			skyBack(1.4)
+		end
 		-- the crack, heard from where you stand
 		local here = Instance.new("Attachment")
 		here.WorldPosition = center
@@ -789,11 +972,12 @@ local function open()
 		return Remotes.Function("OpenOrb"):InvokeServer()
 	end)
 	if ok and type(res) == "table" and res.ok and type(res.creature) == "table" then
-		local done, err = pcall(scene, res.creature)
+		local done, err = pcall(scene, res.creature, res)
 		if not done then
 			warn(`[RevealController] The opening scene failed: {err}`)
 			HandController.Arrive(res.creature.id)
 			rushing, onCard = false, false
+			skyBack(0.2)
 			Cutscene.End()
 			local g = Lighting:FindFirstChild("RevealGrade")
 			if g and g:IsA("ColorCorrectionEffect") then

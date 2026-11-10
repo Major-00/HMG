@@ -2,6 +2,13 @@
 
 Written so it can be pasted into a chat with Claude to update the Game Plan doc. Newest first.
 
+## Nov 10: the reveal ladder
+
+- **Built: the ladder by rarity.** Epic: the picture tints purple and wind circles the cloud. Legendary: dusk, and a shaft of light from the orb. Mythic: near night, a beat of silence, the burst, a flight lap around the cloud; everyone in the server sees the sky go dark.
+- **Built:** the burst is in the creature's own colours; from Epic up the camera drops low and the creature holds a signature pose (a placeholder until each creature has its own).
+- **Built:** the card says "NEW CREATURE!" the first time and "ANOTHER ONE!" after, and shows the Stardust the orb paid.
+- **Pending item 3 in CLAUDE.md ("the reveal ladder by rarity") is done**, apart from the real signature animations.
+
 ## Nov 10: funnel analytics
 
 - **Built:** the first-session funnel is sent to Roblox's analytics (Creator Hub, Analytics, Funnels): Joined, First lob, First catch, First reveal, First creature placed, First upgrade bought, Reached the Windy Highlands.

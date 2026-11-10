@@ -2,6 +2,16 @@
 
 Written so it can be pasted into a chat with Claude to update the Game Plan doc. Newest first.
 
+## Nov 10: the Lob Rings are built
+
+- **Built:** the Lob Rings replace the Lift and Altitude machine, the sky gauge and the x2 bubble, which are gone from the code. Stand on your spot in front of your fence: an orb forms on the ring, rides round it, flies to you, your character swings on its own and lobs it back through the middle, where it pops with "+N Lob Power". One hit every 2 seconds at every tier.
+- **The cap:** once your reach already lands past the end of your farthest biome, the rings run at a quarter speed (a hit every 8 seconds) and a line says "Lob farther to train at full speed".
+- **The glow:** every 20 to 35 seconds the ring glows for 6 seconds with an "x2" button in its middle; a tap doubles the next 5 hits, and the sign counts them down.
+- **Upgrading:** an Upgrade prompt at the stand (E, or a tap) buys the best ring you can afford; the new ring stands at your home for everyone.
+- **The sign** over each ring reads "Lob Rings" and "Splashy Ring · 3".
+- **On screen it now says "Lob Power"**, in Kanit, not "Power".
+- **To paint into CLAUDE.md:** its Training paragraph still says the Lob Rings are "decided, not built yet".
+
 ## Nov 10: upgrades can be bought (no menu yet)
 
 - **Built, server side:** launchers, orbs, Lob Ring tiers and home slots can be bought with Cash, any affordable tier at its own price. There is no shop menu yet, so players can't reach it.

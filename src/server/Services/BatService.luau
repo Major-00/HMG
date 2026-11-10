@@ -6,7 +6,7 @@
 --   * stepping onto the pad: after BatBack.DRAW_GRAB (the hand reaches the handle in the
 --     FungoDraw animation the batter's client plays) the bat moves to the hand;
 --   * stepping off: after BatBack.STOW_RELEASE the bat goes back on the back;
---   * sitting (a training machine): on the back.
+--   * on a home's Lob Ring stand (shared/RingZone): in the hand too, for the training swings.
 -- The batter's own client makes the same move at the animation's marker without waiting for
 -- this, so it never lags for them (FungoController). Checked ZONE_CHECK times a second; no
 -- per-frame work. The attribute BatOut on the character says where the server has put it.
@@ -20,6 +20,7 @@ local Shared = ReplicatedStorage.Shared
 local BatBack = require(Shared.BatBack)
 local BatPose = require(Shared.BatPose)
 local HitZone = require(Shared.HitZone)
+local RingZone = require(Shared.RingZone)
 
 local BatService = {}
 
@@ -89,7 +90,9 @@ local function step()
 		local root = character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
 		if root and root:IsA("BasePart") and humanoid then
-			local want = humanoid.SeatPart == nil and humanoid.Health > 0 and HitZone.onPad(root.Position)
+			local want = humanoid.SeatPart == nil
+				and humanoid.Health > 0
+				and (HitZone.onPad(root.Position) or RingZone.onAnyStand(root.Position))
 			if want ~= s.want then
 				s.want = want
 				-- the moment the hand meets the handle in the draw or stow

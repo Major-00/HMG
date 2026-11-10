@@ -77,27 +77,16 @@ function Formulas.reachToLeave(biomeIndex: number): number
 	return needs[math.clamp(biomeIndex, 1, #needs) + 1] or Tuning.Reach.CLIFF
 end
 
--- The machine's tier: one per biome reached, up to the last sky layer.
-function Formulas.machineTier(highestBiome: number): number
-	return math.clamp(highestBiome, 1, #Tuning.Training.LAYERS)
+-- The Lob Rings run slow once your reach already lands past the end of your farthest biome:
+-- hits at home never catch, so training alone never carries you through the lane.
+function Formulas.ringSlow(data: any): boolean
+	return Formulas.reach(data.power, data) >= Formulas.reachToLeave(data.highestBiome)
 end
 
--- Lift that Altitude step `level` needs (step 1 starts at 0 ft) on a machine of `tier`. Past the
--- machine's layer the air is thin: THIN_AIR times as much.
-function Formulas.liftNeeded(level: number, tier: number): number
-	local t = Tuning.Training
-	local need = t.LIFT_FIRST + t.LIFT_STEP * (math.max(level, 1) - 1)
-	if level > tier * t.STEPS_PER_LAYER then
-		need *= t.THIN_AIR
-	end
-	return need
-end
-
--- Altitude in feet: the steps climbed plus the share of this one.
-function Formulas.altitude(level: number, lift: number, tier: number): number
-	local per = Tuning.Training.FEET_PER_STEP
-	local share = math.clamp(lift / Formulas.liftNeeded(level, tier), 0, 1)
-	return math.floor(((math.max(level, 1) - 1) + share) * per)
+-- Seconds between hits at the Lob Rings for this save.
+function Formulas.ringBeat(data: any): number
+	local t = Tuning.RingTraining
+	return if Formulas.ringSlow(data) then t.BEAT / t.SLOW else t.BEAT
 end
 
 -- The world a save plays. There is one world: the island's lane.

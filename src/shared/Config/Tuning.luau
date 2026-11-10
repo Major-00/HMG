@@ -122,28 +122,37 @@ local Tuning = {
 		PAD_MARGIN = 2,
 	},
 
-	-- The training machine at each home (TrainingService, Nov 6; Lift and Altitude, Nov 7).
-	-- Walk into the machine's invisible zone and it seats you and trains on its own; jump to
-	-- leave. Each rep gives Lift; enough Lift climbs one Altitude step (FEET_PER_STEP feet), and
-	-- each step gives Power. Every step needs LIFT_STEP more Lift than the last. The machine reaches
-	-- one sky layer per biome you've lobbed into (Cash later); above its layer the air is thin and
-	-- each step needs THIN_AIR times the Lift, so training slows but never stops. Placeholders.
-	Training = {
-		REP_TIME = 1, -- seconds a rep
-		POWER_PER_LEVEL = 3, -- Power each Altitude step gives
-		LIFT_FIRST = 10, -- Lift the first step needs ...
-		LIFT_STEP = 2, -- ... and each step after needs this much more
-		LIFT_PER_REP = { 1, 2, 3, 4, 5, 6 }, -- Lift a rep at machine tier 1 to 6 (tier n: biome n reached)
-		FEET_PER_STEP = 250, -- feet of Altitude a step
-		STEPS_PER_LAYER = 8, -- steps in each sky layer (8 x 250 = 2,000 ft)
-		THIN_AIR = 4, -- above the machine's layer, a step needs this many times the Lift
-		-- One sky layer per biome (and machine tier), bottom to top.
-		LAYERS = { "Treetops", "Cloud Base", "Cloud Nine", "High Sky", "Stratosphere", "Edge of Space" },
-		ZONE_SIZE = Vector3.new(9, 9, 9), -- the invisible zone around the machine that starts it
-		BUBBLE_EVERY = { 15, 25 }, -- seconds between x2 bubbles, random in this range
-		BUBBLE_WAIT = 6, -- seconds a bubble waits at a spot before it floats away
-		BUBBLE_HOPS = 3, -- taps a bubble takes; each tap doubles the next rep and hops it
-		ARM_CLOSE = 85, -- degrees the machine's arms swing in on a rep (visual; the hands follow)
+	-- The Lob Rings at each home (Nov 9; LobRingService): training with the game's own motion.
+	-- Stand on your home's spot (in front of your fence) and the ring serves you: an orb forms on
+	-- the ring, rides around it, flies to hang in front of you, you swing on your own and lob it
+	-- back through the middle, where it pops ("+N Lob Power"). No buttons; walk or jump away to
+	-- stop. One hit every BEAT seconds at every tier; the ring's tier (Tuning.Rings) sets the Lob
+	-- Power a hit. Hits at home never catch, so past the end of your farthest biome (Formulas.
+	-- ringSlow) the rings run at SLOW speed: lobbing farther is what lifts that. Now and then the
+	-- ring glows; a tap on it doubles your next GLOW_HITS hits. Missing it costs nothing.
+	RingTraining = {
+		BEAT = 2, -- seconds a hit, at every tier (30 a minute)
+		SLOW = 0.25, -- past your farthest biome: this share of the speed (a hit every BEAT / SLOW)
+		-- The beat's choreography, seconds from its start (visual; the hit lands at POP):
+		RIDE = 0.45, -- the orb forms at the top of the ring and rides round to the bottom ...
+		SERVE = 0.9, -- ... flies to the spot in front of you ...
+		HANG = 1.1, -- ... hangs there for a beat ...
+		CONTACT = 1.2, -- ... the swing meets it ...
+		POP = 1.5, -- ... and it pops in the middle of the ring: the hit
+		GLOW_EVERY = { 20, 35 }, -- seconds between glows, random in this range
+		GLOW_WAIT = 6, -- seconds the ring stays glowing, waiting for a tap
+		GLOW_HITS = 5, -- hits a tapped glow doubles
+		-- Where each home's stand and ring are (map markers LobStand_<n> and LobRing_<n>,
+		-- MaP/tools/lobrings.py): the stand is STAND_X from the home's left edge (Homes.FIRST_X +
+		-- (n - 1) x Homes.STEP) at z = STAND_Z; you face +X; the ring stands RING_AHEAD farther along
+		-- +X at z = RING_Z, its centre CENTRE_Y up.
+		STAND_X = 40,
+		STAND_Z = -93.75,
+		RING_AHEAD = 16,
+		RING_Z = -92.5,
+		CENTRE_Y = 4.5,
+		RING_RADIUS = 3.4, -- the hoop's radius, where the orb rides
+		ZONE = 3.5, -- studs from the stand that count as standing on it
 	},
 
 	-- Client-only visuals (no effect on stats)

@@ -37,6 +37,7 @@ local BatBack = require(Shared:WaitForChild("BatBack"))
 local BatPose = require(Shared:WaitForChild("BatPose"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local HitZone = require(Shared:WaitForChild("HitZone"))
+local RingZone = require(Shared:WaitForChild("RingZone"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Signal = require(Shared:WaitForChild("Signal"))
 local Tuning = require(Shared:WaitForChild("Config"):WaitForChild("Tuning"))
@@ -230,6 +231,14 @@ local function onPad(): boolean
 	return HitZone.onPad((root :: BasePart).Position)
 end
 
+-- On a home's Lob Ring stand the bat is out too (the training swings, LobRingController), but a
+-- tap there never lobs.
+local function onRingStand(): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return root ~= nil and RingZone.onAnyStand((root :: BasePart).Position)
+end
+
 -- Moves this player's bat between the back and the hand on this client (the same weld the
 -- server sets for everyone else, BatService).
 local function placeBat(out: boolean)
@@ -261,7 +270,7 @@ end
 local function updateBat()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local want = humanoid ~= nil and humanoid.SeatPart == nil and humanoid.Health > 0 and onPad()
+	local want = humanoid ~= nil and humanoid.SeatPart == nil and humanoid.Health > 0 and (onPad() or onRingStand())
 	if want == batWant or (not want and os.clock() < busyUntil) then
 		return
 	end
@@ -562,9 +571,8 @@ function FungoController.Toss(): boolean
 		return false -- one toss per cycle
 	end
 	if not onPad() then
-		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		if humanoid == nil or humanoid.SeatPart == nil then
-			showPadHint() -- no hint while sitting at a training machine
+		if not onRingStand() then
+			showPadHint() -- no hint at the Lob Rings: you're training, not lobbing
 		end
 		return false
 	end

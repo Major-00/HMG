@@ -13,7 +13,7 @@ local Remotes = {}
 Remotes.Events = {
 	"Swing", -- (id: number) a Fungo toss id or the machine's pitch id. One hit per cycle; repeats are ignored.
 	"Ready", -- (hitId: number). The landing hold for that hit was skipped; the next pitch may come sooner.
-	"TrainTap", -- (bubbleId: number) the x2 bubble was tapped: the next rep counts double. Only the shown id counts.
+	"RingTap", -- (glowId: number) your Lob Ring's glow was tapped: the next few hits count double. Only the shown id counts.
 }
 
 -- Client -> Server (RemoteFunction, returns { ok: boolean, err: string?, ... })
@@ -30,8 +30,7 @@ Remotes.ServerEvents = {
 	"Pitch", -- HookTypes.Pitch
 	"HitResult", -- { hitId, powerGained, pitcherBonus, segments: {FlightSegment}, distance, biomeIndex, catch: HookTypes.Catch?, cashGained }
 	"DataChanged", -- { [topLevelKey]: newValue } for keys changed since the last frame
-	"TrainRep", -- { lane, xp, doubled, levelUp: number?, player } a rep at a home's machine (to everyone)
-	"TrainBubble", -- { id, show: boolean } the trainee's x2 bubble: show it (at a new spot) or hide it
+	"RingHit", -- { lane, player: UserId, power, doubled: boolean } a hit at a home's Lob Rings popped (to everyone)
 	"OtherReveal", -- { player: UserId, rank, species } someone opened an orb at the Reveal Cloud, to everyone else (they see it from the world)
 	"OtherHit", -- { player: UserId, hitId, tier, segments: {FlightSegment}, distance } another player's lob, so everyone sees it (OthersController)
 }

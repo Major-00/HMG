@@ -5,18 +5,18 @@ Updated: Nov 10, 2026 (preflight)
 ## Now
 
 - **Milestone:** M1, the playtest build.
-- **In progress:** M1-4 (the reveal), M1-5 (homes) and M1-6 (upgrades), each part done. The creature comes to its hand slot, placing works only inside your own home, and the server sells all four upgrade ladders. Play-tested as a new player: lob, catch, open, walk home, place, earn, buy a launcher, lob farther. Nothing but `loop/` is committed (question 1).
-- **Next:** the Lob Rings in place of the Lift machine, then the HUD (new fonts, Lob Power, green Cash, Stardust) and the shop menu, which will reach Gate G4 (the UI look).
+- **In progress:** M1-4 (the reveal), M1-5 (homes) and M1-6 (upgrades), each part done. Latest: the Lob Rings replaced the Lift machine, play-tested (hits, slow speed, glow, tier swap).
+- **Next:** the HUD (Stardust, green Cash, the Shop button, toasts) and the shop menu at the blue stall, which reach Gate G4 (the UI look).
 - **Waiting at a gate:** nothing.
 
 ## Questions for the developer
 
-1. **A baseline commit.** The repo has about 98 changed or new files that were never committed (everything since Nov 6). A commit per task would sweep that older work into the first task's commit. Proposal: one commit, `baseline: work up to Nov 10`, of the code, docs, animations and map tools, leaving the heavy files (`.blend`, `MaP/_review/`) out as they are now. Until this is answered, only `loop/` is committed.
-2. **Meshy.** No `MESHY_API_KEY` is set, but Meshy is switched on in the Blender add-on, which can generate a model into Blender and spends Meshy credits. Should the loop use that as the API route (at most 3 candidates a creature), or do you run Meshy yourself from the briefs?
+None open. Answered Nov 10: the baseline commit was made (`fa99c80`); Meshy runs through the Blender add-on, at most 3 candidates a creature (read from "yes proceed"; say so if you meant to run Meshy yourself).
 
 ## Notes for the developer
 
 - **The Open Orb prompt only shows when the cloud's middle is on screen.** Standing on the cloud with the camera facing away, there is no prompt and E does nothing. That is how Roblox's ProximityPrompt works. On a phone this could leave a new player stuck, so M1-10 (first session) will replace it with the loop's own button unless you prefer to keep it.
+- **`CLAUDE.md` still describes the Lift machine** in its Training paragraph ("not built yet: the Lob Rings replace this machine"). The Lob Rings are built now; the loop hasn't edited your rules file.
 - **One asset fails to load on every play test:** `rbxassetid://203785492` ("Asset type does not match requested type"). It was there before the loop started; not traced yet.
 
 ## Tools (checked Nov 10)

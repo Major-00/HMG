@@ -11,6 +11,7 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 | ID | Task | What the audit changed |
 | --- | --- | --- |
 | M1-0b | **Remove the retired pitching machine** (server pitcher slot, client `PitcherController`, the machine builder in `WorldService`). Low priority: it never runs | Split from M1-0: it threads through five files and adds nothing a player sees |
+| M1-D | **Bring `docs/ARCHITECTURE.md` up to date** with the loop's changes (it was already behind before the loop) | Added |
 | M1-2 | **Hand slots: finish.** New fonts and colours; the species name on the card; the row never stuck hidden after a late result. Fuse joins the card in M3 | Mostly built already |
 | M1-3 | **Catch POV: check against the spec.** Look-around by rarity, steps, flash, rarity colour; quicker Commons after the player has seen a few; the catch rolls a species from the landing biome | Works; the species roll is new |
 | M1-4 | **Reveal Cloud and the reveal ladder.** The creature comes to its hand slot (remove `flyHome`, for others too); the ladder by rarity, Mythic's sky change for the whole server; the burst in the creature's colours; the signature pose from Epic up; Stardust on every open | The scene works; the ending is stale |
@@ -32,7 +33,7 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 | --- | --- | --- |
 | M1-4 | Reveal Cloud and the reveal ladder | **Done and play-tested:** after its show the creature comes to whoever opened it and its hand slot turns from the orb into the creature (`flyHome` is gone, for other players' reveals too); the slot keeps showing the orb until then. **Left:** the ladder by rarity (Rare and up), the burst in the creature's own colours, the signature pose, the Mythic sky change for the server, Stardust shown on the card |
 | M1-5 | Homes | **Done and play-tested:** placing works only while you stand inside your own home (the server refuses it from anywhere else); the "Tap your home" banner is gone; a tap in your home places where you tapped, or just ahead of you; taps outside your home are never taken for placing. **Left:** creatures at the Nov 10 sizes in their own colours, movement loops, the spawn-at-home fix, the hide-others setting, refusing a lob that isn't from the pad |
-| M1-6 | Upgrades | **Done and play-tested:** the server side of all four ladders (`UpgradeService`, `BuyUpgrade`): skip-ahead buying at the tier's own price, Cash taken, 14 wrong or spammed requests all refused; a bought launcher multiplies reach on the next lob. **Left:** the shop menu at the blue stall, the home upgrade and ring upgrade prompts, and the Lob Rings themselves in place of the Lift machine |
+| M1-6 | Upgrades | **Done and play-tested:** the server side of all four ladders (`UpgradeService`, `BuyUpgrade`), and **the Lob Rings** in place of the Lift and Altitude machine (`LobRingService`, `LobRingController`): stand on your spot and the ring serves you, a hit every 2 seconds, "+N Lob Power", a quarter speed once your reach passes your farthest biome, the glow that doubles 5 hits, the sign, an Upgrade prompt at the stand, and the bought tier's ring standing at your home. Wrong and junk glow taps are ignored. **Left:** the shop menu at the blue stall (launchers, orbs) and the home upgrade prompt |
 
 ### Waiting (gate)
 

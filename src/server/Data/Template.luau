@@ -23,6 +23,7 @@ local Template: Types.PlayerData = {
 	homeTier = 1,
 	stardust = 0,
 	index = {},
+	tips = {},
 	mythicDry = 0,
 	cash = 0,
 	homeCash = 0,

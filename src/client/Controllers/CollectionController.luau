@@ -29,6 +29,7 @@ local Ui = require(Modules:WaitForChild("Ui"))
 
 local HudController = require(script.Parent.HudController)
 local StateController = require(script.Parent.StateController)
+local TipsController = require(script.Parent.TipsController)
 
 local _player = Players.LocalPlayer
 
@@ -362,6 +363,7 @@ function CollectionController.Start()
 	HudController.IndexPressed:Connect(function()
 		indexPanel.Open()
 		refreshIndex()
+		TipsController.Show("index")
 	end)
 	StateController.Changed:Connect(function(key)
 		if key == "creatures" or key == "homeTier" then

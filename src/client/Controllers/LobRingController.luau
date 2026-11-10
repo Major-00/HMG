@@ -33,6 +33,7 @@ local SwingAnimator = require(Modules:WaitForChild("SwingAnimator"))
 local SwingData = require(Modules:WaitForChild("SwingData"))
 
 local StateController = require(script.Parent.StateController)
+local TipsController = require(script.Parent.TipsController)
 
 local player = Players.LocalPlayer
 
@@ -479,6 +480,7 @@ local function onMine(view: View)
 	if r then
 		r.CFrame = CFrame.lookAt(r.Position, r.Position + AHEAD)
 	end
+	TipsController.Show("rings")
 	local period = view.state:GetAttribute("Period")
 	if not saidSlow and type(period) == "number" and period > Tuning.RingTraining.BEAT then
 		saidSlow = true

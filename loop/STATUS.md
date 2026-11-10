@@ -6,7 +6,7 @@ Updated: Nov 10, 2026 (preflight)
 
 - **Milestone:** M1, the playtest build.
 - **In progress:** M1-4 (the reveal: the ladder by rarity is left) and M1-8 (the HUD: icons and button art wait on G4). M1-5 (homes) and M1-6 (upgrades) are built.
-- **Next:** the first-session tips (M1-10), the reveal ladder (M1-4), then the sound pass through ForgeGUI (M1-12).
+- **Next:** the reveal ladder (M1-4), analytics events (M1-14), leaderboards (M1-11), then the sound pass through ForgeGUI (M1-12).
 - **Waiting at a gate:** G4, the UI look, first pass (`loop/REVIEW/ui_g4/`). The loop carries on meanwhile.
 
 ## Questions for the developer
@@ -17,7 +17,7 @@ Answered Nov 10: the baseline commit was made (`fa99c80`); Meshy runs through th
 
 ## Notes for the developer
 
-- **The Open Orb prompt only shows when the cloud's middle is on screen.** Standing on the cloud with the camera facing away, there is no prompt and E does nothing. That is how Roblox's ProximityPrompt works. On a phone this could leave a new player stuck, so M1-10 (first session) will replace it with the loop's own button unless you prefer to keep it.
+- **The Open Orb prompt is now the game's own button** at the bottom of the screen (Roblox's prompt hid whenever the cloud's middle was off screen, which could strand a new player). Say so if you'd rather have the world prompt back.
 - **`CLAUDE.md` still describes the Lift machine** in its Training paragraph ("not built yet: the Lob Rings replace this machine"). The Lob Rings are built now; the loop hasn't edited your rules file.
 - **One asset fails to load on every play test:** `rbxassetid://203785492` ("Asset type does not match requested type"). It was there before the loop started; not traced yet.
 

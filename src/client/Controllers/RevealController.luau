@@ -1,7 +1,8 @@
 --!strict
 -- RevealController (Nov 7): opening orbs at the Reveal Cloud, and placing new creatures at home.
---   * On the Reveal Cloud with orbs in your hand slots, an "Open Orb" prompt shows (Roblox's
---     ProximityPrompt: E on a keyboard, a tap button on a phone, a button on a controller).
+--   * On the Reveal Cloud with orbs in your hand slots, an "Open Orb" button shows at the bottom
+--     of the screen (our own: a world prompt hides whenever the cloud is off screen, which could
+--     strand a new player on a phone). E works too.
 --     Each press opens one orb (OpenOrb; the server checks you're on the cloud) as a scene, paced
 --     by rarity (RevealCloud.PACE). The suspense is a cutscene (Modules/Cutscene: black bars, HUD
 --     and signs hidden, you hold still): a cut over your glove-side shoulder as your arm raises
@@ -20,7 +21,7 @@
 --     picked with Place on its hand slot's card (HandController.PlaceId), else the oldest.
 --     Anywhere else a tap is never taken for placing.
 -- InputController asks OnTap first for every tap. No per-frame work except during the scene;
--- the prompt is checked five times a second.
+-- the button is checked five times a second.
 --   RevealController.OnTap(position: Vector2?, viewport: boolean) -> true if the tap was used here
 
 local Players = game:GetService("Players")
@@ -28,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
@@ -45,11 +47,13 @@ local Cutscene = require(Modules:WaitForChild("Cutscene"))
 local HeadLook = require(Modules:WaitForChild("HeadLook"))
 local OrbLook = require(Modules:WaitForChild("OrbLook"))
 local Sfx = require(Modules:WaitForChild("Sfx"))
+local Ui = require(Modules:WaitForChild("Ui"))
 local SwingAnimator = require(Modules:WaitForChild("SwingAnimator"))
 
 local CameraController = require(script.Parent.CameraController)
 local HandController = require(script.Parent.HandController)
 local StateController = require(script.Parent.StateController)
+local TipsController = require(script.Parent.TipsController)
 
 local player = Players.LocalPlayer
 
@@ -78,7 +82,7 @@ local nextCheck = 0
 -- the card is cut short. On the card, a tap closes it.
 local rushing = false
 local onCard = false
-local prompt: ProximityPrompt
+local openButton: TextButton -- our own button (a ProximityPrompt hides when the cloud is off screen)
 local placing = false -- a PlaceCreature call is on its way
 
 local function rarity(rank: number): any
@@ -178,17 +182,38 @@ local function wait(seconds: number)
 	coroutine.yield()
 end
 
--- The prompt shows while you have orbs and nothing else is going on.
+-- You can open an orb while you stand on the cloud with one and nothing else is going on.
+local function canOpen(): boolean
+	local data = StateController.Get()
+	local count = if data and data.orbag then #data.orbag else 0
+	local r = root()
+	if count == 0 or busy or r == nil or CameraController.IsActive() then
+		return false
+	end
+	local c = Tuning.RevealCloud
+	return Vector2.new(r.Position.X - c.CENTER.X, r.Position.Z - c.CENTER.Z).Magnitude <= c.RADIUS
+end
+
+-- The Open Orb button shows whenever you can open one, whichever way the camera faces.
 local function step()
 	local now = os.clock()
 	if now < nextCheck then
 		return
 	end
 	nextCheck = now + CHECK
-	local data = StateController.Get()
-	local count = if data and data.orbag then #data.orbag else 0
-	prompt.Enabled = count > 0 and not busy and not CameraController.IsActive()
-	prompt.ObjectText = if count == 1 then "1 orb" else `{count} orbs`
+	local show = canOpen()
+	if show ~= openButton.Visible then
+		openButton.Visible = show
+		if show then
+			TipsController.Show("open")
+		end
+	end
+	if show then
+		local data = StateController.Get()
+		local count = if data then #data.orbag else 0
+		local key = if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then "  ·  E" else ""
+		openButton.Text = (if count > 1 then `Open Orb ({count})` else "Open Orb") .. key
+	end
 end
 
 local function palm(h: BasePart): Vector3
@@ -751,7 +776,7 @@ local function open()
 		return
 	end
 	busy = true
-	prompt.Enabled = false
+	openButton.Visible = false
 	-- the orb that's about to open (the oldest): its slot keeps showing the orb until the
 	-- creature comes to your hand
 	local data = StateController.Get()
@@ -900,28 +925,22 @@ local function build()
 	flash.Parent = flashGui
 	flashGui.Parent = player:WaitForChild("PlayerGui")
 
-	-- the "Open Orb" prompt, over the imprint (local: only you see yours)
-	local anchor = Instance.new("Part")
-	anchor.Name = "OpenOrbPrompt"
-	anchor.Anchored = true
-	anchor.CanCollide = false
-	anchor.CanQuery = false
-	anchor.CanTouch = false
-	anchor.Transparency = 1
-	anchor.Size = Vector3.one
-	anchor.Position = Tuning.RevealCloud.CENTER + Vector3.new(0, 4, 0)
-	anchor.Parent = workspace
-	prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Open Orb"
-	prompt.ObjectText = ""
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = Tuning.RevealCloud.RADIUS
-	prompt.RequiresLineOfSight = false
-	prompt.Enabled = false
-	prompt.Parent = anchor
-	prompt.Triggered:Connect(function()
-		task.spawn(open)
+	-- the Open Orb button: bottom centre, over the hand slots, only while you can open one
+	openButton = Ui.button(gui, "Open Orb", UiTheme.Color.Yes)
+	openButton.Name = "OpenOrb"
+	openButton.AnchorPoint = Vector2.new(0.5, 1)
+	openButton.Position = UDim2.new(0.5, 0, 1, -92)
+	openButton.Size = UDim2.fromOffset(230, 52)
+	openButton.Visible = false
+	openButton.Activated:Connect(function()
+		if canOpen() then
+			task.spawn(open)
+		end
+	end)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.E and canOpen() then
+			task.spawn(open)
+		end
 	end)
 
 	burst = Instance.new("Part")

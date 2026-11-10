@@ -2,6 +2,11 @@
 
 Written so it can be pasted into a chat with Claude to update the Game Plan doc. Newest first.
 
+## Nov 10: the first session
+
+- **Built: the tips**, each once per save, with its moment: "You caught something! Take your orb to the Reveal Cloud", "Open your orb to see who caught it", "Walk into your home to place it", "Open your orbs and take them home to catch again", "Every creature you reveal stays here, even after you sell it" (first Index visit), and one more than the plan lists: "Stand here and your Lob Rings train your Lob Power". A tap moves a tip on; a tip never blocks a lob.
+- **Changed: Open Orb is a button** at the bottom of the screen while you stand on the cloud with an orb (E still works). The world prompt is gone: it hid whenever the cloud's middle was off screen.
+
 ## Nov 10: the Creatures menu and the Index
 
 - **Built: the Creatures menu** (the feather): every creature you have, best earner first, with Lock and Sell. Sell asks once. A locked creature can't be sold. When the home is full the three lowest earners are marked.

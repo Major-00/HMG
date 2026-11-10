@@ -13,6 +13,7 @@ local Remotes = {}
 Remotes.Events = {
 	"Swing", -- (id: number) a Fungo toss id or the machine's pitch id. One hit per cycle; repeats are ignored.
 	"Ready", -- (hitId: number). The landing hold for that hit was skipped; the next pitch may come sooner.
+	"TipSeen", -- (name: string) a first-session tip was shown, so it never shows again. Only known tip names count.
 	"RingTap", -- (glowId: number) your Lob Ring's glow was tapped: the next few hits count double. Only the shown id counts.
 }
 

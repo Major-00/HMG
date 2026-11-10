@@ -8,6 +8,8 @@ Screenshots from a play test at phone-landscape size (1322 × 529). Everything h
 | `02_shop_menu.jpg` | The Shop menu: the Launchers shelf (the Orbs shelf is below it, scrolling) |
 | `03_lob_rings_sign.jpg` | The Lob Rings sign in the world, during a doubled run ("x2 for 4 hits") |
 | `04_creatures_menu.jpg` | The Creatures menu: best earner first, Lock and Sell on each row, "10 / 10 at home" |
+| `06_open_orb_button.jpg` | The Open Orb button on the Reveal Cloud (our own, in place of Roblox's prompt) |
+| `07_tip_and_hand_slot.jpg` | A first-session tip, and a creature in its hand slot after the reveal |
 | `05_index.jpg` | The Index: a tab per biome and a Hidden tab; revealed creatures in their own two colours, the rest "???" on a frame in the rarity's colour |
 
 ## What follows the rules already

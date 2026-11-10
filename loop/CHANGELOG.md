@@ -2,6 +2,12 @@
 
 Written so it can be pasted into a chat with Claude to update the Game Plan doc. Newest first.
 
+## Nov 10: to your hand, and placing at home
+
+- **Built: the creature comes to your hand.** After the NEW CREATURE! card it flies to you and its hand slot turns from the orb into the creature. It no longer flies home on its own. Other players see it go to the opener.
+- **Built: placing only inside your own home.** The server refuses a placement unless you stand in your home. The "Tap your home to place..." line at the top of the screen is gone. Tapping Place on a creature's card says "Walk into your home to place it" when you aren't there.
+- **Pending item 1 and 2 in CLAUDE.md ("Pending for when Studio is back") are done.**
+
 ## Nov 10: the economy follows the Math model
 
 - **Distance is by reach now.** Reach is Lob Power times the launcher's multiplier, and each biome has the reach that lands at its start (0; 10; 102; 700; 12,500; 55,500; the cliff at 182,000). The first lob lands 19 studs out and lob 10 reaches the Windy Highlands. Before, Power 181 crossed the whole lane.

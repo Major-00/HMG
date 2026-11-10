@@ -5,13 +5,18 @@ Updated: Nov 10, 2026 (preflight)
 ## Now
 
 - **Milestone:** M1, the playtest build.
-- **In progress:** nothing. M1-0 (foundations) and M1-1 (the economy) are done and play-tested, but not committed (question 1). Next up: M1-4, the reveal's ending and ladder, then M1-5, homes.
+- **In progress:** M1-4 (the reveal) and M1-5 (homes), each half done: the creature now comes to its hand slot, and placing works only inside your own home. Play-tested end to end as a new player: lob, catch, open, walk home, place, earn. Nothing but `loop/` is committed (question 1).
 - **Waiting at a gate:** nothing.
 
 ## Questions for the developer
 
 1. **A baseline commit.** The repo has about 98 changed or new files that were never committed (everything since Nov 6). A commit per task would sweep that older work into the first task's commit. Proposal: one commit, `baseline: work up to Nov 10`, of the code, docs, animations and map tools, leaving the heavy files (`.blend`, `MaP/_review/`) out as they are now. Until this is answered, only `loop/` is committed.
 2. **Meshy.** No `MESHY_API_KEY` is set, but Meshy is switched on in the Blender add-on, which can generate a model into Blender and spends Meshy credits. Should the loop use that as the API route (at most 3 candidates a creature), or do you run Meshy yourself from the briefs?
+
+## Notes for the developer
+
+- **The Open Orb prompt only shows when the cloud's middle is on screen.** Standing on the cloud with the camera facing away, there is no prompt and E does nothing. That is how Roblox's ProximityPrompt works. On a phone this could leave a new player stuck, so M1-10 (first session) will replace it with the loop's own button unless you prefer to keep it.
+- **One asset fails to load on every play test:** `rbxassetid://203785492` ("Asset type does not match requested type"). It was there before the loop started; not traced yet.
 
 ## Tools (checked Nov 10)
 

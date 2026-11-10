@@ -28,7 +28,10 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 
 ### In progress
 
-None.
+| ID | Task | State |
+| --- | --- | --- |
+| M1-4 | Reveal Cloud and the reveal ladder | **Done and play-tested:** after its show the creature comes to whoever opened it and its hand slot turns from the orb into the creature (`flyHome` is gone, for other players' reveals too); the slot keeps showing the orb until then. **Left:** the ladder by rarity (Rare and up), the burst in the creature's own colours, the signature pose, the Mythic sky change for the server, Stardust shown on the card |
+| M1-5 | Homes | **Done and play-tested:** placing works only while you stand inside your own home (the server refuses it from anywhere else); the "Tap your home" banner is gone; a tap in your home places where you tapped, or just ahead of you; taps outside your home are never taken for placing. **Left:** creatures at the Nov 10 sizes in their own colours, movement loops, the spawn-at-home fix, the hide-others setting, refusing a lob that isn't from the pad |
 
 ### Waiting (gate)
 

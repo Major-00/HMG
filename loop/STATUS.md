@@ -5,14 +5,14 @@ Updated: Nov 10, 2026 (preflight)
 ## Now
 
 - **Milestone:** M1, the playtest build.
-- **In progress:** nothing yet. Next up: M1-1, the economy to the Math model.
+- **In progress:** M1-0 (foundations) and M1-1 (the economy). Both are written and pass 72 offline checks (`tools/tests/run.luau`, run with Lune). Neither has run in Studio yet, because Rojo isn't connected (question 3), and nothing is committed (question 1).
 - **Waiting at a gate:** nothing.
 
 ## Questions for the developer
 
 1. **A baseline commit.** The repo has about 98 changed or new files that were never committed (everything since Nov 6). A commit per task would sweep that older work into the first task's commit. Proposal: one commit, `baseline: work up to Nov 10`, of the code, docs, animations and map tools, leaving the heavy files (`.blend`, `MaP/_review/`) out as they are now. Until this is answered, only `loop/` is committed.
 2. **Meshy.** No `MESHY_API_KEY` is set, but Meshy is switched on in the Blender add-on, which can generate a model into Blender and spends Meshy credits. Should the loop use that as the API route (at most 3 candidates a creature), or do you run Meshy yourself from the briefs?
-3. **Rojo.** No `rojo serve` is running. Studio's scripts match the files today, but the loop's code changes only reach Studio through Rojo. The loop will start `rojo serve`; the Rojo plugin in Studio needs one click on Connect.
+3. **Rojo.** `rojo serve` is running (started by the loop), but Studio isn't connected to it: the Rojo plugin in Studio needs one click on Connect. Until then Studio still runs the old scripts, and the loop can only test logic offline. Studio blocks every other way in (its HTTP is allowlisted), so this click is the one thing holding up play tests.
 
 ## Tools (checked Nov 10)
 

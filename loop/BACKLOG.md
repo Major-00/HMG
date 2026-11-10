@@ -29,7 +29,10 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 
 ### In progress
 
-None.
+| ID | Task | State |
+| --- | --- | --- |
+| M1-0 | Foundations | Written and tested offline: `Assets`, the roster (`Config/Creatures`, 36 + 4), `UiTheme` (fonts checked in Studio, number format). Left: remove the retired pitching machine and `StudUI`. Not yet run in Studio (Rojo isn't connected) |
+| M1-1 | Economy to the Math model | Written and tested offline (72 checks, `tools/tests/run.luau`): reach per biome, Luck with its cap and orb tier, new weights, swing tiers, the four ladders, Stardust on every open, the Mythic pity, save version 5 with its migration, a creature rolled at the opening. Not yet run in Studio |
 
 ### Waiting (gate)
 

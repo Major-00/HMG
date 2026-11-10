@@ -41,4 +41,10 @@ Every default the loop assumed. Each stays **assumed** until the developer confi
 
 | # | Assumption | Status |
 | --- | --- | --- |
-| W1 | Play tests in Studio load and save the developer's real save (ProfileStore with API access on). The loop tests on that save unless told otherwise, and never wipes it | assumed |
+| W1 | Play tests in Studio use Studio's own save store (`PlayerData_Studio_v4`), separate from live saves. The loop tests on the developer's Studio save and never wipes it | assumed |
+| W2 | Which creature an orb holds is rolled when it opens, not when it is caught, and every creature of the orb's rarity is equally likely whatever biome it landed in (the Math model's assumption; a home biome is a theme, not a lock). Rolling at the opening also means nothing a client can read gives the creature away early | assumed |
+| W3 | Launcher and orb tiers need names for the shop, and the plan has none. Placeholders: Twig, Oak, Stone, Frost, Coral, Ember, Sky Launcher; Plain, Bright, Lucky, Charmed, Wonder, Star Orb | assumed |
+| W4 | Distance between two biome starts is a straight line in reach (the Math model's formula), so the very first lob lands 19 studs out and lob 10 reaches the Windy Highlands | assumed |
+| W5 | Each creature has a two-colour palette in the roster table for its stand-in and its reveal burst. The loop picked them from the real animal; the real models replace them | assumed |
+| W6 | Rigs by creature: the six drifters as listed in the plan; beasts are the Pegasus, Bloom Dragon, Griffin, Frost Dragon, Ruin Gargoyle, Magma Dragon and Orb Stag; every other creature, the Ice Wyvern and Cockatrice included, is a bird (two legs) | assumed |
+| W7 | Existing Studio test saves: each old creature (a rarity only) becomes a creature of that rarity, and the Index starts from what the save holds | assumed |

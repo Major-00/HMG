@@ -41,6 +41,7 @@ local RingZone = require(Shared:WaitForChild("RingZone"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Signal = require(Shared:WaitForChild("Signal"))
 local Tuning = require(Shared:WaitForChild("Config"):WaitForChild("Tuning"))
+local UiTheme = require(Shared:WaitForChild("UiTheme"))
 
 local Controllers = script.Parent
 local BallController = require(Controllers.BallController)
@@ -307,7 +308,7 @@ local function showPadHint()
 		label.Position = UDim2.fromScale(0.5, 0.82)
 		label.Size = UDim2.fromScale(0.5, 0.06)
 		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.FredokaOne
+		label.FontFace = UiTheme.Font.Tip
 		label.TextScaled = true
 		label.TextColor3 = Color3.new(1, 1, 1)
 		label.Text = "Walk to the LAUNCH pad to lob!"

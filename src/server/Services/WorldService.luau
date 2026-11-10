@@ -343,10 +343,22 @@ local function onPlayerAdded(player: Player)
 end
 
 -- Where the player respawns, re-read (their home got its first creature, or their save loaded).
-function WorldService.RefreshSpawn(player: Player)
+-- `moveNow`: the save loaded after the character first appeared (on the launch pad, before the
+-- game knew their home holds a creature), so if they're still standing on that spot and they
+-- spawn at home, put them there now.
+function WorldService.RefreshSpawn(player: Player, moveNow: boolean?)
 	local lane = playerLane[player]
-	if lane then
-		player.RespawnLocation = laneSpawn(player, lane)
+	if lane == nil then
+		return
+	end
+	local spawn = laneSpawn(player, lane)
+	player.RespawnLocation = spawn
+	local character = player.Character
+	if moveNow and character and spawn.Name == "BatterSpawn" then
+		local pad = laneModels[lane]:FindFirstChild("PadSpawn")
+		if pad and pad:IsA("BasePart") and (character:GetPivot().Position - pad.Position).Magnitude < 10 then
+			character:PivotTo(spawn.CFrame * CFrame.new(0, 3, 0))
+		end
 	end
 end
 

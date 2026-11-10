@@ -12,8 +12,9 @@
 --   * SellCreature(id): sells one of your creatures, in hand or at home, for Formulas.sellPrice
 --     (Cash.SELL_SECONDS of its Cash; Mythics can't be sold). With a full home it's the way to
 --     free a hand slot.
---   * Every placed creature stands in its owner's home for everyone (Workspace.Homes, one model
---     each, CreatureLook), from the moment they join until they leave.
+--   * Every placed creature is in its owner's home for everyone (Workspace.Homes, one model
+--     each, CreatureLook), from the moment they join until they leave. Each client moves them
+--     by movement type on its own (HomeController); the server only says where each one lives.
 --   * A player whose home holds a creature spawns there from then on (WorldService.RefreshSpawn).
 -- The client sends only which creature and where; every check is here.
 
@@ -74,10 +75,14 @@ local function show(player: Player, creature: any)
 	if mine[creature.id] then
 		return
 	end
-	local model = CreatureLook.build(creature.rank)
+	local model = CreatureLook.build(creature.species, creature.golden)
 	model.Name = `{player.UserId}_{creature.id}`
 	model:SetAttribute("Owner", player.UserId)
 	model:SetAttribute("Rarity", creature.rarity)
+	-- the client moves it from here (HomeController: its spot, its creature, its owner's home)
+	model:SetAttribute("Species", creature.species)
+	model:SetAttribute("Lane", WorldService.GetLane(player))
+	model:SetAttribute("Spot", Vector3.new(creature.x, 0, creature.z))
 	model:PivotTo(CFrame.new(creature.x, 0, creature.z) * CFrame.Angles(0, math.pi, 0)) -- facing the front (+Z)
 	model.Parent = folder
 	mine[creature.id] = model
@@ -273,7 +278,7 @@ function CreatureService.Start()
 	Remotes.Function("SellCreature").OnServerInvoke = sellCreature
 	DataService.Loaded:Connect(function(player)
 		showAll(player)
-		WorldService.RefreshSpawn(player)
+		WorldService.RefreshSpawn(player, true) -- the save arrived after the first spawn: go home now
 	end)
 	for _, player in Players:GetPlayers() do
 		if DataService.Get(player) then

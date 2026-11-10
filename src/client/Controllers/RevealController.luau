@@ -38,6 +38,7 @@ local HomeZone = require(Shared:WaitForChild("HomeZone"))
 local Rarities = require(Config:WaitForChild("Rarities"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Tuning = require(Config:WaitForChild("Tuning"))
+local UiTheme = require(Shared:WaitForChild("UiTheme"))
 
 local Modules = script.Parent.Parent:WaitForChild("Modules")
 local Cutscene = require(Modules:WaitForChild("Cutscene"))
@@ -57,7 +58,7 @@ local ORB = Color3.fromRGB(150, 240, 255)
 local POP_SOUND = "rbxasset://sounds/electronicpingshort.wav"
 local CHECK = 0.2
 local ORB_Y = 10 -- the orb floats this high over the imprint, clear of the opener's head
-local SHOW_SCALE = 1.8 -- the new creature shows this big, out of the orb, in mid-air
+local SHOW_SCALE = 1 -- the new creature shows at its true size, out of the orb, in mid-air
 
 local RevealController = {}
 
@@ -87,7 +88,7 @@ end
 local function label(parent: Instance, props: { [string]: any }): TextLabel
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.FredokaOne
+	t.FontFace = UiTheme.Font.Title
 	t.TextScaled = true
 	t.TextColor3 = Color3.new(1, 1, 1)
 	for k, v in props do
@@ -522,7 +523,7 @@ local function scene(creature: any)
 	task.delay(0.3, orb.Destroy, orb)
 
 	-- The creature pops out, facing you.
-	local model = CreatureLook.build(creature.rank)
+	local model = CreatureLook.build(creature.species, creature.golden)
 	local feet = Vector3.new(c.CENTER.X, ORB_Y - 3, c.CENTER.Z)
 	local you = if r0 then r0.Position else camera.CFrame.Position
 	local look = Vector3.new(you.X, feet.Y, you.Z)
@@ -691,7 +692,7 @@ local function otherReveal(info: any)
 		TweenService:Create(orb, TweenInfo.new(0.25), { Size = Vector3.one * 7, Transparency = 1 }):Play()
 		task.delay(0.3, orb.Destroy, orb)
 		-- their creature, with a sign
-		local model = CreatureLook.build(rank)
+		local model = CreatureLook.build(info.species)
 		local feet = Vector3.new(c.CENTER.X, ORB_Y - 3, c.CENTER.Z)
 		local ch = opener.Character
 		local root = ch and ch:FindFirstChild("HumanoidRootPart")
@@ -719,7 +720,6 @@ local function otherReveal(info: any)
 		tag.Adornee = model.PrimaryPart
 		local text = label(tag, {
 			Size = UDim2.fromScale(1, 1),
-			Font = Enum.Font.FredokaOne,
 			Text = `{opener.DisplayName} got {Creatures.withArticle(info.species)}!`,
 			TextColor3 = Color3.new(1, 1, 1),
 		})
@@ -873,7 +873,7 @@ local function build()
 	cs.Thickness = 3
 	cs.Color = ORB
 	cs.Parent = card
-	cardTitle = label(card, { Size = UDim2.fromScale(0.9, 0.36), Position = UDim2.fromScale(0.05, 0.06), Font = Enum.Font.Bangers, Text = "NEW CREATURE!" })
+	cardTitle = label(card, { Size = UDim2.fromScale(0.9, 0.36), Position = UDim2.fromScale(0.05, 0.06), FontFace = UiTheme.Font.Banner, Text = "NEW CREATURE!" })
 	cardName = label(card, { Size = UDim2.fromScale(0.9, 0.3), Position = UDim2.fromScale(0.05, 0.44) })
 	cardRarity = label(card, { Size = UDim2.fromScale(0.9, 0.2), Position = UDim2.fromScale(0.05, 0.76) })
 

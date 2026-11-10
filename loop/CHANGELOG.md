@@ -2,6 +2,14 @@
 
 Written so it can be pasted into a chat with Claude to update the Game Plan doc. Newest first.
 
+## Nov 10: homes come alive
+
+- **Built: creatures move in their homes**, by type: walkers strut a small loop and rest, hybrids walk and now and then take off, hover and settle, fliers circle above the home, the legless drifters drift low. Fixed loops, inside the fence, each one out of step with the others.
+- **Stand-ins for all 40 creatures:** until a creature's real model is in, it shows as a simple blocky body in its own two colours at its Nov 10 size (a Golden in gold). The one-per-rarity stand-ins (Puffwing, Breeze Finch and the rest) are gone, and so are their names.
+- **Built: you spawn at your home** once it holds a creature, including the first spawn after joining.
+- **Built: the server refuses a lob** that doesn't come from the launch pad.
+- **The old fonts are gone** from the hand slots, the reveal card, CAUGHT! and the pad hint.
+
 ## Nov 10: the HUD, the Shop and toasts
 
 - **Built: the HUD.** Lob Power, Stardust and Cash stacked at the bottom left (words for now, no icons), counting up when they change. The Index and Shop buttons on the left, Creatures on the right. Cash is mint green, not gold.

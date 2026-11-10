@@ -5,13 +5,14 @@
 -- The client has already drawn the hit; this confirms the numbers. Every other player gets
 -- OtherHit (Nov 7), so they see the lob too: the toss, the crack and the flight down that lane.
 -- The client sends only the id; every number is decided here, from stats only. Where the
--- player stands in the hitting zone never matters.
+-- player stands in the hitting zone never matters, only that they're on the launch pad.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
 local Formulas = require(Shared.Formulas)
+local HitZone = require(Shared.HitZone)
 local Remotes = require(Shared.Remotes)
 local Tuning = require(Shared.Config.Tuning)
 
@@ -24,6 +25,8 @@ local StatService = require(Services.StatService)
 
 local SwingService = {}
 
+local PAD_SLACK = 8 -- studs past the pad's forgiving border the server still accepts (latency)
+
 local onSwing: (player: Player, id: unknown) -> ()
 onSwing = function(player: Player, id: unknown)
 	if type(id) ~= "number" then
@@ -32,6 +35,13 @@ onSwing = function(player: Player, id: unknown)
 	local data = DataService.Get(player)
 	if data == nil then
 		return -- never play on a save that isn't loaded
+	end
+	-- Lobs are only from the launch pad. The client already refuses a tap anywhere else; this
+	-- stops a made-up one (with slack for a batter still walking when the tap left their device).
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root == nil or not root:IsA("BasePart") or (HitZone.clamp(root.Position) - root.Position).Magnitude > Tuning.World.PAD_MARGIN + PAD_SLACK then
+		return
 	end
 	local hitId, holdFor = PitchService.ConsumePitch(player, id)
 	if hitId == nil then

@@ -43,6 +43,7 @@ local Rarities = require(Config:WaitForChild("Rarities"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Signal = require(Shared:WaitForChild("Signal"))
 local Tuning = require(Config:WaitForChild("Tuning"))
+local UiTheme = require(Shared:WaitForChild("UiTheme"))
 
 local Modules = script.Parent.Parent:WaitForChild("Modules")
 local HomeZone = require(Shared:WaitForChild("HomeZone"))
@@ -176,7 +177,7 @@ local function setMarker(on: boolean)
 		local t = Instance.new("TextLabel")
 		t.Size = UDim2.fromScale(1, 1)
 		t.BackgroundTransparency = 1
-		t.Font = Enum.Font.Bangers
+		t.FontFace = UiTheme.Font.Banner
 		t.TextScaled = true
 		t.TextColor3 = ORB
 		t.Text = "OPEN YOUR ORBS"
@@ -288,7 +289,7 @@ local function fill(slot: Slot, item: Item)
 		view.Ambient = Color3.fromRGB(200, 200, 210)
 		view.LightColor = Color3.new(1, 1, 1)
 		view.LightDirection = Vector3.new(-0.4, -1, 0.6)
-		local model = CreatureLook.build(item.rank)
+		local model = CreatureLook.build(item.species, item.golden)
 		model.Parent = view
 		local at, size = model:GetBoundingBox()
 		local camera = Instance.new("Camera")
@@ -778,7 +779,7 @@ local function textButton(parent: Instance, name: string, color: Color3, textCol
 	b.Name = name
 	b.BackgroundColor3 = color
 	b.AutoButtonColor = true
-	b.Font = Enum.Font.FredokaOne
+	b.FontFace = UiTheme.Font.Title
 	b.TextSize = 18
 	b.TextColor3 = textColor
 	corner(b, 10)
@@ -870,7 +871,7 @@ local function build()
 	cardTitle.Position = UDim2.fromOffset(10, 8)
 	cardTitle.Size = UDim2.new(1, -20, 0, 24)
 	cardTitle.BackgroundTransparency = 1
-	cardTitle.Font = Enum.Font.FredokaOne
+	cardTitle.FontFace = UiTheme.Font.Title
 	cardTitle.TextSize = 22
 	cardTitle.TextColor3 = Color3.new(1, 1, 1)
 	cardTitle.ZIndex = 5
@@ -880,7 +881,7 @@ local function build()
 	cardLine.Position = UDim2.fromOffset(10, 34)
 	cardLine.Size = UDim2.new(1, -20, 0, 20)
 	cardLine.BackgroundTransparency = 1
-	cardLine.Font = Enum.Font.FredokaOne
+	cardLine.FontFace = UiTheme.Font.Body
 	cardLine.TextSize = 16
 	cardLine.ZIndex = 5
 	cardLine.Parent = card
@@ -926,7 +927,7 @@ local function build()
 	tip.Position = UDim2.fromScale(0.5, 0.78) -- clear of the slots
 	tip.Size = UDim2.fromScale(0.6, 0.065)
 	tip.BackgroundTransparency = 1
-	tip.Font = Enum.Font.FredokaOne
+	tip.FontFace = UiTheme.Font.Tip
 	tip.TextScaled = true
 	tip.TextColor3 = Color3.new(1, 1, 1)
 	tip.Visible = false
@@ -943,7 +944,7 @@ local function build()
 	caughtLabel.Position = UDim2.fromScale(0.5, 0.3)
 	caughtLabel.Size = UDim2.fromScale(0.4, 0.12)
 	caughtLabel.BackgroundTransparency = 1
-	caughtLabel.Font = Enum.Font.Bangers
+	caughtLabel.FontFace = UiTheme.Font.Banner
 	caughtLabel.TextScaled = true
 	caughtLabel.Text = "CAUGHT!"
 	caughtLabel.Visible = false

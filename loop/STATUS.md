@@ -5,8 +5,8 @@ Updated: Nov 10, 2026 (preflight)
 ## Now
 
 - **Milestone:** M1, the playtest build.
-- **In progress:** M1-4 (the reveal), M1-5 (homes) and M1-8 (the HUD), each part done. M1-6 (upgrades) is complete: all four ladders can be bought in the game.
-- **Next:** the old fonts off the hand slots, the reveal card and the catch banners; then homes (creature sizes, movement) and the reveal ladder.
+- **In progress:** M1-4 (the reveal: the ladder by rarity is left) and M1-8 (the HUD: icons and button art wait on G4). M1-5 (homes) and M1-6 (upgrades) are built.
+- **Next:** the Creatures panel and the Index (M1-9), then the first-session tips, the reveal ladder and the sound pass.
 - **Waiting at a gate:** G4, the UI look, first pass (`loop/REVIEW/ui_g4/`). The loop carries on meanwhile.
 
 ## Questions for the developer

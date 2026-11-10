@@ -31,6 +31,7 @@ local Template: Types.PlayerData = {
 		music = true,
 		sfx = true,
 		lowGraphics = false,
+		hideOthers = false,
 	},
 
 	lifetime = {

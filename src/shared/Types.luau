@@ -59,6 +59,7 @@ export type PlayerData = {
 		music: boolean,
 		sfx: boolean,
 		lowGraphics: boolean,
+		hideOthers: boolean, -- don't draw other players' creatures (off by default)
 	},
 
 	-- Lifetime stats (never reset)

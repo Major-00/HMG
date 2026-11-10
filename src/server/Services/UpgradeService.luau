@@ -16,6 +16,7 @@ local Remotes = require(Shared.Remotes)
 local Tuning = require(Shared.Config.Tuning)
 
 local DataService = require(script.Parent.DataService)
+local FunnelService = require(script.Parent.FunnelService)
 
 local UpgradeService = {}
 
@@ -65,6 +66,7 @@ local function buy(player: Player, kind: unknown, tier: unknown): any
 	DataService.Update(player, entry.key, function()
 		return tier
 	end)
+	FunnelService.Step(player, "upgrade")
 	return { ok = true, tier = tier }
 end
 

@@ -19,6 +19,7 @@ local Tuning = require(Shared.Config.Tuning)
 local Services = script.Parent
 local CashService = require(Services.CashService)
 local DataService = require(Services.DataService)
+local FunnelService = require(Services.FunnelService)
 local LandingService = require(Services.LandingService)
 local PitchService = require(Services.PitchService)
 local StatService = require(Services.StatService)
@@ -86,6 +87,13 @@ onSwing = function(player: Player, id: unknown)
 		lifetime.bestDistance = math.max(lifetime.bestDistance, distance)
 		return lifetime
 	end)
+	FunnelService.Step(player, "lob")
+	if landing.catch then
+		FunnelService.Step(player, "catch")
+	end
+	if landing.biomeIndex >= 2 then
+		FunnelService.Step(player, "biome2")
+	end
 	local cashGained = CashService.LobPaid(player) -- the starter pay, until the home earns
 	if landing.biomeIndex > previousHighest then
 		DataService.Update(player, "highestBiome", function()

@@ -24,6 +24,7 @@ local Template: Types.PlayerData = {
 	stardust = 0,
 	index = {},
 	tips = {},
+	funnel = {},
 	mythicDry = 0,
 	cash = 0,
 	homeCash = 0,

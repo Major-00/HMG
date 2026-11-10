@@ -32,6 +32,7 @@ local Tuning = require(Shared.Config.Tuning)
 
 local Services = script.Parent
 local DataService = require(Services.DataService)
+local FunnelService = require(Services.FunnelService)
 local WorldService = require(Services.WorldService)
 
 local CreatureService = {}
@@ -163,6 +164,7 @@ local function openOrb(player: Player): any
 			Remotes.Event("OtherReveal"):FireClient(other, seen)
 		end
 	end
+	FunnelService.Step(player, "reveal")
 	return { ok = true, creature = creature, isNew = isNew, stardust = stardust }
 end
 
@@ -207,6 +209,7 @@ local function placeCreature(player: Player, id: unknown, x: unknown, z: unknown
 		return list
 	end)
 	show(player, target)
+	FunnelService.Step(player, "placed")
 	if first then
 		WorldService.RefreshSpawn(player)
 	end

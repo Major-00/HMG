@@ -2,6 +2,10 @@
 
 Written so it can be pasted into a chat with Claude to update the Game Plan doc. Newest first.
 
+## Nov 10: funnel analytics
+
+- **Built:** the first-session funnel is sent to Roblox's analytics (Creator Hub, Analytics, Funnels): Joined, First lob, First catch, First reveal, First creature placed, First upgrade bought, Reached the Windy Highlands.
+
 ## Nov 10: the first session
 
 - **Built: the tips**, each once per save, with its moment: "You caught something! Take your orb to the Reveal Cloud", "Open your orb to see who caught it", "Walk into your home to place it", "Open your orbs and take them home to catch again", "Every creature you reveal stays here, even after you sell it" (first Index visit), and one more than the plan lists: "Stand here and your Lob Rings train your Lob Power". A tap moves a tip on; a tip never blocks a lob.

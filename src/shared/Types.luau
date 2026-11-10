@@ -50,6 +50,7 @@ export type PlayerData = {
 	-- The Index: how many of each creature you've ever revealed, by Config/Creatures id (a Golden
 	-- under "<id>:golden"). It only ever grows: selling or fusing never takes an entry away.
 	index: { [string]: number },
+	funnel: { [string]: boolean }, -- first-session funnel steps already sent to analytics (FunnelService)
 	tips: { [string]: boolean }, -- first-session tips already shown (shared/Tips), so each shows once
 	mythicDry: number, -- catches since the last Mythic (Catch.MYTHIC_PITY)
 	cash: number, -- Cash in hand (Nov 7)

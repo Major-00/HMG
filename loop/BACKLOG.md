@@ -24,7 +24,6 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 | M1-11 | **Leaderboards.** Longest Launch (weekly), Luckiest Catch, the Next update countdown; Most Creatures and Top Cash in the UI | |
 | M1-12 | **Sound pass** through ForgeGUI (the list in LOOP.md section 5), wired through `Assets` and `Sfx` | Seven stock sounds today |
 | M1-13 | **Skies** for the six biomes (G3) and the lighting review | |
-| M1-14 | **Analytics.** Funnel events for the first-session targets | |
 | M1-15 | **Performance pass and test notes** (`loop/REVIEW/playtest/TEST_BUILD.md`) | |
 
 ### In progress
@@ -51,6 +50,7 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 | M1-P | Preflight | Plan read, code audited, tools checked, loop files written (Nov 10) |
 | M1-0 | Foundations | `shared/Assets` (IDs in one place, `0`-safe; `Sfx` reads it), `Config/Creatures` (36 + 4, with rig, size and palette), `UiTheme` (Kanit and M PLUS Rounded 1c confirmed in Studio, colours by job, one number format), `StudUI` deleted. Test tools: offline checks (`tools/tests/run.luau`), a Studio-only debug hook and throwaway test saves, so play tests never touch a real save |
 | M1-1 | Economy to the Math model | Reach per biome, Luck with its cap and orb tier, new weights, swing tiers at 50 / 500 / 5,000 / 45,000, the four ladders in `Tuning`, Stardust on every open, the Mythic pity, save version 5. Play-tested as a new player: lob 1 lands 19 studs out, lob 2 gives the first catch, the orb opened as a Duck and paid 2 Stardust; six cheat attempts on the remotes were all refused; no script errors. The developer's old test save migrated cleanly (42 creatures named, Index filled) |
+| M1-14 | Analytics | `FunnelService` sends Roblox onboarding-funnel steps, each once per save: Joined, First lob, First catch, First reveal, First creature placed, First upgrade bought, Reached the Windy Highlands. Play-tested: the events fire and the save remembers them |
 
 ## The creature pipeline (runs alongside M1)
 

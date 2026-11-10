@@ -6,7 +6,7 @@ Updated: Nov 10, 2026 (preflight)
 
 - **Milestone:** M1, the playtest build.
 - **In progress:** M1-4 (the reveal: the ladder by rarity is left) and M1-8 (the HUD: icons and button art wait on G4). M1-5 (homes) and M1-6 (upgrades) are built.
-- **Next:** the reveal ladder (M1-4), analytics events (M1-14), leaderboards (M1-11), then the sound pass through ForgeGUI (M1-12).
+- **Next:** the reveal ladder (M1-4), leaderboards (M1-11), the sound pass through ForgeGUI (M1-12), then the creature pipeline (the griffin into the game, briefs for the Windy Highlands).
 - **Waiting at a gate:** G4, the UI look, first pass (`loop/REVIEW/ui_g4/`). The loop carries on meanwhile.
 
 ## Questions for the developer

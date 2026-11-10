@@ -15,7 +15,7 @@ local Cutscene = {}
 Cutscene.BARS = 0.11
 local SLIDE = 0.3 -- seconds for the bars to slide in or out
 -- Our HUD, by ScreenGui name. The reveal's own card (Reveal) stays.
-local HUD = { "Hud", "Progress", "Cash", "Hands", "LobRings", "Toasts", "Shop" }
+local HUD = { "Hud", "Progress", "Cash", "Hands", "LobRings", "Toasts", "Shop", "CreaturesMenu", "IndexMenu" }
 local CORE = { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Chat, Enum.CoreGuiType.Backpack, Enum.CoreGuiType.EmotesMenu }
 
 local player = Players.LocalPlayer

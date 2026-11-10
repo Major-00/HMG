@@ -72,6 +72,7 @@ local function set(key: string, value: number)
 	end
 	if stat.last == nil then
 		stat.shown.Value = value -- the first value just appears
+		stat.label.Text = stat.write(value) -- (a 0 changes nothing, so write it here)
 	else
 		TweenService:Create(stat.shown, TweenInfo.new(COUNT_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = value }):Play()
 	end

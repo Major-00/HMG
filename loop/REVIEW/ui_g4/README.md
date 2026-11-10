@@ -7,6 +7,8 @@ Screenshots from a play test at phone-landscape size (1322 × 529). Everything h
 | `01_hud_and_toast.jpg` | The HUD: Lob Power, Stardust and Cash stacked bottom left, the Index and Shop buttons on the left, Creatures on the right, and a toast at the top right |
 | `02_shop_menu.jpg` | The Shop menu: the Launchers shelf (the Orbs shelf is below it, scrolling) |
 | `03_lob_rings_sign.jpg` | The Lob Rings sign in the world, during a doubled run ("x2 for 4 hits") |
+| `04_creatures_menu.jpg` | The Creatures menu: best earner first, Lock and Sell on each row, "10 / 10 at home" |
+| `05_index.jpg` | The Index: a tab per biome and a Hidden tab; revealed creatures in their own two colours, the rest "???" on a frame in the rarity's colour |
 
 ## What follows the rules already
 
@@ -21,6 +23,8 @@ Screenshots from a play test at phone-landscape size (1322 × 529). Everything h
 2. **The stat stack as words** ("Lob Power 1.23K", "Stardust 72", "$90.5K"). The plan wants icons (Power, the Stardust star with two small ones, Cash). Until icon art exists the stats are words. Keep words, or wait for icons?
 3. **The two old buttons.** The Index book and the Creatures feather are still the Nov 7 art; the feather has the stud texture baked in, which the Nov 9 rule removed. A no-stud feather exists in `assets/ui/old/CreaturesButton_nostuds.png` and needs uploading (it's in `loop/IMPORT_QUEUE.md`).
 4. **The Shop button** is a plain navy tile with the word "Shop" until the red basket art exists.
+
+5. **The Index cards have no pictures.** A revealed creature is its name on its own two colours; an unrevealed one is "???". The plan asks for silhouettes, which need the real models (or icons). Fine as a stand-in?
 
 ## What the loop does next, unless told otherwise
 

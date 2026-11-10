@@ -6,12 +6,14 @@ Updated: Nov 10, 2026 (preflight)
 
 - **Milestone:** M1, the playtest build.
 - **In progress:** M1-4 (the reveal: the ladder by rarity is left) and M1-8 (the HUD: icons and button art wait on G4). M1-5 (homes) and M1-6 (upgrades) are built.
-- **Next:** the Creatures panel and the Index (M1-9), then the first-session tips, the reveal ladder and the sound pass.
+- **Next:** the first-session tips (M1-10), the reveal ladder (M1-4), then the sound pass through ForgeGUI (M1-12).
 - **Waiting at a gate:** G4, the UI look, first pass (`loop/REVIEW/ui_g4/`). The loop carries on meanwhile.
 
 ## Questions for the developer
 
-None open. Answered Nov 10: the baseline commit was made (`fa99c80`); Meshy runs through the Blender add-on, at most 3 candidates a creature (read from "yes proceed"; say so if you meant to run Meshy yourself).
+1. **The Index completion reward (G5).** The plan says finishing an Index page "pays a permanent boost" but not which. The Index shows counts today and pays nothing. Proposal: each finished biome page gives +5% Cash from every creature, for good (six pages, +30% in all; nothing that touches Power, distance or Luck). Say yes, or name the boost.
+
+Answered Nov 10: the baseline commit was made (`fa99c80`); Meshy runs through the Blender add-on, at most 3 candidates a creature (read from "yes proceed"; say so if you meant to run Meshy yourself).
 
 ## Notes for the developer
 

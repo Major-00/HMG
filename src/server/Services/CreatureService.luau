@@ -9,6 +9,7 @@
 --   * PlaceCreature(id, x, z): puts one of your unplaced creatures on your home's floor, inside
 --     the fence (Homes, MARGIN), facing the front. Only while you stand inside your own home
 --     (Nov 10: placing is something you walk home and do). A home holds Formulas.homeSlots.
+--   * LockCreature(id, locked): a locked creature can't be sold (or fused, later).
 --   * SellCreature(id): sells one of your creatures, in hand or at home, for Formulas.sellPrice
 --     (Cash.SELL_SECONDS of its Cash; Mythics can't be sold). With a full home it's the way to
 --     free a hand slot.
@@ -261,6 +262,27 @@ local function sellCreature(player: Player, id: unknown): any
 	return { ok = true, cash = price }
 end
 
+local function lockCreature(player: Player, id: unknown, locked: unknown): any
+	if type(id) ~= "number" or type(locked) ~= "boolean" then
+		return { ok = false, err = "bad" }
+	end
+	local data = DataService.Get(player)
+	if data == nil then
+		return { ok = false, err = "not ready" }
+	end
+	local found = false
+	DataService.Update(player, "creatures", function(list)
+		for _, c in list do
+			if c.id == id then
+				c.locked = if locked then true else nil
+				found = true
+			end
+		end
+		return list
+	end)
+	return if found then { ok = true } else { ok = false, err = "no such creature" }
+end
+
 function CreatureService.HasHomeCreature(player: Player): boolean
 	local data = DataService.Get(player)
 	return data ~= nil and placedCount(data) > 0
@@ -276,6 +298,7 @@ function CreatureService.Start()
 	Remotes.Function("OpenOrb").OnServerInvoke = openOrb
 	Remotes.Function("PlaceCreature").OnServerInvoke = placeCreature
 	Remotes.Function("SellCreature").OnServerInvoke = sellCreature
+	Remotes.Function("LockCreature").OnServerInvoke = lockCreature
 	DataService.Loaded:Connect(function(player)
 		showAll(player)
 		WorldService.RefreshSpawn(player, true) -- the save arrived after the first spawn: go home now

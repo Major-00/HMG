@@ -2,6 +2,12 @@
 
 Written so it can be pasted into a chat with Claude to update the Game Plan doc. Newest first.
 
+## Nov 10: the Creatures menu and the Index
+
+- **Built: the Creatures menu** (the feather): every creature you have, best earner first, with Lock and Sell. Sell asks once. A locked creature can't be sold. When the home is full the three lowest earners are marked.
+- **Built: the Index** (the book): a page per biome and a Hidden page. Revealed creatures show in their own colours with how many you've revealed; the rest are "???" on a frame in the rarity's colour. Each card says whether its Golden is found. No silhouettes yet (they need the models).
+- **Open: the completion reward.** The plan doesn't say what the permanent boost is. The loop proposed +5% creature Cash per finished biome page.
+
 ## Nov 10: homes come alive
 
 - **Built: creatures move in their homes**, by type: walkers strut a small loop and rest, hybrids walk and now and then take off, hover and settle, fliers circle above the home, the legless drifters drift low. Fixed loops, inside the fence, each one out of step with the others.

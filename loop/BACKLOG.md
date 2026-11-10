@@ -1,0 +1,70 @@
+# Backlog
+
+Tasks by milestone, adjusted to the Nov 10 audit (`STATUS.md`). States: **To do**, **In progress**, **Waiting (gate)**, **Done**. A finished task moves to Done with a one-line result.
+
+## M1: the playtest build
+
+M1 is done when a new player can go spawn → lob → catch → reveal → place → earn → upgrade → lob farther with no errors, with the first lob under 10 seconds, the first catch and reveal under 60 seconds and the first creature placed under 3 minutes.
+
+### To do, in order
+
+| ID | Task | What the audit changed |
+| --- | --- | --- |
+| M1-0 | **Foundations.** An `Assets` module (every ID `0`-safe); one creature table for the 36 plus 4 hidden (name, rarity, biome, size, movement, Cash a second, `modelReady`); a UI theme module (the two fonts, colours by job, the number format K, M, B, T, Qa); remove the retired pitching machine and `StudUI` | Added: none of these exist, and most later tasks need them |
+| M1-1 | **Economy to the Math model.** The section 6 defaults in `Tuning` and `Formulas`: reach per biome in place of linear distance, the Luck formula with orb tier and pass, the new rarity weights, swing tiers at 50 / 500 / 5,000 / 45,000, the four upgrade ladders, Stardust amounts. Save version 5 with a migration (launcher, orb, ring and home tiers, Stardust, the Index, a species on every orb and creature) | Distance is linear and passes the lane's end at Power 181 |
+| M1-2 | **Hand slots: finish.** New fonts and colours; the species name on the card; the row never stuck hidden after a late result. Fuse joins the card in M3 | Mostly built already |
+| M1-3 | **Catch POV: check against the spec.** Look-around by rarity, steps, flash, rarity colour; quicker Commons after the player has seen a few; the catch rolls a species from the landing biome | Works; the species roll is new |
+| M1-4 | **Reveal Cloud and the reveal ladder.** The creature comes to its hand slot (remove `flyHome`, for others too); the ladder by rarity, Mythic's sky change for the whole server; the burst in the creature's colours; the signature pose from Epic up; Stardust on every open | The scene works; the ending is stale |
+| M1-5 | **Homes.** Placing only while standing inside your own home (server check, "Walk into your home to place it", no nag banner); creatures at the Nov 10 sizes; client-side movement loops (walkers, hybrids, fliers, the drifter by code), throttled by distance; spawn at home fixed; the hide-others setting; the server refuses a lob that isn't from the pad | Creatures are static stand-ins; placing is tap-from-anywhere |
+| M1-6 | **Upgrades.** Launchers and orbs at the blue stall (scrollable sections), home upgrades at the home (10 → 15 slots), skip-ahead buying. **The Lob Rings** replace the Lift and Altitude machine: serve, hang, swing, pop, "+N Lob Power", the glow, the tier upgrade (button, then E), a quarter speed past the farthest biome | Nothing spends Cash today; training is the retired machine |
+| M1-7 | **Lob looks, the free part.** The base trail that grows with Power, the swing streak, the pop at contact, screen shake, floating distance number | The five swing tiers and their effects exist |
+| M1-8 | **HUD, toasts and banners.** Index and Shop on the left, Creatures on the right, Lob Power, Stardust and Cash at the bottom left, count-ups, a toast queue at the top right | Labels exist with the old fonts and gold Cash |
+| M1-9 | **Creatures panel** (Sell, Lock) and the **Index** (biome pages, "???" silhouettes, hidden page, Goldens as silhouettes, counts, completion reward) | Both buttons do nothing |
+| M1-10 | **First session.** The six tips, each with its moment, once, skippable, never blocking a swing | First catch on lob 2 is already in |
+| M1-11 | **Leaderboards.** Longest Launch (weekly), Luckiest Catch, the Next update countdown; Most Creatures and Top Cash in the UI | |
+| M1-12 | **Sound pass** through ForgeGUI (the list in LOOP.md section 5), wired through `Assets` and `Sfx` | Seven stock sounds today |
+| M1-13 | **Skies** for the six biomes (G3) and the lighting review | |
+| M1-14 | **Analytics.** Funnel events for the first-session targets | |
+| M1-15 | **Performance pass and test notes** (`loop/REVIEW/playtest/TEST_BUILD.md`) | |
+
+### In progress
+
+None.
+
+### Waiting (gate)
+
+None.
+
+### Done
+
+| ID | Task | Result |
+| --- | --- | --- |
+| M1-P | Preflight | Plan read, code audited, tools checked, loop files written (Nov 10) |
+
+## The creature pipeline (runs alongside M1)
+
+| ID | Task | State |
+| --- | --- | --- |
+| CR-1 | **The griffin into the game.** Export the skinned mesh; prove the no-upload animation route (keyframes in a Luau module, played on `Bone.Transform`, throttled by distance); check it on a home plot beside an avatar. Walk speed 3.75 studs a second, hover about 5 studs | To do |
+| CR-2 | **`creature_rig.py`**: generalize `griffin_rig.py` to the bird, the beast and the drifter | To do |
+| CR-3 | **Windy Highlands**: briefs for the Goose, Ostrich, Crane, Eagle and Thunderbird; designs (G1); game-ready, rig and animations; one batch review (G2) | To do; designs wait on the Meshy answer (STATUS, question 2) |
+| CR-4 | **Meadow**: Rooster, Duck, Peacock, Swan, Pegasus, Bloom Dragon | To do |
+
+## M2: the full roster
+
+Tundra, Jungle Ruins, Coral Reef, Geyser Flats (a biome per batch, G1 then G2), then Goldens (gold material, 4× Cash) and the four hidden creatures.
+
+## M3: the depth layer
+
+1. Fusing at the Reveal Cloud (carry three, Put back, the Fuse prompt with odds, the dots scene, the server settles and saves before the scene; the Isle Turtle recipe).
+2. Stardust's trail shelf: the six-tier ladder, the Epic+ charge, the boom, elemental trails (first set to G3).
+3. Lob abilities by reach: Burst, Bounce, Corkscrew, Split, Giant.
+4. A settings menu.
+
+## M4: monetization (prices go to G5)
+
+Passes (Lucky, ×2 Cash, More Hand Slots, Auto-Swing), Cash and Stardust packs, special orbs with odds shown, the Limited Pets tab and the Limited Orb, "Can we tempt you?". Placeholder prices, product IDs `0`, random items hidden where restricted.
+
+## M5: the store page
+
+The icon and 5 thumbnails (G1); a capture plan for the gameplay video.

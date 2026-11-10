@@ -1,0 +1,44 @@
+# Decisions
+
+Every default the loop assumed. Each stays **assumed** until the developer confirms or changes it; then it is marked **confirmed** or **changed** with the date.
+
+## Defaults from LOOP.md section 6 (the Math model's Nov 9 retune)
+
+| # | Default | Status |
+| --- | --- | --- |
+| D1 | Catch chance 25% a lob, pity after 8 misses, first catch guaranteed on lob 2 | assumed |
+| D2 | Rarity weights Common → Mythic: 60, 25, 10, 4, 0.5, 0.05. Luck multiplies Rare and up: Luck = min(1 + distance × 7/2,277, 8) × orb tier × pass | assumed |
+| D3 | Reach to land at each biome, Meadow → Geyser Flats: 0; 10; 102; 700; 12,500; 55,500. The closing cliff at 182,000. Reach = Power × launcher multiplier | assumed |
+| D4 | Swing tiers at 50, 500, 5,000 and 45,000 Power | assumed |
+| D5 | Launchers ×1, 1.25, 1.6, 2, 2.5, 3.2, 4 for 0; 300; 7,000; 85,000; 2.6M; 9.3M; 25M Cash | assumed |
+| D6 | Orbs ×1, 1.15, 1.3, 1.5, 1.75, 2 Luck for 0; 2,500; 60,000; 530,000; 4.4M; 18M Cash | assumed |
+| D7 | Lob Rings +1, +2, +3, +5, +8, +13 a hit, 30 hits a minute, for 0; 2,500; 38,000; 345,000; 3.7M; 16M Cash. A quarter speed past the farthest biome reached | assumed |
+| D8 | Home 10 → 15 slots for 0; 10,000; 150,000; 2.6M; 8.5M; 18M Cash | assumed |
+| D9 | Cash a second by rarity: 1, 3, 10, 35, 120, 400. Golden ×4. Starter Cash 5 a lob until the first creature earns. 2 hours offline | assumed |
+| D10 | Stardust an orb by rarity: 2, 5, 15, 40, 120, 400. Look prices: 50; 200; 700; 2,500; 8,000; 25,000 | assumed |
+| D11 | Hidden chance a trio: Cloud Puff 1 in 50, Orb Stag 1 in 25, Sky Whale 1 in 12 with a pity after 15 Legendary trios. A Mythic you don't own is guaranteed after 700 catches | assumed |
+| D12 | Paid: Lucky pass ×2 Luck, ×2 Cash pass, More Hand Slots to 7 | assumed |
+| D13 | Creature sizes as in the launch roster table (Implementations) | assumed |
+| D14 | Orb flight height capped at 80 studs, an eighth of the hit's distance | assumed |
+| D15 | Stardust keeps its working name | assumed |
+| D16 | Login streak, timed gifts and free-gift timers are not built | assumed |
+| D17 | Fusing, Stardust's shelf, the trail shelf and lob abilities come in M3, after the playtest build. Stardust is still paid out on every open from M1 | assumed |
+
+## Conflicts found in the plan (the loop's pick, for the developer to confirm)
+
+| # | Conflict | The loop uses | Status |
+| --- | --- | --- | --- |
+| C1 | Sky Whale chance: Implementations and CLAUDE.md say 1 in 10 and no pity; the Math model says 1 in 12 with a pity after 15 Legendary trios | The Math numbers (LOOP.md section 6) | assumed |
+| C2 | Lane length: CLAUDE.md and the Luck formula say 2,277 studs past the hit line; Design and Implementations say 2,294 | 2,277, the code's measure from the hit line | assumed |
+| C3 | Stardust icon: Implementations says a cyan or white sparkle; Design says soft gold, one star with two small ones | Design (it wins for anything visual) | assumed |
+| C4 | Passes: Implementations' Monetization table lists a 2x Power pass; the money rule says Power is never sold | No 2x Power pass is built | assumed |
+| C5 | Isle Turtle size: one line in Implementations says 225 studs; the roster table and the Nov 10 ladder say 6×, 30 studs | 30 studs | assumed |
+| C6 | Design's Homes row still says creatures bigger than a home stand behind the hub wall; Nov 10 cut that | Every creature fits inside its home | assumed |
+| C7 | LOOP.md says the griffin's rig is next; the file already holds a 30-bone rig and six animations (Idle, Walk, TakeOff, Hover, Land, Signature) | The griffin's next step is the export into the game | assumed |
+| C8 | Metrics table lists login streak and timed gifts as D1 levers; LOOP.md section 6 says they are not built | Not built | assumed |
+
+## Working assumptions made by the loop
+
+| # | Assumption | Status |
+| --- | --- | --- |
+| W1 | Play tests in Studio load and save the developer's real save (ProfileStore with API access on). The loop tests on that save unless told otherwise, and never wipes it | assumed |

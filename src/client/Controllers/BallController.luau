@@ -7,7 +7,8 @@
 --                                 field from `lineOrigin` (HitZone.lineOrigin(x): the hit line at the
 --                                 batter's X), `segment.to` studs past the hit line, flying to the
 --                                 server's distance if it's here, else the predicted one.
---                                 style.trailWidth widens the trail (visual only).
+--                                 style.trailWidth widens the trail, trailLife lengthens it and
+--                                 trailGlow brightens it (visual only).
 --   ShowPitch(pitch, from, to) -> machine: ball travels from the pitcher to the strike point (and past it if unswung)
 --   Hit(pitchId)               -> machine: on tap the ball launches at once (CLAUDE.md guardrail 3), flying to a
 --                                 predicted distance from the same formulas the server uses
@@ -169,6 +170,8 @@ local function acquire(): Ball?
 		light:Destroy()
 	end
 	ball.trail.WidthScale = NumberSequence.new(1) -- and its trail widened by a big hit
+	ball.trail.Lifetime = Tuning.Flight.TRAIL_LIFETIME -- or grown with Lob Power
+	ball.trail.LightEmission = 0
 	ball.part.Parent = folder
 	return ball
 end
@@ -329,7 +332,7 @@ function BallController.Launch(
 	hitId: number,
 	strike: Vector3,
 	lineOrigin: Vector3,
-	style: { trailWidth: number? }?
+	style: { trailWidth: number?, trailLife: number?, trailGlow: number? }?
 )
 	local entry = tossing[hitId]
 	tossing[hitId] = nil
@@ -341,6 +344,13 @@ function BallController.Launch(
 	local width = style and style.trailWidth
 	if width then
 		ball.trail.WidthScale = NumberSequence.new(width)
+	end
+	-- the base trail grows with Lob Power (FungoController): longer and brighter
+	if style and style.trailLife then
+		ball.trail.Lifetime = style.trailLife
+	end
+	if style and style.trailGlow then
+		ball.trail.LightEmission = style.trailGlow
 	end
 	local result = entry and entry.result
 	if result then

@@ -1,5 +1,8 @@
 --!strict
--- ProgressController: the biome banners. (Lob Power is on the HUD, HudController.)
+-- ProgressController: what a lob says while it flies. (Lob Power is on the HUD, HudController.)
+--   * While the orb flies: a readout of how far it is and the Luck there, climbing with it.
+--   * When it lands: the distance, big, for a moment; "NEW RECORD!" in gold when it beats your
+--     best (a celebration given for a milestone, never for tap accuracy).
 --   * During a lob: as the orb crosses into each biome, a banner with its emoji, name and the
 --     Luck there (Formulas.luck), so you see the reward climb with the distance. The first time a
 --     player's lob reaches a biome, it's marked NEW!.
@@ -33,6 +36,12 @@ local ProgressController = {}
 local biomeName: TextLabel
 local biomeLuck: TextLabel
 local biomeToken = 0
+local flightLabel: TextLabel -- "312 studs  ·  x1.96 Luck", while the orb is in the air
+local landLabel: TextLabel -- the landing's distance
+local landSub: TextLabel -- "NEW RECORD!"
+local landToken = 0
+local flying: number? = nil -- the hit whose flight the readout follows
+local best = 0 -- your longest lob, as of the last landing
 
 local function label(parent: Instance, font: Font, props: { [string]: any }): TextLabel
 	local t = Instance.new("TextLabel")
@@ -129,7 +138,52 @@ local function onHit(result: any)
 	end
 end
 
+-- The readout follows the orb ten times a second while it flies; nothing runs between lobs.
+local function follow(hitId: number)
+	flying = hitId
+	flightLabel.Visible = true
+	task.spawn(function()
+		while flying == hitId do
+			-- how far the orb is right now: its place along the lane, up to where it will land
+			local final = BallController.GetDistance(hitId)
+			local at = BallController.GetBallPosition(hitId)
+			if final == nil or at == nil then
+				break
+			end
+			local d = math.clamp(at.Z - Tuning.World.HIT_ZONE.front, 0, final)
+			flightLabel.Text = string.format("%s studs  ·  x%.2f Luck", UiTheme.format(d), Formulas.luck(d, StateController.Get()))
+			task.wait(0.1)
+		end
+		if flying == hitId then
+			flying = nil
+			flightLabel.Visible = false
+		end
+	end)
+end
+
+local function onTouchdown(hitId: number, _segment: number, _position: Vector3, distance: number, isFinal: boolean)
+	if not isFinal then
+		return
+	end
+	if flying == hitId then
+		flying = nil
+		flightLabel.Visible = false
+	end
+	landToken += 1
+	local record = best > 0 and distance > best
+	best = math.max(best, distance)
+	landLabel.Text = `{UiTheme.format(distance)} studs`
+	landSub.Text = if record then "NEW RECORD!" else ""
+	if record then
+		Sfx.play("biome", 0.6, 1.15)
+	end
+	flash(landLabel, landSub, landToken, function()
+		return landToken
+	end)
+end
+
 local function onLaunched(hitId: number)
+	follow(hitId)
 	local d = distances[hitId]
 	if d then
 		distances[hitId] = nil
@@ -156,6 +210,16 @@ local function build()
 		end
 		return t
 	end
+	flightLabel = label(gui, UiTheme.Font.Number, {
+		Name = "Flight",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.2),
+		Size = UDim2.fromScale(0.34, 0.05),
+		TextColor3 = ORB,
+		Visible = false,
+	})
+	landLabel = banner({ Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromScale(0.4, 0.1), TextColor3 = UiTheme.Color.Power })
+	landSub = banner({ Position = UDim2.fromScale(0.5, 0.41), Size = UDim2.fromScale(0.3, 0.06), TextColor3 = UiTheme.Color.Gold })
 	biomeLuck = banner({ Position = UDim2.fromScale(0.5, 0.03), Size = UDim2.fromScale(0.28, 0.075), TextColor3 = ORB })
 	biomeName = banner({ Position = UDim2.fromScale(0.5, 0.11), Size = UDim2.fromScale(0.36, 0.055), TextColor3 = Color3.new(1, 1, 1) })
 
@@ -168,8 +232,10 @@ function ProgressController.Start()
 	build()
 	Remotes.Event("HitResult").OnClientEvent:Connect(onHit)
 	BallController.Launched:Connect(onLaunched)
+	BallController.Touchdown:Connect(onTouchdown)
 	local data = StateController.WaitForData()
 	newestSeen = data.highestBiome
+	best = data.lifetime.bestDistance
 end
 
 return ProgressController

@@ -2,6 +2,10 @@
 
 Written so it can be pasted into a chat with Claude to update the Game Plan doc. Newest first.
 
+## Nov 10: lob looks, the free part
+
+- **Built:** the base trail grows with Lob Power; the screen shakes briefly at contact from the solid tier up; a readout climbs with the orb during its flight (distance and Luck); the landing shows its distance big, and "NEW RECORD!" in gold when it beats your best.
+
 ## Nov 10: the griffin is ready to import
 
 - **The animation route is the no-upload one:** each creature's clips are exported from Blender as keyframe data and played on the skinned mesh's bones by the game. Only the mesh is imported.

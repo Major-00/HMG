@@ -160,6 +160,26 @@ local function playImpact(tier: any, strike: Vector3)
 			:Play()
 	end
 
+	if tier.punch > 0 and not options.lowGraphics then
+		-- Screen shake at contact, harder the bigger the swing: a short tremble of the camera
+		-- that settles in a moment. Looks only.
+		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			local amp = 0.06 * tier.punch
+			local t0 = os.clock()
+			local shaking: RBXScriptConnection
+			shaking = RunService.RenderStepped:Connect(function()
+				local a = (os.clock() - t0) / 0.2
+				if a >= 1 or humanoid.Parent == nil then
+					shaking:Disconnect()
+					humanoid.CameraOffset = Vector3.zero
+					return
+				end
+				local left = (1 - a) * amp
+				humanoid.CameraOffset = Vector3.new((math.random() - 0.5) * left, (math.random() - 0.5) * left, 0)
+			end)
+		end
+	end
 	if tier.punch > 0 then
 		local camera = workspace.CurrentCamera
 		camera.FieldOfView = baseFov - tier.punch
@@ -513,7 +533,14 @@ local function startToss(): boolean
 		impact()
 		SwingAnimator.ContactDone()
 		local strike = ballStart(onBat())
-		BallController.Launch(hitId, strike, HitZone.lineOrigin(strike.X), { trailWidth = tier.trailWidth })
+		-- The base trail grows with Lob Power, for free: longer, wider and brighter by its size
+		-- (each tenfold step adds the same amount), on top of the swing tier's own width.
+		local grown = math.log10(1 + math.max(data.power, 0))
+		BallController.Launch(hitId, strike, HitZone.lineOrigin(strike.X), {
+			trailWidth = tier.trailWidth * (1 + 0.12 * grown),
+			trailLife = math.min(Tuning.Flight.TRAIL_LIFETIME * (1 + 0.6 * grown), 0.9),
+			trailGlow = math.min(0.18 * grown, 1),
+		})
 		FungoController.Contact:Fire(hitId, tierIndex)
 	end
 

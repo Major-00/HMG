@@ -2,6 +2,10 @@
 
 Written so it can be pasted into a chat with Claude to update the Game Plan doc. Newest first.
 
+## Nov 10: upgrades can be bought (no menu yet)
+
+- **Built, server side:** launchers, orbs, Lob Ring tiers and home slots can be bought with Cash, any affordable tier at its own price. There is no shop menu yet, so players can't reach it.
+
 ## Nov 10: to your hand, and placing at home
 
 - **Built: the creature comes to your hand.** After the NEW CREATURE! card it flies to you and its hand slot turns from the orb into the creature. It no longer flies home on its own. Other players see it go to the opener.

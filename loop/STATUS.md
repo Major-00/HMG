@@ -5,7 +5,8 @@ Updated: Nov 10, 2026 (preflight)
 ## Now
 
 - **Milestone:** M1, the playtest build.
-- **In progress:** M1-4 (the reveal) and M1-5 (homes), each half done: the creature now comes to its hand slot, and placing works only inside your own home. Play-tested end to end as a new player: lob, catch, open, walk home, place, earn. Nothing but `loop/` is committed (question 1).
+- **In progress:** M1-4 (the reveal), M1-5 (homes) and M1-6 (upgrades), each part done. The creature comes to its hand slot, placing works only inside your own home, and the server sells all four upgrade ladders. Play-tested as a new player: lob, catch, open, walk home, place, earn, buy a launcher, lob farther. Nothing but `loop/` is committed (question 1).
+- **Next:** the Lob Rings in place of the Lift machine, then the HUD (new fonts, Lob Power, green Cash, Stardust) and the shop menu, which will reach Gate G4 (the UI look).
 - **Waiting at a gate:** nothing.
 
 ## Questions for the developer

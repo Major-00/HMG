@@ -48,3 +48,4 @@ Every default the loop assumed. Each stays **assumed** until the developer confi
 | W5 | Each creature has a two-colour palette in the roster table for its stand-in and its reveal burst. The loop picked them from the real animal; the real models replace them | assumed |
 | W6 | Rigs by creature: the six drifters as listed in the plan; beasts are the Pegasus, Bloom Dragon, Griffin, Frost Dragon, Ruin Gargoyle, Magma Dragon and Orb Stag; every other creature, the Ice Wyvern and Cockatrice included, is a bird (two legs) | assumed |
 | W7 | Existing Studio test saves: each old creature (a rarity only) becomes a creature of that rarity, and the Index starts from what the save holds | assumed |
+| W8 | The server doesn't check where you stand when you buy an upgrade (the stall, the rings and the home each open their own menu on the client). Buying from elsewhere gains nothing, so the check would only add ways to fail | assumed |

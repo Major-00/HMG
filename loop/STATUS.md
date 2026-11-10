@@ -6,9 +6,10 @@ Updated: Nov 10, 2026 (preflight)
 
 - **Milestone:** M1, the playtest build.
 - **In progress:** M1-8 (the HUD: icons and button art wait on G4). M1-4 (the reveal ladder), M1-5 (homes), M1-6 (upgrades), M1-9 (menus), M1-10 (first session) and M1-14 (analytics) are built.
-- **Next:** the creature pipeline (the griffin into the game, briefs for the Windy Highlands), lob looks (M1-7), skies (M1-13), the performance pass (M1-15).
+- **Next:** briefs for the Windy Highlands creatures (CR-3), `creature_rig.py` (CR-2), lob looks (M1-7), skies (M1-13), the performance pass (M1-15).
 - **Waiting at a gate:** G4, the UI look, first pass (`loop/REVIEW/ui_g4/`). The loop carries on meanwhile.
 - **Waiting for uploads:** 23 sounds and one button image (`loop/IMPORT_QUEUE.md`). The game runs without them.
+- **Waiting for an import:** the griffin's FBX (`loop/REVIEW/creatures/Griffin/IMPORT.md`). Until then the griffin is a stand-in like the rest.
 
 ## Questions for the developer
 

@@ -5,6 +5,7 @@ Assets for the developer to upload to the **team's Roblox group** (not a persona
 | Done | File | Asset type | Key in `Assets.luau` | Asset ID |
 | --- | --- | --- | --- | --- |
 | [ ] | `assets/ui/old/CreaturesButton_nostuds.png` | Image | `Ui.Button.Creatures` (replaces the studded feather) | |
+| [ ] | `MaP/creatures/export/Griffin.fbx` (3D Importer; steps in `loop/REVIEW/creatures/Griffin/IMPORT.md`) | Model (skinned mesh) | none: it goes into `ReplicatedStorage.CreatureModels.Griffin` | n/a |
 | [ ] | `assets/forge/sfx/LobContact.mp3` | Audio | `Sfx.Lob.Contact` (the bat on the orb) | |
 | [ ] | `assets/forge/sfx/LobWhoosh.mp3` | Audio | `Sfx.Lob.Whoosh` (the swing) | |
 | [ ] | `assets/forge/sfx/LobBoom.mp3` | Audio | `Sfx.Lob.Boom` (under the big swing tiers) | |

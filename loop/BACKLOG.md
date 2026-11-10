@@ -58,7 +58,7 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 
 | ID | Task | State |
 | --- | --- | --- |
-| CR-1 | **The griffin into the game.** Export the skinned mesh; prove the no-upload animation route (keyframes in a Luau module, played on `Bone.Transform`, throttled by distance); check it on a home plot beside an avatar. Walk speed 3.75 studs a second, hover about 5 studs | To do |
+| CR-1 | **The griffin into the game.** | Waiting on the developer's import (`loop/REVIEW/creatures/Griffin/IMPORT.md`). Done: `MaP/tools/creature_export.py` (any creature: FBX, keyframe data, test vectors), the griffin's FBX and its six clips as data, `CreatureAnimator` (bones posed from data, no animation uploads; checked against Blender to under 0.001 studs), and the game using a real model wherever one is in `ReplicatedStorage.CreatureModels` (homes: Idle, Walk, TakeOff, Hover, Land; the reveal: Signature) |
 | CR-2 | **`creature_rig.py`**: generalize `griffin_rig.py` to the bird, the beast and the drifter | To do |
 | CR-3 | **Windy Highlands**: briefs for the Goose, Ostrich, Crane, Eagle and Thunderbird; designs (G1); game-ready, rig and animations; one batch review (G2) | To do; designs wait on the Meshy answer (STATUS, question 2) |
 | CR-4 | **Meadow**: Rooster, Duck, Peacock, Swan, Pegasus, Bloom Dragon | To do |

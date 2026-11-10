@@ -4,6 +4,10 @@
 -- size on the Nov 10 ladder, so homes, hands and the reveal can all be built and judged now.
 -- A Golden is the same body in gold. Used by the reveal (RevealController), the hand slots
 -- (HandController) and the homes (CreatureService), so a creature looks the same everywhere.
+-- Once a creature's real model is in the place (a Model named after it in
+-- ReplicatedStorage.CreatureModels, imported from MaP/creatures/export/<Name>.fbx), build()
+-- returns that instead: scaled to its size, pivot at its feet, facing -Z, with the attribute
+-- Skinned so the client animates its bones (CreatureAnimator) in place of flapping blocks.
 -- Visual only.
 --   CreatureLook.build(species, golden?) -> a Model (anchored, no collisions), its pivot at its
 --       feet (or the bottom of a legless body), facing -Z. Parts named "Wing" flap.
@@ -20,8 +24,54 @@ local EYE = Color3.fromRGB(30, 32, 44)
 local GOLD = Color3.fromRGB(255, 205, 70)
 local GOLD_DEEP = Color3.fromRGB(214, 150, 30)
 
+-- The creature's real model, if it has been imported: a copy, sized and set on its feet.
+local function real(creature: Creatures.Creature, golden: boolean?): Model?
+	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("CreatureModels")
+	local template = folder and folder:FindFirstChild(creature.name)
+	if template == nil or not template:IsA("Model") then
+		return nil
+	end
+	local model = template:Clone()
+	model.Name = creature.name
+	local at, size = model:GetBoundingBox()
+	if size.Z <= 0 then
+		return nil
+	end
+	-- its pivot under its middle, on the floor it stands on, then to its size on the ladder
+	model.WorldPivot = CFrame.new(at.Position - Vector3.new(0, size.Y / 2, 0))
+	model:ScaleTo(creature.size / size.Z)
+	model:PivotTo(CFrame.identity)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+			d.CanQuery = false
+			d.CanTouch = false
+			if golden then
+				-- a Golden is the same model in gold
+				d.Color = GOLD
+				d.Material = Enum.Material.Metal
+				if d:IsA("MeshPart") then
+					d.TextureID = ""
+				end
+				local surface = d:FindFirstChildOfClass("SurfaceAppearance")
+				if surface then
+					surface:Destroy()
+				end
+			end
+		end
+	end
+	model:SetAttribute("Skinned", true)
+	creature.modelReady = true
+	return model
+end
+
 function CreatureLook.build(species: any, golden: boolean?): Model
 	local creature = Creatures.get(species) or Creatures.list[1]
+	local made = real(creature, golden)
+	if made then
+		return made
+	end
 	local s = creature.size / CreatureLook.LENGTH
 	-- lower than it is long, so a big creature reads as long, not as a tower
 	local squash = Vector3.new(s, s * 0.72, s)

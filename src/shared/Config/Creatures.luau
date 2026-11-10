@@ -10,8 +10,8 @@
 --   color, tip  its own two-tone palette, for the stand-in and its reveal burst. Rarity never
 --             recolours a creature.
 --   hidden    only made by fusing; never rolled by a catch
---   modelReady  false: the game shows the stand-in for its body plan (CreatureLook). True once
---             its real model is approved and in the game.
+--   modelReady  set by CreatureLook when the creature's real model is in the place
+--             (ReplicatedStorage.CreatureModels.<Name>); until then the game shows its stand-in.
 
 export type Creature = {
 	id: string,
@@ -26,6 +26,8 @@ export type Creature = {
 	tip: Color3,
 	hidden: boolean,
 	modelReady: boolean,
+	walkSpeed: number?, -- studs a second its walk cycle plants its feet at (real models only)
+	hover: number?, -- studs above the floor a hybrid hovers at (real models only)
 }
 
 local RANK = { common = 1, uncommon = 2, rare = 3, epic = 4, legendary = 5, mythic = 6 }
@@ -112,6 +114,10 @@ for _, row in ROWS do
 		table.insert(catchable[creature.rank], creature)
 	end
 end
+
+-- Numbers that come with a creature's real model (its walk cycle and hover were made for these).
+Creatures.byId.griffin.walkSpeed = 3.75
+Creatures.byId.griffin.hover = 5
 
 -- The creatures of a rank that a catch can give (never a hidden one).
 function Creatures.catchable(rank: number): { Creature }

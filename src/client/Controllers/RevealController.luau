@@ -34,6 +34,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local CreatureLook = require(Shared:WaitForChild("CreatureLook"))
+local CreatureAnimator = require(Shared:WaitForChild("CreatureAnimator"))
 local Creatures = require(Config:WaitForChild("Creatures"))
 local HitZone = require(Shared:WaitForChild("HitZone"))
 local HomeZone = require(Shared:WaitForChild("HomeZone"))
@@ -411,6 +412,16 @@ local function pose(model: Model, base: CFrame, until_: () -> boolean, signature
 			end
 		end
 	end
+	-- a real model plays its own clip: its Signature from Epic up, else its Idle
+	local animator: CreatureAnimator.Animator? = nil
+	local anims = Shared:FindFirstChild("CreatureAnims")
+	local data = anims and anims:FindFirstChild(model.Name)
+	if model:GetAttribute("Skinned") and data and data:IsA("ModuleScript") then
+		local ok, loaded = pcall(require, data)
+		if ok then
+			animator = CreatureAnimator.new(model, loaded)
+		end
+	end
 	local t0 = os.clock()
 	local connection: RBXScriptConnection
 	connection = RunService.RenderStepped:Connect(function()
@@ -419,6 +430,12 @@ local function pose(model: Model, base: CFrame, until_: () -> boolean, signature
 			return
 		end
 		local t = os.clock() - t0
+		if animator then
+			local clip = if signature and animator.clips.Signature then "Signature" else "Idle"
+			model:PivotTo(base)
+			animator:Pose(clip, if clip == "Signature" then math.min(t, animator.clips.Signature.time - 0.001) else t, true)
+			return
+		end
 		local hop = if t < 0.45 then math.sin(t / 0.45 * math.pi) * 1.4 else math.abs(math.sin(t * 3)) * 0.3
 		if signature then
 			-- the signature pose (Epic up): reared up, chest out, wings spread wide and held

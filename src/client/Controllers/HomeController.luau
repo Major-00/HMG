@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
+local CreatureAnimator = require(Shared:WaitForChild("CreatureAnimator"))
 local Creatures = require(Config:WaitForChild("Creatures"))
 local HomeZone = require(Shared:WaitForChild("HomeZone"))
 
@@ -45,6 +46,7 @@ type Entry = {
 	wings: { Wing },
 	body: BasePart?,
 	hidden: boolean,
+	animator: CreatureAnimator.Animator?, -- a real model's bones, in place of the wing blocks
 }
 
 local entries: { [Model]: Entry } = {}
@@ -71,8 +73,9 @@ local function setHidden(entry: Entry, hidden: boolean)
 	end
 end
 
--- Where a creature is at time t (its own clock), and whether it's in the air.
-local function place(entry: Entry, t: number): (CFrame, boolean)
+-- Where a creature is at time t (its own clock), whether it's in the air, and (for a real model)
+-- which of its clips it's in and how far into it.
+local function place(entry: Entry, t: number): (CFrame, boolean, string, number)
 	local c = entry.creature
 	local size = c.size
 	if c.moves == "flier" then
@@ -83,11 +86,11 @@ local function place(entry: Entry, t: number): (CFrame, boolean)
 		local a = t * speed
 		local at = entry.centre + Vector3.new(math.cos(a) * radius, height + math.sin(t * 0.8) * (if legless then 1.2 else 0.5), math.sin(a) * radius)
 		local ahead = Vector3.new(-math.sin(a), 0, math.cos(a))
-		return CFrame.lookAt(at, at + ahead) * CFrame.Angles(0, 0, math.rad(if legless then -6 else -16)), true
+		return CFrame.lookAt(at, at + ahead) * CFrame.Angles(0, 0, math.rad(if legless then -6 else -16)), true, "Hover", t
 	end
 	-- walkers and hybrids: a small loop around their spot, walking then resting
 	local radius = math.clamp(size * 0.22, 1.5, 5)
-	local speed = (2.4 + size * 0.07) / radius
+	local speed = (c.walkSpeed or (2.4 + size * 0.07)) / radius -- a real walk cycle sets the pace
 	local cycle = WALK_TIME + REST_TIME
 	local walked = math.floor(t / cycle) * WALK_TIME + math.min(t % cycle, WALK_TIME)
 	local moving = t % cycle < WALK_TIME
@@ -100,17 +103,25 @@ local function place(entry: Entry, t: number): (CFrame, boolean)
 	local ahead = Vector3.new(-math.sin(a), 0, math.cos(a))
 	local y = if moving then math.abs(math.sin(t * 7)) * 0.04 * size else 0 -- the strut's bob
 	local air = false
+	local clip, clipTime = if moving then "Walk" else "Idle", if moving then walked else t
 	if c.moves == "hybrid" then
 		local f = t % FLIGHT_EVERY
 		local total = RISE * 2 + HOVER
 		if f < total then
 			air = true
-			local top = 4 + size * 0.2
+			local top = c.hover or (4 + size * 0.2)
 			local lift = if f < RISE then f / RISE elseif f > RISE + HOVER then (total - f) / RISE else 1
 			y = top * (lift * lift * (3 - 2 * lift)) + math.sin(t * 2.4) * 0.3 * lift
+			if f < RISE then
+				clip, clipTime = "TakeOff", f
+			elseif f > RISE + HOVER then
+				clip, clipTime = "Land", f - RISE - HOVER
+			else
+				clip, clipTime = "Hover", f - RISE
+			end
 		end
 	end
-	return CFrame.lookAt(at + Vector3.new(0, y, 0), at + Vector3.new(0, y, 0) + ahead), air
+	return CFrame.lookAt(at + Vector3.new(0, y, 0), at + Vector3.new(0, y, 0) + ahead), air, clip, clipTime
 end
 
 local function flap(entry: Entry, t: number, air: boolean)
@@ -147,9 +158,20 @@ local function step()
 		local near = (entry.spot - eye).Magnitude < NEAR
 		entry.nextAt = if near then 0 else now + FAR_RATE
 		local t = now + entry.clock
-		local cf, air = place(entry, t)
+		local cf, air, clip, clipTime = place(entry, t)
 		model:PivotTo(cf)
-		if near then
+		local animator = entry.animator
+		if animator then
+			-- a real model: its own clip (TakeOff and Land play once; the rest loop). Far ones
+			-- snap to the nearest sample at the slower rate.
+			local known = animator.clips[clip]
+			if known == nil then
+				clip, clipTime = "Idle", t
+			elseif clip == "TakeOff" or clip == "Land" then
+				clipTime = math.min(clipTime, known.time - 0.001)
+			end
+			animator:Pose(clip, clipTime, near)
+		elseif near then
 			flap(entry, t, air)
 		end
 	end
@@ -180,6 +202,16 @@ local function add(model: Instance)
 			end
 		end
 	end
+	-- a real model (CreatureLook marks it): play its bones from its own keyframe data
+	local animator: CreatureAnimator.Animator? = nil
+	local anims = Shared:FindFirstChild("CreatureAnims")
+	local data = anims and anims:FindFirstChild(creature.name)
+	if model:GetAttribute("Skinned") and data and data:IsA("ModuleScript") then
+		local ok, loaded = pcall(require, data)
+		if ok then
+			animator = CreatureAnimator.new(model, loaded)
+		end
+	end
 	local owner = model:GetAttribute("Owner")
 	entries[model] = {
 		model = model,
@@ -192,6 +224,7 @@ local function add(model: Instance)
 		wings = wings,
 		body = if body and body:IsA("BasePart") then body else nil,
 		hidden = false,
+		animator = animator,
 	}
 end
 

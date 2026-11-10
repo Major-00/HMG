@@ -3,6 +3,10 @@
 # Writes parts/Lane__<biome>.json in the same format as the first export (MaP/EXPORT_SPEC.md):
 #   ["B", x, y, z, sx, sy, sz, mat]            axis-aligned box (Roblox studs, centre + size)
 #   ["R", x, y, z, sx, sy, sz, mat, [R00..R22]] rotated box, CFrame rotation row by row
+#   ["S", x, y, z, d, d, d, mat]               a ball (a mesh object tagged roblox_shape = "Ball":
+#                                              a radius-1 sphere scaled evenly; Studio makes a Ball part)
+# Empties inside an exported collection become its markers (name, position, custom properties),
+# listed under "markers" in the same file: the hub's spawn points and label anchors.
 # plus lane_materials.json (index -> name, colour, emit) and lane_markers.json.
 # Non-box pieces (the Reef's coral meshes) are collected per object and 75-stud chunk into
 # meshes/Import_<biome>.fbx, listed in lane_meshes.json.
@@ -114,6 +118,14 @@ def frame(origin, vecs):
 
 def box_record(d):
     verts = d["v"]
+    if len(verts) == 8 and len(d["f"]) != 6:
+        # A plain axis-aligned box with faces missing (the Reef's wall tiers had their hidden face
+        # removed, and went out as smooth meshes until Nov 9): still a part.
+        cs = list(verts.values())
+        lo = Vector([min(c[i] for c in cs) for i in range(3)]); hi = Vector([max(c[i] for c in cs) for i in range(3)])
+        if all(all(abs(c[i] - lo[i]) < 1e-3 or abs(c[i] - hi[i]) < 1e-3 for i in range(3)) for c in cs) and min(hi - lo) > 1e-6:
+            return frame(lo, [Vector((hi.x - lo.x, 0, 0)), Vector((0, hi.y - lo.y, 0)), Vector((0, 0, hi.z - lo.z))])
+        return None
     if len(verts) != 8 or len(d["f"]) != 6:
         return None
     adj = collections.defaultdict(set)
@@ -214,7 +226,10 @@ def material_info(m):
     return {"name": part_name(m.name) if m else "Unnamed",
             "rgb": [round(255 * srgb(x)) for x in col], "emit": round(em, 3)}
 
-def run(biomes, write_fbx=True):
+def run(biomes, write_fbx=True, combine=None, fbx_filter=None):
+    # fbx_filter(name) -> bool: with combine, only these pieces go into the FBX (the rest are already in Studio)
+    # combine="<tag>": one meshes/Import_<tag>.fbx for every group in this run (one Import 3D instead of one per biome)
+    all_made = []
     dg = bpy.context.evaluated_depsgraph_get()
     os.makedirs(ROOT + "/parts", exist_ok=True)
     os.makedirs(ROOT + "/meshes", exist_ok=True)
@@ -232,11 +247,24 @@ def run(biomes, write_fbx=True):
         if extra:
             cols.append(extra)
         recs = []
+        balls = []; group_markers = []
         pieces = collections.defaultdict(list)  # (object, chunk) -> list of island dicts
         stats = collections.Counter()
         for c in cols:
             for o in objs_in(c):
+                if o.type == 'EMPTY':
+                    p = rb_point(o.matrix_world.translation)
+                    props = {k: o[k] for k in o.keys() if not k.startswith("_") and isinstance(o[k], (int, float, str))}
+                    group_markers.append({"name": o.name, "pos": [round(p.x, 3), round(p.y, 3), round(p.z, 3)], "props": props})
+                    continue
                 if o.type != 'MESH' or o.hide_get() or o.hide_render:
+                    continue
+                if o.get("roblox_shape") == "Ball":
+                    p = rb_point(o.matrix_world.translation)
+                    d = round(2 * S * max(o.matrix_world.to_scale()), 3)
+                    m = o.material_slots[0].material if o.material_slots else None
+                    balls.append(["S", round(p.x, 3), round(p.y, 3), round(p.z, 3), d, d, d, mid(m)])
+                    stats["ball"] += 1
                     continue
                 for d in islands(o, dg):
                     if not d["f"]:
@@ -260,8 +288,12 @@ def run(biomes, write_fbx=True):
             if kind == "R":
                 row.append(rot)
             parts.append(row)
+        parts += balls
+        out = {"group": f"Lane/{biome}", "parts": parts}
+        if group_markers:
+            out["markers"] = group_markers
         with open(f"{ROOT}/parts/Lane__{biome}.json", "w") as fh:
-            json.dump({"group": f"Lane/{biome}", "parts": parts}, fh, separators=(",", ":"))
+            json.dump(out, fh, separators=(",", ":"))
         # Mesh pieces: one object per (source object, chunk), vertices in Roblox studs about its centre.
         made = []
         for (oname, chunk, m), isls in sorted(pieces.items()):
@@ -295,7 +327,15 @@ def run(biomes, write_fbx=True):
                                "pos": [round(ctr.x, 3), round(ctr.y, 3), round(ctr.z, 3)],
                                "size": [round(hi.x - lo.x, 3), round(hi.y - lo.y, 3), round(hi.z - lo.z, 3)],
                                "tris": tris})
-        if made and write_fbx:
+        if made and write_fbx and combine:
+            for ob in made:
+                if fbx_filter is None or fbx_filter(ob.name):
+                    all_made.append(ob)
+                else:
+                    me = ob.data
+                    bpy.data.objects.remove(ob)
+                    bpy.data.meshes.remove(me)
+        elif made and write_fbx:
             tmp = bpy.data.collections.new("_export_tmp")
             bpy.context.scene.collection.children.link(tmp)
             for ob in made:
@@ -319,7 +359,26 @@ def run(biomes, write_fbx=True):
                 bpy.data.objects.remove(ob)
                 bpy.data.meshes.remove(me)
         report[biome] = {"islands": dict(stats), "parts_before_merge": before, "parts": len(parts),
-                         "meshes": len(made), "R": sum(1 for p in parts if p[0] == "R")}
+                         "meshes": len(made), "R": sum(1 for p in parts if p[0] == "R"),
+                         "balls": len(balls), "markers": len(group_markers)}
+    if all_made:
+        tmp = bpy.data.collections.new("_export_tmp")
+        bpy.context.scene.collection.children.link(tmp)
+        for ob in all_made:
+            tmp.objects.link(ob)
+        for ob in bpy.context.selected_objects:
+            ob.select_set(False)
+        for ob in all_made:
+            ob.select_set(True)
+        bpy.ops.export_scene.fbx(filepath=f"{ROOT}/meshes/Import_{combine}.fbx", use_selection=True,
+                                 axis_forward='-Z', axis_up='Y', apply_unit_scale=True,
+                                 apply_scale_options='FBX_SCALE_UNITS', object_types={'MESH'},
+                                 mesh_smooth_type='FACE', use_mesh_modifiers=False, bake_space_transform=False)
+        for ob in all_made:
+            me = ob.data
+            bpy.data.objects.remove(ob)
+            bpy.data.meshes.remove(me)
+        bpy.data.collections.remove(tmp)
     markers = []
     live = set(c.name for c in bpy.context.scene.collection.children_recursive)
     arch = bpy.data.collections.get("ARCHIVE_pre_formula")

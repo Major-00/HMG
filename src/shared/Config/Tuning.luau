@@ -36,34 +36,114 @@ local Tuning = {
 		PER_HIT = 1, -- the "+1": Power gained per hit, before multipliers
 	},
 
-	-- distance = BASE + PER_POWER * power ^ EXPONENT, using total Power after the hit.
-	-- Scaled with the map (1.25x, MaP/EXPORT_SPEC.md) so the pacing doesn't change: PER_POWER 12.5
-	-- reaches Windy Highlands (206 studs) on hit 15, about 50s in (about 40s with every landing
-	-- hold skipped). CLAUDE.md: Biome 2 within 60s.
-	Distance = {
-		BASE = 25,
-		PER_POWER = 12.5,
-		EXPONENT = 1,
+	-- Distance comes from reach (the Math model's Nov 9 retune; it replaced the straight line that
+	-- crossed the whole lane by Power 182). reach = Power x the launcher's multiplier. BIOMES[i] is
+	-- the reach that lands exactly at biome i's start (BiomeStarts), CLIFF the reach that lands at
+	-- the closing cliff (LANE_END); between two of them the distance runs in a straight line
+	-- (Formulas.distance). Reach 10, ten lobs, lands in the Windy Highlands: about 35 seconds in.
+	Reach = {
+		BIOMES = { 0, 10, 102, 700, 12500, 55500 },
+		CLIFF = 182000,
 	},
 
 	-- Where each biome starts, in studs from the hit line, in Config/Biomes order: each one is that
 	-- biome's floor edge on the island map (Meadow, Windy Highlands, Tundra, Jungle Ruins,
-	-- Coral Reef, Geyser Flats). The map is built at 1.25x the Blender layout (MaP/EXPORT_SPEC.md);
-	-- the lane ends at the Geyser Flats' closing cliff behind the giant geyser, about 2,294 studs out.
-	BiomeStarts = { 0, 206, 456, 769, 1144, 1613 },
+	-- Coral Reef, Geyser Flats) less the hit line's Z (World.HIT_ZONE.front, 16.5 since the Nov 6
+	-- hub). The map is built at 1.25x the Blender layout (MaP/EXPORT_SPEC.md); the lane ends at the
+	-- Geyser Flats' closing cliff behind the giant geyser, about 2,277 studs past the hit line.
+	BiomeStarts = { 0, 190, 440, 752, 1127, 1596 },
+	LANE_END = 2277, -- the closing cliff: no lob lands past it
+
+	-- The four upgrade ladders (Nov 9), bought with Cash, one job each. Tier 1 is what everyone
+	-- starts with; any tier you can afford can be bought, skipping the ones between (the price is
+	-- that tier's own). First-pass numbers from the Math model.
+	--   Launchers  distance: the multiplier on reach. Bought at the blue stall.
+	--   Orbs       Luck: the multiplier on Luck. Bought at the blue stall.
+	--   Rings      Lob Power a hit at your home's Lob Rings. Bought at the rings.
+	--   Homes      creature slots. Bought at your home.
+	Launchers = {
+		{ name = "Twig Launcher", mult = 1, cost = 0 },
+		{ name = "Oak Launcher", mult = 1.25, cost = 300 },
+		{ name = "Stone Launcher", mult = 1.6, cost = 7000 },
+		{ name = "Frost Launcher", mult = 2, cost = 85000 },
+		{ name = "Coral Launcher", mult = 2.5, cost = 2600000 },
+		{ name = "Ember Launcher", mult = 3.2, cost = 9300000 },
+		{ name = "Sky Launcher", mult = 4, cost = 25000000 },
+	},
+	Orbs = {
+		{ name = "Plain Orb", luck = 1, cost = 0 },
+		{ name = "Bright Orb", luck = 1.15, cost = 2500 },
+		{ name = "Lucky Orb", luck = 1.3, cost = 60000 },
+		{ name = "Charmed Orb", luck = 1.5, cost = 530000 },
+		{ name = "Wonder Orb", luck = 1.75, cost = 4400000 },
+		{ name = "Star Orb", luck = 2, cost = 18000000 },
+	},
+	Rings = {
+		{ name = "Leafy Ring", power = 1, cost = 0 },
+		{ name = "Fluffy Ring", power = 2, cost = 2500 },
+		{ name = "Splashy Ring", power = 3, cost = 38000 },
+		{ name = "Whirly Ring", power = 5, cost = 345000 },
+		{ name = "Sparkly Ring", power = 8, cost = 3700000 },
+		{ name = "Starry Ring", power = 13, cost = 16000000 },
+	},
+	HomeTiers = {
+		{ slots = 10, cost = 0 },
+		{ slots = 11, cost = 10000 },
+		{ slots = 12, cost = 150000 },
+		{ slots = 13, cost = 2600000 },
+		{ slots = 14, cost = 8500000 },
+		{ slots = 15, cost = 18000000 },
+	},
+
+	-- Stardust, the currency for looks (Nov 8): every orb opened at the Reveal Cloud pays some,
+	-- more the rarer the creature (by rank, Common to Mythic).
+	Stardust = {
+		PER_ORB = { 2, 5, 15, 40, 120, 400 },
+	},
 
 	World = {
-		-- The island map's launch strip: its front edge is the hit line (Z = 0) and the lane runs
-		-- down +Z. Everyone spawns on the hub overlook (the map's Spawn marker).
-		LANE_COUNT = 5, -- batting lanes per server (one per player; set the place's max players to match)
-		LANE_SPACING = 7.5, -- studs between lanes, side to side (fits the 45-stud launch strip)
+		-- The hub's launch zone fills the lane mouth (x = +-38, z = 3 to 16.5, Nov 6 hub). Its front
+		-- edge is the hit line (Z = 16.5) and the lane runs down +Z. Each player's lane is also their
+		-- home: they spawn at the map's HomeSpawn_<lane> marker, and its owner label shows their name.
+		LANE_COUNT = 5, -- batting lanes and homes per server (one each; set the place's max players to match)
+		LANE_SPACING = 15.2, -- studs between lanes, side to side (5 x 15.2 = the 76-stud launch zone)
+		-- How fast players run (Nov 7, Roblox's default is 16). Roblox speeds its run animation
+		-- up with it, so the feet keep up. Try 20 to 24 in a play test.
+		WALK_SPEED = 22,
 		PITCH_DISTANCE = 20, -- studs from the plate to the pitching machine (when it's used)
 		STRIKE_HEIGHT = 3, -- studs above the ground where the ball is hit
 		-- The shared hitting zone (shared/HitZone): the launch strip across every lane, from `back`
-		-- (the back of the launch strip) up to the hit line at `front`. Walk anywhere and tap:
-		-- a tap from outside it still hits, from the nearest point of the zone. Its width comes
+		-- (the back of the launch strip) up to the hit line at `front`. Taps throw only from here
+		-- (PAD_MARGIN); the ball starts at the bat's point, kept inside the zone. Its width comes
 		-- from LANE_COUNT and LANE_SPACING. Distances are measured from the hit line (Z = front).
-		HIT_ZONE = { back = -12.5, front = 0 }, -- the island's launch strip (12.5 studs deep)
+		HIT_ZONE = { back = 3, front = 16.5 }, -- the hub's launch zone (13.5 studs deep)
+		-- Throwing is only from the launch pad: a tap counts when the batter stands in the zone or
+		-- within this many studs of its edge (a forgiving border); elsewhere it shows a hint.
+		PAD_MARGIN = 2,
+	},
+
+	-- The training machine at each home (TrainingService, Nov 6; Lift and Altitude, Nov 7).
+	-- Walk into the machine's invisible zone and it seats you and trains on its own; jump to
+	-- leave. Each rep gives Lift; enough Lift climbs one Altitude step (FEET_PER_STEP feet), and
+	-- each step gives Power. Every step needs LIFT_STEP more Lift than the last. The machine reaches
+	-- one sky layer per biome you've lobbed into (Cash later); above its layer the air is thin and
+	-- each step needs THIN_AIR times the Lift, so training slows but never stops. Placeholders.
+	Training = {
+		REP_TIME = 1, -- seconds a rep
+		POWER_PER_LEVEL = 3, -- Power each Altitude step gives
+		LIFT_FIRST = 10, -- Lift the first step needs ...
+		LIFT_STEP = 2, -- ... and each step after needs this much more
+		LIFT_PER_REP = { 1, 2, 3, 4, 5, 6 }, -- Lift a rep at machine tier 1 to 6 (tier n: biome n reached)
+		FEET_PER_STEP = 250, -- feet of Altitude a step
+		STEPS_PER_LAYER = 8, -- steps in each sky layer (8 x 250 = 2,000 ft)
+		THIN_AIR = 4, -- above the machine's layer, a step needs this many times the Lift
+		-- One sky layer per biome (and machine tier), bottom to top.
+		LAYERS = { "Treetops", "Cloud Base", "Cloud Nine", "High Sky", "Stratosphere", "Edge of Space" },
+		ZONE_SIZE = Vector3.new(9, 9, 9), -- the invisible zone around the machine that starts it
+		BUBBLE_EVERY = { 15, 25 }, -- seconds between x2 bubbles, random in this range
+		BUBBLE_WAIT = 6, -- seconds a bubble waits at a spot before it floats away
+		BUBBLE_HOPS = 3, -- taps a bubble takes; each tap doubles the next rep and hops it
+		ARM_CLOSE = 85, -- degrees the machine's arms swing in on a rep (visual; the hands follow)
 	},
 
 	-- Client-only visuals (no effect on stats)
@@ -71,12 +151,13 @@ local Tuning = {
 		MIN_TIME = 0.8, -- seconds in the air for the shortest hit
 		MAX_TIME = 3.5, -- seconds in the air for the longest hit
 		SECONDS_PER_STUD = 0.004, -- added air time per stud of distance
-		ARC_HEIGHT_RATIO = 0.25, -- arc peak = distance * ratio ...
-		MAX_ARC_HEIGHT = 250, -- ... up to this many studs
+		-- Lowered Nov 6 (from 0.25 and 250) so the lane stays in view under a long hit.
+		ARC_HEIGHT_RATIO = 0.125, -- arc peak = distance * ratio ...
+		MAX_ARC_HEIGHT = 120, -- ... up to this many studs
 		-- Seconds the ball stays on the ground after landing. Longer than the longest catch reveal
 		-- (Reveal.FULL), so the ball is there for the whole reveal and the camera can still read
 		-- the flight's final distance when it heads back.
-		LINGER_TIME = 3.5,
+		LINGER_TIME = 13, -- (the POV catch now runs up to about 11s for a Mythic: Reveal.LOOK)
 		TRAIL_LIFETIME = 0.2, -- seconds a trail segment lasts (short = cheap)
 		MAX_BALLS = 6, -- most balls drawn at once per player
 	},
@@ -123,16 +204,27 @@ local Tuning = {
 		-- server the simple swing plays. swings[i] is Power tier i (TIERS below); upperSwings[i]
 		-- is its upper-body version, played while walking (empty: the full-body swing plays).
 		ANIMATIONS = {
-			stance = "rbxassetid://114145299293411", -- FungoStance
-			carry = "rbxassetid://78138491705919", -- FungoCarry
+			stance = "rbxassetid://111703980594093", -- FungoStance (re-published Nov 6)
+			carry = "rbxassetid://115077687678563", -- FungoCarry (Nov 6: free arm left to the walk)
+			draw = "rbxassetid://72703851427161", -- FungoDraw (Nov 7: the bat off the back on the launch pad)
+			stow = "rbxassetid://102418956800797", -- FungoStow (Nov 7: and back onto the back off it)
+			orbHold = "", -- OrbHold (Nov 7: the glove arm raised for the orb; publish and paste)
+			orbCatch = "", -- OrbCatch (Nov 7: the raised hand gives as the orb lands; publish and paste)
+			cheer = "", -- Cheer (Nov 7: both fists up for a new creature; publish and paste)
 			swings = {
-				"rbxassetid://93493049366580", -- FungoSwingPop
-				"rbxassetid://139857028731839", -- FungoSwingSolid
-				"rbxassetid://97313450383429", -- FungoSwingCrush
-				"rbxassetid://71218713514451", -- FungoSwingBlast
-				"rbxassetid://126617258477960", -- FungoSwingLaunch
+				"rbxassetid://137960444721090", -- FungoSwingPop (re-published Nov 6)
+				"rbxassetid://101496429475096", -- FungoSwingSolid
+				"rbxassetid://127672383661264", -- FungoSwingCrush
+				"rbxassetid://87208833651535", -- FungoSwingBlast
+				"rbxassetid://139309452484135", -- FungoSwingLaunch
 			},
-			upperSwings = { "", "", "", "", "" }, -- FungoSwingUpperPop ... FungoSwingUpperLaunch
+			upperSwings = { -- played while walking (first published Nov 6)
+				"rbxassetid://74356426217660", -- FungoSwingUpperPop
+				"rbxassetid://96330319312645", -- FungoSwingUpperSolid
+				"rbxassetid://111521129573390", -- FungoSwingUpperCrush
+				"rbxassetid://122111165726113", -- FungoSwingUpperBlast
+				"rbxassetid://126481818315782", -- FungoSwingUpperLaunch
+			},
 		},
 		CYCLE = 0.8, -- seconds from the tap to the end of the swing; the same at every tier
 		STRIKE_FORWARD = 2.5, -- studs in front of the batter where the ball is hit
@@ -166,7 +258,7 @@ local Tuning = {
 				swoosh = { lifetime = 0.1, width = 1.2 },
 			},
 			{
-				minPower = 25,
+				minPower = 50,
 				name = "solid",
 				tossHeight = 5.5,
 				hitStop = 0.02,
@@ -180,7 +272,7 @@ local Tuning = {
 				swoosh = { lifetime = 0.12, width = 1.6 },
 			},
 			{
-				minPower = 200,
+				minPower = 500,
 				name = "crush",
 				tossHeight = 6,
 				hitStop = 0.035,
@@ -194,7 +286,7 @@ local Tuning = {
 				swoosh = { lifetime = 0.14, width = 2 },
 			},
 			{
-				minPower = 2000,
+				minPower = 5000,
 				name = "blast",
 				tossHeight = 6.5,
 				hitStop = 0.05,
@@ -208,7 +300,7 @@ local Tuning = {
 				swoosh = { lifetime = 0.17, width = 2.5 },
 			},
 			{
-				minPower = 20000,
+				minPower = 45000,
 				name = "launch",
 				tossHeight = 7,
 				hitStop = 0.06,
@@ -235,15 +327,113 @@ local Tuning = {
 		FIRST_ON_HIT = 2, -- a player's first catch is guaranteed on this hit (Context: first or second)
 		-- Rarity weights, lowest first (Config/Rarities). Luck multiplies the weights of
 		-- LUCKY_FROM and up, so farther hits catch rarer creatures.
-		WEIGHTS = { 60, 25, 10, 4, 0.9, 0.1 },
+		WEIGHTS = { 60, 25, 10, 4, 0.5, 0.05 },
 		LUCKY_FROM = 3, -- Rare and up
-		LUCK_PER_STUD = 1 / 600, -- Luck = 1 + distance x this (about x2 at the Coral Reef, x4.8 at the cliff)
+		-- Luck = min(1 + distance x LUCK_PER_STUD, LUCK_CAP) x the orb's Luck (Formulas.luck): x1 on
+		-- the launch pad, x8 at the closing cliff.
+		LUCK_PER_STUD = 7 / 2277,
+		LUCK_CAP = 8,
+		-- After this many catches in a row with no Mythic, the next catch is a Mythic, and at the
+		-- Reveal Cloud it opens as one you don't own yet (save `mythicDry`).
+		MYTHIC_PITY = 700,
 		FULL_FROM = 3, -- rarity rank that plays the full POV (Rare and up); lower ones get the short one
 	},
 
+	-- Hand slots (Nov 9; they replace the Orbag): what you carry. A caught orb takes a slot, stays
+	-- in it as the creature once opened at the Reveal Cloud, and frees it when the creature is
+	-- placed at home or sold. Full, landings stop catching (and pity pauses); the lob is never
+	-- blocked. START for everyone; MAX is the most a pass may ever raise it to (what fits on a
+	-- phone). Formulas.handCount / handCap.
+	Hands = {
+		START = 3,
+		MAX = 7,
+	},
+
+	-- The orb's way back to your hand (Nov 7; the name is from the retired Orbag, kept so the
+	-- camera code doesn't change). After the catch view (Nov 7): the signal, a pillar of light in the rarity's colour at the
+	-- landing (SIGNAL_TIME), then a cut to the return shot at the batter (RECEIVE_TIME): the
+	-- glove hand raised, the orb streaking home into it (STREAK_TIME), a shake there (HOLD_TIME,
+	-- harder the rarer), and into a hand slot. Both are part of the cycle the server times
+	-- (Formulas.receiveTime); a tap skips them. Placeholders.
+	Orbag = {
+		SIGNAL_TIME = 0.9,
+		SIGNAL_PULL = 0.3, -- (inside SIGNAL_TIME) the camera pulls back over the landing first ...
+		BEAM_RISE = 0.25, -- ... then the beam rises ...
+		BEAM_HOLD = 0.15, -- ... stands ...
+		BEAM_FADE = 0.3, -- ... and fades (into the cut)
+		RECEIVE_TIME = 1.3,
+		STREAK_TIME = 0.55, -- (inside RECEIVE_TIME) down from the sky into the hand, slowing as it lands
+		HOLD_TIME = 0.5, -- (inside RECEIVE_TIME)
+	},
+
+	-- Opening orbs (Nov 7): stand on the Reveal Cloud and the orbs in your hand slots open one after
+	-- another; each new creature then goes to your home with a tap there. Placeholders.
+	RevealCloud = {
+		CENTER = Vector3.new(0, 0, -50.5), -- the cloud's middle (the imprint)
+		RADIUS = 26, -- studs from the middle that count as standing on it (its lobes reach ~34)
+		-- The opening scene's pace (pass 2, Nov 7), by rarity: Common and Uncommon, Rare and Epic,
+		-- Legendary and Mythic. hold: the orb up in your hand; float: to the cloud; charge: the
+		-- build-up (push-in, shake, sparkles); hitstop: the beat before the crack; shake: how hard
+		-- the camera trembles at the end of the charge (studs). The bars stay up until the crack.
+		PACE = {
+			{ hold = 0.45, float = 0.9, charge = 1.3, hitstop = 0.08, shake = 0.12 },
+			{ hold = 0.6, float = 1.1, charge = 2.1, hitstop = 0.14, shake = 0.2 },
+			{ hold = 0.8, float = 1.4, charge = 3.2, hitstop = 0.35, shake = 0.32 },
+		},
+		CARD_TIME = 1.8, -- seconds the "New creature!" card stays (a tap moves on)
+		MIN_GAP = 1, -- the server opens at most one orb this often per player
+	},
+
+	-- The five homes across the back of the hub (map: Hub_B9), one per lane: home n is lane n's.
+	Homes = {
+		FIRST_X = -186, -- home 1's left edge (x); each next home is STEP further
+		STEP = 80,
+		WIDTH = 52,
+		FRONT_Z = -101, -- every home's front fence (z); they run DEPTH back from it
+		DEPTH = 40,
+		MARGIN = 3, -- creatures stay this far inside the fence
+	},
+
+	-- Cash (Nov 7): every creature in your home earns Cash each second. It piles up at your home
+	-- until you step on its Collect pad (the round gold glow behind the fence), and keeps piling
+	-- while you're away, for up to OFFLINE_CAP. Until your home has earned its first Cash, each
+	-- lob pays STARTER_PER_LOB, so a new player is never stuck at $0. Placeholders (the numbers
+	-- suggested in docs/ARCHITECTURE.md, Planned).
+	Cash = {
+		PER_SECOND = { -- by rarity id (Config/Rarities)
+			common = 1,
+			uncommon = 3,
+			rare = 10,
+			epic = 35,
+			legendary = 120,
+			mythic = 400,
+		},
+		OFFLINE_CAP = 2 * 60 * 60, -- seconds away that still earn
+		STARTER_PER_LOB = 5,
+		GOLDEN = 4, -- a Golden earns this many times its plain version
+		SELL_SECONDS = 120, -- a creature sells for this many seconds of its Cash (docs/ARCHITECTURE.md)
+		NO_SELL = { mythic = true }, -- Mythics are never sold
+		PAD_BACK = 9, -- the Collect pad's middle: this far behind the home's front fence ...
+		PAD_RADIUS = 6, -- ... and this many studs from it counts as standing on it
+	},
+
 	Reveal = {
-		SHORT = 1, -- seconds for a landing with no catch, and the short POV of a low catch
-		FULL = 3, -- seconds for the full POV catch (Rare and up, and a player's first catch)
+		SHORT = 1, -- seconds for a landing with no catch
+		CATCH = 3, -- seconds for the short POV of a low catch (Common, Uncommon): the same scene, tighter
+		FULL = 5.5, -- (old fixed length; the POV catch is now timed by LOOK, Formulas.catchBeats)
+		-- The POV catch's pace (Nov 7, slowed: the look-around is the suspense). Seconds; the
+		-- PER_RANK ones are added for each rank above Common, so the rarer look around longer.
+		LOOK = {
+			FLY = 0.9, -- the flight down (short POV: Common, Uncommon) ...
+			FLY_FULL = 1.6, -- ... and the full one (Rare and up, a first catch)
+			LOOK1 = 0.6, PER_RANK1 = 0.3, -- the first look away
+			PAUSE = 0.3, PER_RANK_PAUSE = 0.08, -- a still pause
+			LOOK2 = 0.5, PER_RANK2 = 0.25, -- the second look, sweeping toward it
+			SIZE_UP = 0.35, PER_RANK_SIZE = 0.08, -- it spots the orb and sizes it up
+			STEPS = 3, -- steps toward it (+1 every second rank)
+			STEP_TIME = 0.32, -- seconds a step
+			AFTER = 1.35, -- the bang, the white-out, and the lit orb
+		},
 		-- Tapping skips the hold and tells the server (Ready) so the next pitch comes sooner.
 		-- The server never throws it earlier than this long after the ball lands (plus the
 		-- camera's return), so skipping can't make the game faster than this.

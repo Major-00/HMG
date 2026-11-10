@@ -4,17 +4,25 @@
 --     the ball inside the strip (shared/HitZone) and flies it straight down +Z from the batter's X.
 --     Each lane has a hidden StrikePoint on the hit line; the pitching machine (when it's the
 --     pitcher, Tuning.Pitch.DEFAULT_PITCHER) gets its pad, plate and machine.
---   * Everyone spawns on the hub overlook: the map's "Spawn" marker under Workspace.Map. Until the
---     map is in the place, a plain test pad stands at the launch strip so the swing still plays.
---   * Every character gets the placeholder bat the swing animations move.
+--   * Each lane is also a home (Nov 6 hub: five homes in a row at the back). A player whose home
+--     holds a creature spawns there (the map's HomeSpawn_<lane> marker); anyone else spawns on
+--     their lane's spot on the launch pad (spawnsAtHome). The home's owner label (the Label_Home<lane>
+--     marker's BillboardGui) shows their name while they're in the server. Without those markers
+--     they spawn at the map's "Spawn" marker; until the map is in the place, a plain test pad stands
+--     at the launch strip so the swing still plays.
+--   * Every character gets the placeholder bat the swing animations move, on its back until
+--     the launch pad (BatService).
 -- Lane models are Persistent so streaming never hides them.
 --   WorldService.GetLane(player)                  -> lane number or nil
 --   WorldService.GetLandingPosition(player, dist) -> world position `dist` studs down the lane
+--   WorldService.RefreshSpawn(player)             -> re-reads where they respawn (home or pad)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BatPose = require(ReplicatedStorage.Shared.BatPose)
+local BatService = require(script.Parent.BatService)
+local DataService = require(script.Parent.DataService)
 local Tuning = require(ReplicatedStorage.Shared.Config.Tuning)
 
 local FOLDER_NAME = "BattingAreas"
@@ -42,14 +50,14 @@ end
 
 local function plateOrigin(lane: number): Vector3
 	local w = Tuning.World
-	return Vector3.new((lane - (w.LANE_COUNT + 1) / 2) * w.LANE_SPACING, 0, 0)
+	return Vector3.new((lane - (w.LANE_COUNT + 1) / 2) * w.LANE_SPACING, 0, w.HIT_ZONE.front)
 end
 
--- The map's spawn on the hub overlook, facing the lane; or, with no map yet, the middle of the
--- launch strip.
-local function spawnCFrame(): CFrame
+-- Where a lane's player spawns, facing the lane: their home's HomeSpawn_<lane> marker, else the
+-- map's Spawn marker, else (no map yet) the middle of the launch strip.
+local function spawnCFrame(lane: number): CFrame
 	local map = workspace:FindFirstChild("Map")
-	local marker = map and map:FindFirstChild("Spawn", true)
+	local marker = map and (map:FindFirstChild(`HomeSpawn_{lane}`, true) or map:FindFirstChild("Spawn", true))
 	if marker and marker:IsA("BasePart") then
 		return CFrame.lookAt(marker.Position, marker.Position + Vector3.zAxis)
 	end
@@ -148,28 +156,89 @@ local function buildLane(lane: number): Model
 		buildPitchingMachine(model, origin)
 	end
 
-	-- Every lane spawns at the same place; the pad is invisible so whatever is under it shows.
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "BatterSpawn"
-	spawn.Anchored = true
-	spawn.CastShadow = false
-	spawn.Size = Vector3.new(4, 0.2, 4)
-	spawn.CFrame = spawnCFrame()
-	spawn.Transparency = 1
-	spawn.CanCollide = false
-	spawn.Duration = 0 -- no spawn forcefield
-	spawn.Neutral = true
-	spawn.Parent = model
+	-- Each lane spawns at its home; the pad is invisible so whatever is under it shows.
+	local function spawnPad(name: string, cf: CFrame)
+		local spawn = Instance.new("SpawnLocation")
+		spawn.Name = name
+		spawn.Anchored = true
+		spawn.CastShadow = false
+		spawn.Size = Vector3.new(4, 0.2, 4)
+		spawn.CFrame = cf
+		spawn.Transparency = 1
+		spawn.CanCollide = false
+		spawn.Duration = 0 -- no spawn forcefield
+		spawn.Neutral = true
+		spawn.Parent = model
+	end
+	spawnPad("BatterSpawn", spawnCFrame(lane))
+	-- The lane's spot on the launch pad, for players whose home is still empty.
+	local zone = w.HIT_ZONE
+	local onPad = Vector3.new(origin.X, 0.4, (zone.back + zone.front) / 2)
+	spawnPad("PadSpawn", CFrame.lookAt(onPad, onPad + Vector3.zAxis))
 	return model
 end
 
+-- The home's owner label (a BillboardGui on the map's Label_Home<lane> marker): the owner's name,
+-- or hidden while the home is free.
+local function setOwnerLabel(lane: number, player: Player?)
+	local map = workspace:FindFirstChild("Map")
+	local marker = map and map:FindFirstChild(`Label_Home{lane}`, true)
+	local gui = marker and marker:FindFirstChildOfClass("BillboardGui")
+	local text = gui and gui:FindFirstChildOfClass("TextLabel")
+	if gui and text then
+		text.Text = if player then player.DisplayName else ""
+		gui.Enabled = player ~= nil
+	end
+end
+
+-- Homes are handed out from the middle outward (3, 2, 4, 1, 5 with five lanes), so the first
+-- players get the homes closest to the launch zone and the Reveal Cloud.
+local function laneOrder(count: number): { number }
+	local order = {}
+	local mid = (count + 1) // 2
+	table.insert(order, mid)
+	for step = 1, count do
+		for _, lane in { mid - step, mid + step } do
+			if lane >= 1 and lane <= count then
+				table.insert(order, lane)
+			end
+		end
+	end
+	return order
+end
+
+-- Where a player spawns: at their home once it holds a creature, else on the launch pad, so a
+-- new player's first throw is a tap away (CLAUDE.md: first launch within 10s) and an empty
+-- home isn't the first thing they see. Nobody's home holds creatures until the homes system
+-- (docs/ARCHITECTURE.md, Planned) is built, so for now everyone spawns on the pad; that system
+-- answers this question when it lands.
+-- Home once it holds a creature (CreatureService places them; Nov 7), else the launch pad.
+local function spawnsAtHome(player: Player): boolean
+	local data = DataService.Get(player)
+	if data == nil then
+		return false
+	end
+	for _, c in data.creatures do
+		if c.x ~= nil then
+			return true
+		end
+	end
+	return false
+end
+
+local function laneSpawn(player: Player, lane: number): SpawnLocation
+	local name = if spawnsAtHome(player) then "BatterSpawn" else "PadSpawn"
+	return laneModels[lane]:FindFirstChild(name) :: SpawnLocation
+end
+
 local function assignLane(player: Player)
-	for lane = 1, #laneModels do
+	for _, lane in laneOrder(#laneModels) do
 		if laneOwner[lane] == nil then
 			laneOwner[lane] = player
 			playerLane[player] = lane
 			player:SetAttribute("Lane", lane)
-			player.RespawnLocation = laneModels[lane]:FindFirstChild("BatterSpawn") :: SpawnLocation
+			player.RespawnLocation = laneSpawn(player, lane)
+			setOwnerLabel(lane, player)
 			return
 		end
 	end
@@ -183,6 +252,7 @@ local function releaseLane(player: Player)
 	playerLane[player] = nil
 	if lane and laneOwner[lane] == player then
 		laneOwner[lane] = nil
+		setOwnerLabel(lane, nil)
 	end
 end
 
@@ -240,13 +310,15 @@ local function giveBat(character: Model)
 
 	handle.Parent = character
 	barrel.Parent = character
+	-- On the back until the batter steps onto the launch pad (BatService, Nov 7).
+	BatService.Track(character)
 end
 
 local function onCharacterAdded(player: Player, character: Model)
 	-- Backup for the spawn: if the character didn't appear there, move it there.
 	local lane = playerLane[player]
 	if lane then
-		local spawn = laneModels[lane]:FindFirstChild("BatterSpawn") :: BasePart
+		local spawn = laneSpawn(player, lane)
 		task.defer(function()
 			if character.Parent and (character:GetPivot().Position - spawn.Position).Magnitude > 8 then
 				character:PivotTo(spawn.CFrame * CFrame.new(0, 3, 0))
@@ -254,6 +326,10 @@ local function onCharacterAdded(player: Player, character: Model)
 		end)
 	end
 	giveBat(character)
+	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 5)
+	if humanoid and humanoid:IsA("Humanoid") then
+		humanoid.WalkSpeed = Tuning.World.WALK_SPEED
+	end
 end
 
 local function onPlayerAdded(player: Player)
@@ -263,6 +339,14 @@ local function onPlayerAdded(player: Player)
 	end)
 	if player.Character then
 		onCharacterAdded(player, player.Character)
+	end
+end
+
+-- Where the player respawns, re-read (their home got its first creature, or their save loaded).
+function WorldService.RefreshSpawn(player: Player)
+	local lane = playerLane[player]
+	if lane then
+		player.RespawnLocation = laneSpawn(player, lane)
 	end
 end
 

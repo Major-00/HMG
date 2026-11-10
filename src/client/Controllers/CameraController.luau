@@ -14,6 +14,14 @@
 --   CameraController.SkipReveal() -> ends the reveal now if one is showing; true if it did
 --   CameraController.RevealStarted / RevealEnded, SetRevealCamera(fn) -> the catch view
 --     (CatchController) sets the shot during the hold
+--   CameraController.Back -> Signal (hitId) when the camera is back on the batter
+-- A catch (Nov 7) adds two shots after the hold, both timed by the server too
+-- (Formulas.receiveTime) and skipped by a tap:
+--   "signal": the camera pulls back over the landing while a pillar of light goes up in the
+--     rarity's colour (Orbag.SIGNAL_TIME). CameraController.Caught (hitId, landing) starts it.
+--   "receive": a fade cut to a close side shot of the batter, glove hand raised, as the orb
+--     streaks home into it (Orbag.RECEIVE_TIME). CameraController.Receive (hitId, seconds)
+--     starts it. HandController draws both.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -32,7 +40,7 @@ local GROUND_Y = 0
 
 local player = Players.LocalPlayer
 
-type Phase = "beat" | "glide" | "follow" | "hold" | "return"
+type Phase = "beat" | "glide" | "follow" | "hold" | "signal" | "return" | "receive"
 
 type Cam = {
 	hitId: number,
@@ -50,6 +58,11 @@ type Cam = {
 	cutSwapped: boolean,
 	holdFor: number, -- seconds of catch reveal at the landing
 	cutIn: boolean, -- the reveal's first shot has been cut to
+	caught: boolean, -- an orb went into the bag: the signal and the return shot follow the hold
+	signalFrom: CFrame?,
+	fovFrom: number?, -- the catch view's last field of view, eased back to the normal one
+	fovTo: number?,
+	side: number, -- the return shot's side (receiveSide)
 }
 
 local CameraController = {}
@@ -59,6 +72,9 @@ local CameraController = {}
 --   RevealEnded   (hitId, skipped: boolean) when it stops, however it stops
 CameraController.RevealStarted = Signal.new()
 CameraController.RevealEnded = Signal.new()
+CameraController.Back = Signal.new()
+CameraController.Caught = Signal.new()
+CameraController.Receive = Signal.new()
 
 local cam: Cam? = nil
 local fade: Frame
@@ -103,6 +119,36 @@ local function chaseCFrame(target: Vector3, extraUp: number): CFrame
 	return CFrame.lookAt(pos, target + FIELD_DIRECTION * c.LOOK_AHEAD * 0.5)
 end
 
+-- The return shot (Nov 7): close, low and to the side of the batter's raised glove hand,
+-- looking along the lane so the orb comes in from the field. `push` (0..1) eases it closer.
+-- `side` (+1 or -1, along X) is chosen once per shot (receiveSide): picked every frame it flipped
+-- the camera to the other side of the batter as the arm went up.
+local function receiveShot(push: number, side: number): CFrame?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local hand = character and (character:FindFirstChild("LeftHand") or character:FindFirstChild("Left Arm"))
+	if root == nil or not root:IsA("BasePart") or hand == nil or not hand:IsA("BasePart") then
+		return nil
+	end
+	local focus = hand.Position:Lerp(root.Position + Vector3.new(0, 1.5, 0), 0.4)
+	local away = 9 - 2 * push
+	local pos = focus + Vector3.new(side * away, -0.8, -away * 0.35)
+	return CFrame.lookAt(pos, focus + FIELD_DIRECTION * 3)
+end
+
+-- The side the raised glove hand will be on: where the OrbHold pose puts it (in the upper
+-- torso's frame), not where the hand is now (it crosses the body on its way up).
+local function receiveSide(): number
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local torso = character and (character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso"))
+	if root == nil or torso == nil or not root:IsA("BasePart") or not torso:IsA("BasePart") then
+		return 1
+	end
+	local raised = torso.CFrame:PointToWorldSpace(Vector3.new(-1.35, 1.75, -0.75))
+	return if raised.X >= root.Position.X then 1 else -1
+end
+
 -- Call whenever a state leaves the reveal hold, however it leaves.
 local function endReveal(state: Cam, skipped: boolean)
 	if state.phase == "hold" then
@@ -119,7 +165,13 @@ local function restore(snapBack: boolean)
 	end
 	cam = nil
 	fade.BackgroundTransparency = 1
+	if state then
+		CameraController.Back:Fire(state.hitId)
+	end
 	local current = camera()
+	if state and state.fovTo then
+		current.FieldOfView = state.fovTo -- a skip mid-signal leaves it half-eased
+	end
 	if state and snapBack then
 		current.CFrame = batterView(state)
 	end
@@ -129,6 +181,19 @@ local function restore(snapBack: boolean)
 		current.CameraSubject = humanoid
 	end
 	current.CameraType = Enum.CameraType.Custom
+end
+
+local function beginSignal(state: Cam)
+	local current = camera()
+	local before = current.FieldOfView
+	endReveal(state, false) -- the catch view puts the field of view back here ...
+	state.fovFrom = before
+	state.fovTo = current.FieldOfView
+	current.FieldOfView = before -- ... so ease it there instead of popping
+	state.phase = "signal"
+	state.phaseStart = os.clock()
+	state.signalFrom = current.CFrame
+	CameraController.Caught:Fire(state.hitId, state.landing)
 end
 
 local function beginReturn(state: Cam, skipped: boolean?)
@@ -176,6 +241,11 @@ local function onLaunched(hitId: number, info: any)
 		cutSwapped = false,
 		holdFor = 0,
 		cutIn = false,
+		caught = false,
+		signalFrom = nil,
+		fovFrom = nil,
+		fovTo = nil,
+		side = 1,
 	}
 	fade.BackgroundTransparency = 1
 end
@@ -210,6 +280,7 @@ local function onTouchdown(
 	end
 	state.phase = "hold"
 	state.holdFor = reveal.seconds
+	state.caught = Formulas.receiveTime(reveal.catch) > 0
 	state.phaseStart = os.clock()
 	CameraController.RevealStarted:Fire(hitId, position, reveal.seconds, reveal.catch)
 end
@@ -307,11 +378,54 @@ local function step(dt: number)
 			current.CFrame = current.CFrame:Lerp(chaseCFrame(landing, 3), smoothing(dt))
 		end
 		if elapsed >= state.holdFor then
+			if state.caught then
+				beginSignal(state)
+			else
+				beginReturn(state)
+			end
+		end
+	elseif state.phase == "signal" then
+		-- Pull back and up over the landing first (SIGNAL_PULL); the beam rises once the camera has
+		-- settled (HandController), framed to go up out of the top of the shot.
+		local landing = state.landing :: Vector3
+		local elapsed = now - state.phaseStart
+		local a = math.clamp(elapsed / Tuning.Orbag.SIGNAL_PULL, 0, 1)
+		local eased = 1 - (1 - a) * (1 - a)
+		local wide = CFrame.lookAt(landing - FIELD_DIRECTION * 30 + Vector3.new(0, 6, 0), landing + Vector3.new(0, 10, 0))
+		current.CFrame = (state.signalFrom :: CFrame):Lerp(wide, eased)
+		if state.fovFrom and state.fovTo then
+			current.FieldOfView = state.fovFrom + (state.fovTo - state.fovFrom) * eased
+		end
+		if elapsed >= Tuning.Orbag.SIGNAL_TIME then
 			beginReturn(state)
+		end
+	elseif state.phase == "receive" then
+		-- The return shot: fade in on the batter, glove hand up, while the orb streaks home.
+		local elapsed = now - state.phaseStart
+		local half = c.CUT_TIME / 2
+		fade.BackgroundTransparency = math.min(elapsed / half, 1)
+		local total = Tuning.Orbag.RECEIVE_TIME
+		current.CFrame = receiveShot(math.clamp(elapsed / total, 0, 1), state.side) or batterView(state)
+		if elapsed >= total then
+			restore(true)
 		end
 	else
 		local elapsed = now - state.phaseStart
-		if state.distance > c.CUT_BEYOND then
+		if state.caught then
+			-- A catch always cuts, to the return shot (not the batter view).
+			local half = c.CUT_TIME / 2
+			fade.BackgroundTransparency = 1 - math.min(elapsed / half, 1)
+			if elapsed >= half then
+				state.phase = "receive"
+				state.phaseStart = now
+				state.side = receiveSide()
+				if state.fovTo then
+					current.FieldOfView = state.fovTo
+				end
+				current.CFrame = receiveShot(0, state.side) or batterView(state)
+				CameraController.Receive:Fire(state.hitId, Tuning.Orbag.RECEIVE_TIME)
+			end
+		elseif state.distance > c.CUT_BEYOND then
 			-- Fade out, jump back, fade in.
 			local half = c.CUT_TIME / 2
 			if elapsed < half then
@@ -343,7 +457,17 @@ end
 -- so the next pitch can come sooner (never sooner than its own minimum).
 function CameraController.SkipReveal(): boolean
 	local state = cam
-	if state == nil or state.phase ~= "hold" then
+	if state == nil then
+		return false
+	end
+	if state.caught and (state.phase == "signal" or state.phase == "receive" or state.phase == "return") then
+		-- Skipping the catch's own shots: straight back to the batter (the orb drops into the
+		-- hand at once, HandController).
+		restore(true)
+		Remotes.Event("Ready"):FireServer(state.hitId)
+		return true
+	end
+	if state.phase ~= "hold" then
 		return false
 	end
 	beginReturn(state, true)

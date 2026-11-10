@@ -7,6 +7,8 @@
 --   HitZone.contains(pos)    -> true if pos (X, Z) is inside the zone
 --   HitZone.clamp(pos)       -> the nearest point inside the zone (Y kept)
 --   HitZone.lineOrigin(x)    -> where the ball's flight line starts for a hit at X = x
+--   HitZone.onPad(pos)       -> true if a batter at pos may lob: in the zone or on its forgiving
+--                               border (World.PAD_MARGIN). The bat is drawn there (BatService).
 
 local Tuning = require(script.Parent:WaitForChild("Config"):WaitForChild("Tuning"))
 
@@ -31,6 +33,10 @@ end
 function HitZone.lineOrigin(x: number): Vector3
 	local half = HitZone.halfWidth()
 	return Vector3.new(math.clamp(x, -half, half), Tuning.World.STRIKE_HEIGHT, Tuning.World.HIT_ZONE.front)
+end
+
+function HitZone.onPad(pos: Vector3): boolean
+	return (HitZone.clamp(pos) - pos).Magnitude <= Tuning.World.PAD_MARGIN
 end
 
 return HitZone

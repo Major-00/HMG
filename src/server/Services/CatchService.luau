@@ -1,10 +1,16 @@
 --!strict
 -- CatchService: the catch phase. On every final landing it rolls whether a winged creature
--- catches the orb, and which rarity (Formulas.rarityWeights: farther means rarer). Luck only,
+-- catches the orb, and which rarity (Formulas.rarityWeights: farther means rarer, and a better
+-- orb luckier). Which creature it is gets decided when the orb opens (CreatureService). Luck only,
 -- never skill (CLAUDE.md guardrail 5). The client plays the POV catch from the result
--- (CatchController); what was caught isn't kept yet: the orb bag comes next.
+-- (CatchController). The caught orb takes a hand slot (save `orbag`; hand slots, Nov 9); while
+-- every slot is taken (Formulas.handCount against handCap: orbs not opened yet plus creatures
+-- not placed yet), landings catch nothing and pity pauses, until a creature is placed at home
+-- or sold. The swing itself is never blocked.
 --   A player's first catch comes on hit Catch.FIRST_ON_HIT, is baseline and plays the full POV.
---   PITY: after Catch.PITY hits in a row with no catch, the next one catches (per session).
+--   PITY: after Catch.PITY - 1 lobs in a row with no catch, the next one catches (per session).
+--   MYTHIC PITY: after Catch.MYTHIC_PITY catches in a row with no Mythic (save `mythicDry`), the
+--   next catch is a Mythic, and it opens as one you don't own yet.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -44,12 +50,15 @@ local function catcher(ctx: HookTypes.LandingContext): HookTypes.Catch?
 		return nil
 	end
 	local c = Tuning.Catch
+	if Formulas.handCount(data) >= Formulas.handCap(data) then
+		return nil -- hands full: no catch, and pity waits (dry isn't counted)
+	end
 	local lifetime = data.lifetime
 	local first = lifetime.catches == 0
 	local index: number
 	if first then
 		-- The first catch waits for its hit (the first throw just teaches the launch), and it's
-		-- always baseline, so it's yours at once at the Reveal Ring.
+		-- always baseline, so it's yours at once at the Reveal Cloud.
 		if lifetime.swings + 1 < c.FIRST_ON_HIT then
 			return nil
 		end
@@ -60,15 +69,39 @@ local function catcher(ctx: HookTypes.LandingContext): HookTypes.Catch?
 			dry[ctx.player] = misses + 1
 			return nil
 		end
-		index = rollRarity(Formulas.rarityWeights(ctx.landedAt))
+		index = rollRarity(Formulas.rarityWeights(ctx.landedAt, data))
 	end
 	dry[ctx.player] = 0
+	local pity = false
+	if index < #Rarities and data.mythicDry + 1 >= c.MYTHIC_PITY then
+		index = #Rarities
+		pity = true
+	end
+	DataService.Update(ctx.player, "mythicDry", function(n)
+		return if index == #Rarities then 0 else n + 1
+	end)
 	DataService.Update(ctx.player, "lifetime", function(l)
 		l.catches += 1
 		return l
 	end)
 	local rarity = Rarities[index]
+	local orbId = data.nextOrbId
+	DataService.Update(ctx.player, "nextOrbId", function(n)
+		return n + 1
+	end)
+	DataService.Update(ctx.player, "orbag", function(bag)
+		table.insert(bag, {
+			id = orbId,
+			rarity = rarity.id,
+			rank = rarity.rank,
+			biomeIndex = ctx.biomeIndex,
+			caughtAt = os.time(),
+			pity = if pity then true else nil,
+		})
+		return bag
+	end)
 	return {
+		orbId = orbId,
 		rarity = rarity.id,
 		rank = rarity.rank,
 		biomeIndex = ctx.biomeIndex,

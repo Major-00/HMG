@@ -7,11 +7,25 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local Template: Types.PlayerData = {
-	version = 4,
+	version = 5,
 
 	power = 0,
 	highestBiome = 1,
 	pitcher = "fungo",
+	trainLevel = 1,
+	trainXp = 0,
+	orbag = {},
+	nextOrbId = 1,
+	creatures = {},
+	launcher = 1,
+	orb = 1,
+	ring = 1,
+	homeTier = 1,
+	stardust = 0,
+	index = {},
+	mythicDry = 0,
+	cash = 0,
+	homeCash = 0,
 
 	settings = {
 		music = true,
@@ -23,6 +37,8 @@ local Template: Types.PlayerData = {
 		swings = 0,
 		bestDistance = 0,
 		catches = 0,
+		cashEarned = 0,
+		homeCashEarned = 0,
 	},
 
 	firstJoin = 0,

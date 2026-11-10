@@ -1,5 +1,5 @@
 {
-"_about": "Stud class and collision per lane material: [class, collides]. Classes: raised (Plastic, LobStudsRaised by override), sunk (Plastic + LobStudsSunk), rock (sunk below 15 studs long, raised above), smooth (SmoothPlastic), neon. Any part thinner than 1.25 studs in its middle size is smooth whatever its class. Read from the Nov 5 map; Geyser Flats added from MaP/EXPORT_SPEC.md.",
+"_about": "Stud class and collision per lane material: [class, collides]. Classes: raised (Plastic, LobStudsRaised by override), sunk (Plastic + LobStudsSunk), rock (sunk below 15 studs long, raised above), smooth (SmoothPlastic), neon. Any part thinner than 1.25 studs in its middle size is smooth whatever its class. Read from the Nov 5 map; Geyser Flats added from MaP/EXPORT_SPEC.md. Hub B9 (Nov 6): clouds, puffs, gate posts and the owners' colours are sunk like the hub's other designed objects; the glow pads and the orb are Neon; trims, the launch strip and the board face are smooth. Training machines (Nov 6): the frame (Hb_Steel) and pads (Hb_Pad) are smooth and collide. Nov 9: the Reef's floor (Reef_Sand, Rf_Sand2) is raised now that it is real 20-stud cells; the hub's plant trunks (Hb_Bark, Hb_Trunk) are sunk.",
 "classes": {
 "Gf_Algae": [
 "raised",
@@ -181,12 +181,80 @@
 "smooth",
 1
 ],
+"Hb_Bark": [
+"sunk",
+1
+],
+"Hb_Trunk": [
+"sunk",
+1
+],
 "Hb_Cap": [
 "rock",
 1
 ],
+"Hb_Cloud": [
+"sunk",
+1
+],
+"Hb_Cream": [
+"smooth",
+1
+],
+"Hb_Gold": [
+"smooth",
+1
+],
+"Hb_GoldGlow": [
+"neon",
+0
+],
 "Hb_Grass": [
 "raised",
+1
+],
+"Hb_Home1": [
+"sunk",
+1
+],
+"Hb_Home2": [
+"sunk",
+1
+],
+"Hb_Home3": [
+"sunk",
+1
+],
+"Hb_Home4": [
+"sunk",
+1
+],
+"Hb_Home5": [
+"sunk",
+1
+],
+"Hb_Orb": [
+"neon",
+1
+],
+"Hb_Pad": [
+"smooth",
+1
+],
+"Hb_Pale": [
+"smooth",
+1
+],
+"Hb_Puff": [
+"sunk",
+1
+],
+"Hb_PuffBlue": [
+"sunk",
+1
+],
+"Hb_Steel": [
+"smooth",
 1
 ],
 "Hb_Stone": [
@@ -194,6 +262,10 @@
 1
 ],
 "Hb_Stone2": [
+"rock",
+1
+],
+"Hb_Stone3": [
 "rock",
 1
 ],
@@ -382,7 +454,7 @@
 1
 ],
 "Reef_Sand": [
-"smooth",
+"raised",
 1
 ],
 "Reef_SeaGlass": [
@@ -434,7 +506,7 @@
 1
 ],
 "Rf_Sand2": [
-"smooth",
+"raised",
 1
 ],
 "Rf_Seagrass": [

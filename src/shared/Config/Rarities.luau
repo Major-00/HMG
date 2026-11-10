@@ -13,7 +13,7 @@ export type Rarity = {
 
 local Rarities: { Rarity } = {
 	{ id = "common", displayName = "Common", rank = 1, color = Color3.fromRGB(190, 196, 204) },
-	{ id = "uncommon", displayName = "Uncommon", rank = 2, color = Color3.fromRGB(88, 214, 96) },
+	{ id = "uncommon", displayName = "Uncommon", rank = 2, color = Color3.fromRGB(38, 198, 182) }, -- teal (Nov 9): green is Cash
 	{ id = "rare", displayName = "Rare", rank = 3, color = Color3.fromRGB(64, 156, 255) },
 	{ id = "epic", displayName = "Epic", rank = 4, color = Color3.fromRGB(176, 92, 255) },
 	{ id = "legendary", displayName = "Legendary", rank = 5, color = Color3.fromRGB(255, 196, 40) },

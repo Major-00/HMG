@@ -6,12 +6,12 @@ local HookTypes = require(script.Parent.Parent.HookTypes)
 
 local Biomes: { { HookTypes.BiomeConfig } } = {
 	{
-		{ id = "meadow", displayName = "Meadow" },
-		{ id = "windy_highlands", displayName = "Windy Highlands" },
-		{ id = "tundra", displayName = "Tundra" },
-		{ id = "jungle_ruins", displayName = "Jungle Ruins" },
-		{ id = "coral_reef", displayName = "Coral Reef" },
-		{ id = "geyser_flats", displayName = "Geyser Flats" },
+		{ id = "meadow", displayName = "Meadow", emoji = "🌼" },
+		{ id = "windy_highlands", displayName = "Windy Highlands", emoji = "🌬️" },
+		{ id = "tundra", displayName = "Tundra", emoji = "❄️" },
+		{ id = "jungle_ruins", displayName = "Jungle Ruins", emoji = "🌴" },
+		{ id = "coral_reef", displayName = "Coral Reef", emoji = "🐠" },
+		{ id = "geyser_flats", displayName = "Geyser Flats", emoji = "♨️" },
 	},
 }
 

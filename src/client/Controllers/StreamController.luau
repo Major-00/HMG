@@ -3,7 +3,7 @@
 --
 -- Every lane biome is Persistent (MaP/EXPORT_SPEC.md), so the map itself is always there. Anything
 -- else streams in around the player's character (StreamingTargetRadius 1,024), but a hit can fly
--- about 2,294 studs and the camera follows it. The moment a flight starts, this asks the engine to
+-- about 2,277 studs and the camera follows it. The moment a flight starts, this asks the engine to
 -- stream in the area around where it will land, so whatever is there has loaded by the time the
 -- camera arrives instead of filling in on screen.
 --

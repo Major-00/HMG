@@ -55,13 +55,14 @@ export type LandingContext = {
 export type LandingHandler = (ctx: LandingContext) -> FlightSegment?
 
 -- What a landing caught (CatchService). The species waits for the roster: until then a catch
--- is a rarity. The name is never shown before the Reveal Ring anyway.
+-- is a rarity. The name is never shown before the Reveal Cloud anyway.
 export type Catch = {
 	rarity: string, -- Config/Rarities id
 	rank: number, -- 1 (Common) to 6 (Mythic)
 	biomeIndex: number, -- where it was caught
 	full: boolean, -- plays the full POV (Formulas.revealTime)
 	first: boolean, -- the player's first catch ever
+	orbId: number, -- the orb it went into, now in a hand slot (save `orbag`)
 }
 
 -- CATCH PHASE of the on-land hook. Runs once, after every LandingHandler, on the final landing.
@@ -71,6 +72,7 @@ export type Catcher = (ctx: LandingContext) -> Catch?
 export type BiomeConfig = {
 	id: string,
 	displayName: string,
+	emoji: string, -- shown with the name on the biome banner during a lob
 	-- Where each biome starts is in Config/Tuning (BiomeStarts).
 }
 

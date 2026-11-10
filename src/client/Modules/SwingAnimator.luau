@@ -4,7 +4,13 @@
 --   Stance (loop, Idle priority): bat on the shoulder, breathing and a small weight shift. Only
 --     while standing on the ground: the default walk and jump animations are Core priority, below
 --     Idle, so it's stopped while moving or in the air.
---   Carry (loop, Action priority, upper body): bat on the shoulder while walking.
+--   Carry (loop, Action priority): bat on the shoulder while walking on the launch pad. Chest,
+--     head and bat arm only, so the walk swings the free arm.
+--   Stance and carry play only while the bat is out (SetBatOut); off the pad it's on the back
+--     and the default idle and run play.
+--   Draw / Stow (Action2, Nov 7): the bat off the back as the batter steps onto the pad, and
+--     back onto it as they leave. Their "Grab" / "Release" markers call back when the hand meets
+--     the handle (FungoController moves the bat there).
 --   Swing, one per Power tier (Action4): toss, load, swing, contact, follow-through. Each is a
 --     pair: the full-body track and its upper-body version (FungoSwingUpper...), started together.
 --     The full track always plays and owns the timing and markers; while walking its weight
@@ -23,6 +29,10 @@
 --   SwingAnimator.Swing(tierIndex, handlers) -> true if the swing animation plays
 --     handlers = { release: () -> (), contact: () -> (), swooshOn: (() -> ())?, swooshOff: (() -> ())? }
 --   SwingAnimator.CancelHold() -> ends a held follow-through now (fades back to the stance)
+--   SwingAnimator.SetBatOut(out) -> the bat is in the hand (stance and carry may play) or on the back
+--   SwingAnimator.Draw(onGrab) / Stow(onRelease) -> true if the animation plays (the callback
+--     then fires at its marker, or at the marker's time if it never fires); false if it isn't
+--     loaded (the caller moves the bat at once)
 
 local ContentProvider = game:GetService("ContentProvider")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
@@ -32,6 +42,7 @@ local RunService = game:GetService("RunService")
 
 local Tuning = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Tuning"))
 local SwingData = require(script.Parent:WaitForChild("SwingData"))
+local BatBack = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BatBack"))
 
 local player = Players.LocalPlayer
 
@@ -66,6 +77,12 @@ local SwingAnimator = {}
 local registered: { [string]: string } = {} -- KeyframeSequence name -> temporary id (Studio)
 local stance: AnimationTrack? = nil
 local carry: AnimationTrack? = nil
+local draw: AnimationTrack? = nil
+local stow: AnimationTrack? = nil
+local orbHold: AnimationTrack? = nil -- OrbHold: the glove arm raised for the orb
+local orbCatch: AnimationTrack? = nil -- OrbCatch: the raised hand gives as the orb lands
+local cheer: AnimationTrack? = nil -- Cheer: both fists up for a new creature
+local batOut = false
 local animatorRef: Animator? = nil
 -- Two pairs per tier, used in turn, so a new toss of the same tier can blend out of the last
 -- follow-through instead of restarting the one track.
@@ -217,6 +234,7 @@ local flushStale: () -> () -- defined below
 
 local function setup(character: Model)
 	stance, carry, active, handlers, held, upperOn, animatorRef = nil, nil, nil, nil, false, false, nil
+	draw, stow, batOut = nil, nil, false
 	staleChecked = false
 	table.clear(swings)
 	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
@@ -233,6 +251,29 @@ local function setup(character: Model)
 	table.clear(preload)
 	stance = load(animator, SwingData.STANCE, ids.stance)
 	carry = load(animator, SwingData.CARRY, ids.carry)
+	draw = load(animator, SwingData.DRAW, ids.draw)
+	stow = load(animator, SwingData.STOW, ids.stow)
+	orbHold = load(animator, "OrbHold", ids.orbHold)
+	if orbHold then
+		orbHold.Priority = Enum.AnimationPriority.Action3
+		orbHold.Looped = true
+	end
+	orbCatch = load(animator, "OrbCatch", ids.orbCatch)
+	if orbCatch then
+		orbCatch.Priority = Enum.AnimationPriority.Action4
+		orbCatch.Looped = false
+	end
+	cheer = load(animator, "Cheer", ids.cheer)
+	if cheer then
+		cheer.Priority = Enum.AnimationPriority.Action3
+		cheer.Looped = false
+	end
+	for _, t in { draw, stow } do
+		if t then
+			t.Priority = Enum.AnimationPriority.Action2
+			t.Looped = false
+		end
+	end
 	for i, tier in SwingData.TIERS do
 		local made: { Pair } = {}
 		for _ = 1, 2 do
@@ -513,6 +554,88 @@ function SwingAnimator.Swing(tierIndex: number, swingHandlers: Handlers): boolea
 	return true
 end
 
+function SwingAnimator.SetBatOut(out: boolean)
+	batOut = out
+end
+
+-- Plays the draw or stow; `at` fires once when the hand meets the handle: on the marker, or at
+-- its time if the marker never comes (an animation still loading). Never per frame.
+local function playMove(track: AnimationTrack?, marker: string, markerTime: number, at: () -> ()): boolean
+	if track == nil or track.Length <= 0 then
+		return false
+	end
+	local t = track :: AnimationTrack
+	for _, other in { draw, stow } do
+		if other and other ~= t and other.IsPlaying then
+			other:Stop(0.05)
+		end
+	end
+	local fired = false
+	local function once()
+		if not fired then
+			fired = true
+			at()
+		end
+	end
+	local connection: RBXScriptConnection
+	connection = t:GetMarkerReachedSignal(marker):Connect(function()
+		connection:Disconnect()
+		once()
+	end)
+	t:Play(0.08)
+	task.delay(markerTime + 0.05, function()
+		connection:Disconnect()
+		once()
+	end)
+	return true
+end
+
+-- The glove arm raised, palm up (Nov 7): waiting for the caught orb, and holding it out at the
+-- Reveal Cloud. Left arm only, on top of whatever else plays. Returns false if it isn't loaded.
+function SwingAnimator.OrbHold(on: boolean): boolean
+	if orbHold == nil then
+		return false
+	end
+	if on then
+		-- the swing's held follow-through (Action4) would keep the glove arm down: let it go
+		if active then
+			endHold(0.15)
+		end
+		if not orbHold.IsPlaying then
+			orbHold:Play(0.15)
+		end
+	elseif orbHold.IsPlaying then
+		orbHold:Stop(0.25)
+	end
+	return true
+end
+
+-- The raised hand gives as the orb lands in it (once, over OrbHold).
+function SwingAnimator.OrbCatch(): boolean
+	if orbCatch == nil then
+		return false
+	end
+	orbCatch:Play(0.05)
+	return true
+end
+
+-- Both fists up, two pumps: a new creature (once, upper body).
+function SwingAnimator.Cheer(): boolean
+	if cheer == nil then
+		return false
+	end
+	cheer:Play(0.1)
+	return true
+end
+
+function SwingAnimator.Draw(onGrab: () -> ()): boolean
+	return playMove(draw, "Grab", BatBack.DRAW_GRAB, onGrab)
+end
+
+function SwingAnimator.Stow(onRelease: () -> ()): boolean
+	return playMove(stow, "Release", BatBack.STOW_RELEASE, onRelease)
+end
+
 function SwingAnimator.CancelHold()
 	if active then
 		endHold(RELEASE_FADE)
@@ -538,7 +661,7 @@ function SwingAnimator.Start(away: () -> boolean)
 		local moving = isMoving(humanoid)
 		local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
 		if stance then
-			local idle = not moving and grounded
+			local idle = batOut and not moving and grounded
 			if idle and not stance.IsPlaying then
 				stance:Play(CARRY_FADE)
 			elseif not idle and stance.IsPlaying then
@@ -546,9 +669,9 @@ function SwingAnimator.Start(away: () -> boolean)
 			end
 		end
 		if carry then
-			if moving and not carry.IsPlaying then
+			if moving and batOut and not carry.IsPlaying then
 				carry:Play(CARRY_FADE)
-			elseif not moving and carry.IsPlaying then
+			elseif (not moving or not batOut) and carry.IsPlaying then
 				carry:Stop(CARRY_FADE)
 			end
 		end
@@ -562,6 +685,12 @@ function SwingAnimator.Start(away: () -> boolean)
 		end
 		-- Walking mid-swing: the upper body keeps swinging while the legs walk. With no upper
 		-- track, walking after contact cuts the follow-through (planted feet would slide).
+		-- Walking out of a held follow-through ends it quickly, so the walk takes over instead
+		-- of the crouched finish pose sliding along for the 0.6s settle (Nov 6 Team Test).
+		if moving and held then
+			endHold(WALK_FADE)
+			return
+		end
 		if moving and noUpper then
 			if contactPassed then
 				endHold(CUT_FADE)

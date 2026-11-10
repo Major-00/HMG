@@ -1,11 +1,14 @@
 --!strict
 -- CatchController: the POV catch. When a landing catches something (HitResult.catch), the
 -- landing hold becomes a short scripted shot seen through the creature's own eyes, live in the
--- real scene (no video): it blinks awake near the orb, looks around the biome, spots the orb,
--- moves in, and is pulled inside in a flash of light. The creature's body is never shown; the
+-- real scene (no video): it flies down from above and lands near the orb, looks around the
+-- biome for a while, spots the orb, moves in, and is pulled inside in a flash of light. The creature's body is never shown; the
 -- vignette takes its rarity colour (the first hint) and the orb lights up in it.
---   Full POV (Reveal.FULL): Rare and up, and a player's first catch. Short POV (Reveal.SHORT):
---   Common and Uncommon. A tap skips at any point (CameraController.SkipReveal).
+--   Timed by Formulas.catchBeats (Tuning.Reveal.LOOK): the rarer, the longer it looks around
+--   and the more steps it takes toward the orb. The full POV (Rare and up, a first catch) has a
+--   longer flight down and a blink. Capture: the orb flashes with each step closer, then bangs its
+--   light into its eyes (a white-out, eyes shut) and comes back glowing in the rarity's colour.
+--   A tap skips at any point (CameraController.SkipReveal).
 --   One template for every catch: the spot near the landing, the eye height and the look-around
 --   are random each time. Visual only: the server has already decided the catch.
 
@@ -16,6 +19,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local Rarities = require(Config:WaitForChild("Rarities"))
 local Tuning = require(Config:WaitForChild("Tuning"))
+local Formulas = require(Shared:WaitForChild("Formulas"))
+local Sfx = require(script.Parent.Parent:WaitForChild("Modules"):WaitForChild("Sfx"))
 
 local BallController = require(script.Parent.BallController)
 local CameraController = require(script.Parent.CameraController)
@@ -23,8 +28,8 @@ local CameraController = require(script.Parent.CameraController)
 local player = Players.LocalPlayer
 
 local LANE_HALF = 37 -- the spot stays this far from the lane's centre (walls at 42.5)
-local FULL_LENGTH = 3 -- seconds the full timeline is written for (scaled to Reveal.FULL)
-local SHORT_LENGTH = 1 -- and the short one (scaled to Reveal.SHORT)
+local FULL_DROP = 16 -- studs above its landing spot the creature starts (full POV)
+local SHORT_DROP = 9 -- and in the short one
 local BASE_FOV = 70
 
 type Shot = {
@@ -33,11 +38,14 @@ type Shot = {
 	scale: number, -- timeline seconds per real second
 	orb: Vector3,
 	eye: Vector3,
+	sky: Vector3, -- where it starts, up in the air, before it flies down to `eye`
 	stop: Vector3, -- where the creature ends up, just short of the orb
 	away: Vector3, -- where it first looks (away from the orb)
 	sweep: Vector3, -- where the look-around ends, before it spots the orb
 	color: Color3,
 	mythic: boolean,
+	beats: Formulas.CatchBeats,
+	banged: boolean, -- the bang's sound has played
 	savedFov: number,
 }
 
@@ -125,76 +133,141 @@ local function clearOverlay()
 	gui.Enabled = false
 end
 
--- The full POV, in timeline seconds (0 to 3).
-local function fullShot(s: Shot, t: number): (CFrame, number)
-	-- Eyes: closed, open slowly (just woken), one blink.
-	local lids = 1 - span(t, 0.15, 0.42)
-	if t > 0.55 and t < 0.75 then
-		lids = math.max(lids, 1 - math.abs(t - 0.64) / 0.09)
+-- The flight down: from the sky to the landing spot, easing in, wings beating (a bob that
+-- fades as it lands) and a little dip on touchdown. Returns the position.
+local function descent(s: Shot, t: number, landAt: number): Vector3
+	local a = span(t, 0, landAt)
+	local ease = 1 - (1 - a) ^ 2.2 -- fast at first, gentle at the end
+	local pos = s.sky:Lerp(s.eye, ease)
+	pos += Vector3.new(0, math.sin(t * 13) * 0.3 * (1 - a), 0)
+	local dip = span(t, landAt, landAt + 0.12) - span(t, landAt + 0.12, landAt + 0.35)
+	return pos - Vector3.new(0, 0.45 * dip, 0)
+end
+
+-- One choreography for every catch, timed by Formulas.catchBeats (the server times the next ball
+-- by the same numbers): it flies down and lands, looks one way, a still pause, looks the other
+-- (longer the rarer), snaps onto the orb and sizes it up, then steps in toward it, one step at a
+-- time, the orb flashing brighter with each step. At `grab` the orb bangs its light into its
+-- eyes: a white-out, the eyes shut (blinded, caught), and as the white clears the orb is glowing
+-- in the rarity's colour.
+type Beats = Formulas.CatchBeats
+
+local WHITE = Color3.new(1, 1, 1)
+local BANG = 0.07 -- the bang: the white slams in this fast ...
+local WHITE_HOLD = 0.3 -- ... holds this long (blinded) ...
+local WHITE_FADE = 0.55 -- ... and clears this slowly, onto the lit orb
+
+local function scene(s: Shot, t: number, b: Beats): (CFrame, number)
+	local settle = b.settle
+	local grab = b.grab
+	local blind = grab + BANG + WHITE_HOLD -- the white starts to clear
+	-- Eyes: open from the start (it's flying in), maybe one blink after it lands; shut tight
+	-- behind the white-out, opening again as it clears.
+	local lids = 1 - span(t, 0, 0.15)
+	if b.blink and t > b.blink - 0.1 and t < b.blink + 0.1 then
+		lids = math.max(lids, 1 - math.abs(t - b.blink) / 0.09)
 	end
+	lids = math.max(lids, span(t, grab + 0.02, grab + 0.12) - span(t, blind - 0.05, blind + 0.35))
 	setLids(lids)
 
-	-- Where it looks: away, around, then it spots the orb.
+	-- Where it looks: down at the ground it's coming to, one way, a pause, the other way, the orb.
 	local toOrb = flat(s.orb - s.eye)
 	local look: Vector3
-	if t < 0.55 then
-		look = rotateY(s.away, 0.15 * t)
-	elseif t < 1.25 then
-		local a = span(t, 0.55, 1.25)
-		look = s.away:Lerp(s.sweep, a).Unit
+	if t < b.spot then
+		local first = span(t, settle, b.look1)
+		local second = span(t, b.hold, b.look2)
+		look = s.away:Lerp(s.sweep, first * 0.55 + second * 0.45).Unit
 	else
-		local a = math.clamp((t - 1.25) / 0.18, 0, 1)
+		local a = math.clamp((t - b.spot) / 0.2, 0, 1)
 		a = 1 - (1 - a) ^ 3 -- the head snaps round
 		look = s.sweep:Lerp(toOrb, a).Unit
 	end
-	local pitch = -0.25 * (1 - span(t, 0.1, 0.6)) -- groggy, looking down at first
+	local pitch = -0.7 * (1 - span(t, 0.2, settle)) -- looking down on the way in
+	-- A small nod as each head turn stops: the "sharp" beat of a bird's look.
+	local nod = 0.06 * (span(t, b.look1 - 0.12, b.look1) - span(t, b.look1, b.look1 + 0.15))
+	nod += 0.06 * (span(t, b.look2 - 0.12, b.look2) - span(t, b.look2, b.look2 + 0.15))
+	pitch -= nod
 
-	-- Where it is: still, then hops in on the orb.
-	local move = span(t, 1.6, 2.55)
-	local pos = s.eye:Lerp(s.stop, move)
-	local hop = math.abs(math.sin(move * math.pi * 3)) * 0.9 * (1 - move)
-	pos += Vector3.new(0, hop + math.sin(t * 5) * 0.04, 0)
+	-- Where it is: the flight down, still while it looks, then it steps in on the orb: each step
+	-- a little hop forward that lands with a dip, a beat of stillness between.
+	local pos = descent(s, t, b.land)
+	local walked = 0 -- 0..1 of the way to the orb
+	local stepPulse = 0 -- 1 the moment a step lands, fading: the orb flashes with it
+	if t > b.go then
+		local into = math.min((t - b.go) / ((grab - b.go) / b.steps), b.steps)
+		local k = math.floor(into)
+		local f = into - k
+		local hop = smooth(math.clamp(f / 0.7, 0, 1)) -- most of a step is the hop; the rest a pause
+		walked = (k + (if k < b.steps then hop else 0)) / b.steps
+		if k < b.steps then
+			pos += Vector3.new(0, math.sin(math.clamp(f / 0.7, 0, 1) * math.pi) * 0.35, 0)
+			local sinceLand = (f - 0.7) * (grab - b.go) / b.steps
+			if sinceLand >= 0 then
+				stepPulse = math.max(0, 1 - sinceLand / 0.18)
+				pos -= Vector3.new(0, 0.12 * stepPulse, 0) -- the little dip as it lands
+			end
+		end
+	end
+	pos = pos:Lerp(s.stop, walked)
+	if t > settle then
+		pos += Vector3.new(0, math.sin(t * 5) * 0.04, 0) -- breathing
+	end
+	-- A little shake on touchdown.
+	local thud = span(t, b.land, b.land + 0.05) - span(t, b.land + 0.05, b.land + 0.3)
+	pos += Vector3.new(math.sin(t * 90) * 0.06, 0, math.cos(t * 80) * 0.06) * thud
 
+	local lock = b.lock
 	local target: Vector3
-	if t >= 1.43 then
+	if t >= lock then
 		target = s.orb -- locked on
 	else
 		target = pos + look * 10 + Vector3.new(0, pitch * 10, 0)
 	end
-	-- A curious head tilt when it spots the orb.
-	local tilt = 0.14 * (span(t, 1.3, 1.45) - span(t, 1.6, 1.9))
-	-- After the capture, back off a little and look at the lit orb.
-	if t > 2.65 then
-		local back = span(t, 2.65, 3)
+	-- A slight bank on the way down, and a curious head tilt while it sizes the orb up.
+	local bank = 0.12 * math.sin(t * 2.2) * (1 - span(t, b.land * 0.45, b.land))
+	local tilt = bank + 0.14 * (span(t, b.spot + 0.05, lock) - span(t, b.go, b.go + 0.3))
+
+	-- The bang: the view recoils (thrown back and shaken) as the light hits; as the white clears
+	-- it has backed off and looks at the lit orb.
+	local recoil = span(t, grab, grab + 0.12) - span(t, grab + 0.12, blind)
+	local shake = (1 - span(t, grab, blind + 0.2)) * (if t >= grab then 1 else 0)
+	pos += (s.stop - s.orb).Unit * 0.8 * recoil
+	pos += Vector3.new(math.sin(t * 70), math.cos(t * 83), math.sin(t * 61)) * 0.12 * shake
+	if t > blind then
+		local back = span(t, blind, b.total)
 		pos += (s.stop - s.orb).Unit * 2.5 * back + Vector3.new(0, 0.8 * back, 0)
 		target = s.orb
 	end
 
-	-- Field of view: a punch-in on spotting it, a tighter one on the grab.
-	local fov = BASE_FOV - 12 * (span(t, 1.28, 1.42) - span(t, 1.45, 1.9) * 0.5)
-	fov -= 14 * (span(t, 2.4, 2.62) - span(t, 2.68, 3))
+	-- Field of view: wide in the air, a punch-in on spotting it, closing in as it steps, a hard
+	-- punch on the bang, easing back as it looks at the lit orb.
+	local fov = BASE_FOV + 8 * (1 - span(t, b.land * 0.3, b.land))
+	fov -= 12 * (span(t, b.spot, lock - 0.05) - span(t, lock, b.go) * 0.5)
+	fov -= 10 * walked * (1 - span(t, grab, blind))
+	fov += 14 * recoil
+	fov -= 8 * (span(t, blind, blind + 0.3) - span(t, blind + 0.3, b.total))
 
-	-- The vignette (rarity hint), the orb lighting up, the flash as it's pulled in.
-	setVignette(s.color, span(t, 0.05, 0.4) * (1 - span(t, 2.75, 3) * 0.5))
-	BallController.SetGlow(s.hitId, s.color, span(t, 1.5, 2.6))
-	flash.BackgroundTransparency = 1 - (span(t, 2.52, 2.62) - span(t, 2.66, 2.95))
+	-- The vignette (rarity hint) all along; the orb stays white until the bang, flashing
+	-- brighter with each step closer, and comes back in the rarity's colour once the white clears.
+	setVignette(s.color, span(t, 0.05, 0.5) * (1 - span(t, blind, b.total) * 0.5))
+	if t < grab then
+		local build = walked
+		local glow = 0.2 * span(t, b.spot, lock) + 0.35 * build + 0.6 * stepPulse
+		BallController.SetGlow(s.hitId, WHITE, math.clamp(glow, 0, 1))
+		-- each step's flash spills onto the view a little
+		flash.BackgroundTransparency = 1 - 0.35 * stepPulse * build
+	else
+		BallController.SetGlow(s.hitId, s.color, 1)
+		local white = span(t, grab, grab + BANG) - span(t, blind, blind + WHITE_FADE)
+		flash.BackgroundTransparency = 1 - white
+	end
+	if t >= grab and not s.banged then
+		s.banged = true
+		Sfx.play("smack", 0.9, 0.7)
+		Sfx.play("zoom", 0.6, 1.3)
+	end
 
 	return CFrame.lookAt(pos, target) * CFrame.Angles(0, 0, tilt), fov
-end
-
--- The short POV, in timeline seconds (0 to 1): open, it's already looking, it grabs.
-local function shortShot(s: Shot, t: number): (CFrame, number)
-	setLids(1 - span(t, 0.06, 0.2))
-	local move = span(t, 0.18, 0.7)
-	local pos = s.eye:Lerp(s.stop, move)
-	pos += Vector3.new(0, math.abs(math.sin(move * math.pi * 2)) * 0.6 * (1 - move), 0)
-	local settle = 1 - span(t, 0, 0.3)
-	local target = s.orb + (s.sweep * 3 * settle)
-	local fov = BASE_FOV - 12 * (span(t, 0.5, 0.72) - span(t, 0.76, 1))
-	setVignette(s.color, span(t, 0, 0.2) * (1 - span(t, 0.85, 1) * 0.5))
-	BallController.SetGlow(s.hitId, s.color, span(t, 0.3, 0.74))
-	flash.BackgroundTransparency = 1 - (span(t, 0.68, 0.74) - span(t, 0.76, 0.96))
-	return CFrame.lookAt(pos, target), fov
 end
 
 local function revealCamera(hitId: number, elapsed: number): CFrame?
@@ -206,12 +279,7 @@ local function revealCamera(hitId: number, elapsed: number): CFrame?
 		s.color = Color3.fromHSV((os.clock() * 0.35) % 1, 0.65, 1) -- Mythic's rainbow
 	end
 	local t = elapsed * s.scale
-	local cf, fov
-	if s.full then
-		cf, fov = fullShot(s, t)
-	else
-		cf, fov = shortShot(s, t)
-	end
+	local cf, fov = scene(s, t, s.beats)
 	workspace.CurrentCamera.FieldOfView = fov
 	return cf
 end
@@ -227,16 +295,25 @@ local function onRevealStarted(hitId: number, landing: Vector3, seconds: number,
 		end
 	end
 	local full = catch.full == true
+	local beats = Formulas.catchBeats(catch)
 	local eye = pickEye(landing, if full then 16 else 9)
 	local toOrb = flat(landing - eye)
 	local side = if rng:NextNumber() < 0.5 then 1 else -1
+	-- It flies in from above and a little behind, under anything overhead.
+	local drop = if full then FULL_DROP else SHORT_DROP
+	local up = workspace:Raycast(eye, Vector3.new(0, drop, 0), rayParams())
+	local rise = if up then math.max(up.Distance - 1.5, 2) else drop
+	local sky = eye + Vector3.new(0, rise, 0) - toOrb * (rise * 0.4)
 	local previous = shot
 	shot = {
 		hitId = hitId,
 		full = full,
-		scale = (if full then FULL_LENGTH else SHORT_LENGTH) / math.max(seconds, 0.1),
+		scale = beats.total / math.max(seconds, 0.1), -- 1: the hold is timed by the same beats
+		beats = beats,
+		banged = false,
 		orb = landing,
 		eye = eye,
+		sky = sky,
 		stop = landing - toOrb * 1.8 + Vector3.new(0, 0.5, 0),
 		away = rotateY(toOrb, side * rng:NextNumber(1.9, 2.6)),
 		sweep = rotateY(toOrb, side * rng:NextNumber(0.6, 0.9)),
@@ -245,7 +322,7 @@ local function onRevealStarted(hitId: number, landing: Vector3, seconds: number,
 		savedFov = if previous then previous.savedFov else workspace.CurrentCamera.FieldOfView,
 	}
 	gui.Enabled = true
-	setLids(1) -- it starts asleep
+	setLids(0) -- eyes open: it's flying in
 end
 
 local function onRevealEnded(hitId: number, _skipped: boolean)
@@ -335,8 +412,7 @@ function CatchController.Start()
 	CameraController.SetRevealCamera(revealCamera)
 	CameraController.RevealStarted:Connect(onRevealStarted)
 	CameraController.RevealEnded:Connect(onRevealEnded)
-	-- Tuning is read so the timelines scale with Reveal.FULL / Reveal.SHORT if they change.
-	assert(Tuning.Reveal.FULL > 0 and Tuning.Reveal.SHORT > 0, "Reveal times must be positive")
+	assert(Tuning.Reveal.LOOK.STEP_TIME > 0, "Reveal.LOOK times must be positive")
 end
 
 return CatchController

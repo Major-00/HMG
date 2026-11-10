@@ -4,7 +4,8 @@
 # Usage: python3 prepare_build.py OUT_DIR Biome02_WindyHighlands ... [--fixed Biome01_Meadow]
 #   --fixed biomes are already in Studio: they're checked against but never changed (the new
 #   part moves instead).
-# Each output row: [x, y, z, sx, sy, sz, mat, rot (9 numbers) or 0, inset (0/1)]
+# Each output row: [x, y, z, sx, sy, sz, mat, rot (9 numbers), 0, or "ball", inset (0/1)]
+# A group's markers (its empties: spawn points, label anchors) go to <group>_markers.json.
 import json, sys, os, collections
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "export")
@@ -50,7 +51,8 @@ def main():
     for b in biomes + fixed:
         for p in load(b):
             rows.append({"biome": b, "fixed": b in fixed, "kind": p[0], "pos": list(p[1:4]),
-                         "size": list(p[4:7]), "mat": p[7], "rot": p[8] if p[0] == "R" else 0, "inset": 0})
+                         "size": list(p[4:7]), "mat": p[7],
+                         "rot": p[8] if p[0] == "R" else ("ball" if p[0] == "S" else 0), "inset": 0})
     fixes = 0
     steps = collections.Counter()  # (row, axis, side) -> times stepped; capped at MAX_STEPS
     for _ in range(6):
@@ -105,6 +107,10 @@ def main():
                       open(f"{out_dir}/{b}_{n}.json", "w"), separators=(",", ":"))
             n += 1
         report[b] = {"parts": len(data), "files": n, "inset": sum(r["inset"] for r in mine)}
+        markers = json.load(open(f"{ROOT}/parts/Lane__{b}.json")).get("markers")
+        if markers:
+            json.dump({"group": b, "markers": markers}, open(f"{out_dir}/{b}_markers.json", "w"), separators=(",", ":"))
+            report[b]["markers"] = len(markers)
     json.dump([{"name": m["name"], "rgb": m["rgb"]} for m in mats], open(f"{out_dir}/materials.json", "w"),
               separators=(",", ":"))
     classes = json.load(open(os.path.join(os.path.dirname(__file__), "lane_classes.json")))["classes"]

@@ -1,0 +1,68 @@
+-- Retired Nov 10 (no stud texture on the UI, Nov 9; nothing used this module). Kept for reference,
+-- like OrbagController_retired_nov10.luau.txt. Was src/client/Modules/StudUI.luau.
+
+--!strict
+-- StudUI (Nov 7): our map's studs on screen, the way the reference games stud their UI. Every
+-- stud on screen is the same size (STUD points), on any button, card or menu, so the whole UI
+-- reads as one material (CLAUDE.md: one stud is the same size everywhere).
+--   * Raised studs on things you press or read (buttons, cards, bars), in their own colour.
+--   * Sunk studs on a menu's body. A menu's title strip stays plain.
+-- The tiles are shading only (a lighter top-left edge, a darker bottom-right edge, see-through
+-- everywhere else), made from the map's own stud maps (tools/ui/tile.py), so they work on any
+-- colour. The side buttons have the same studs baked into their art (tools/ui/bake.py).
+--
+--   StudUI.apply(frame, "raised" | "sunk", opacity?) -> ImageLabel
+-- Puts the studs on `frame`, under its other children, following its rounded corners. What you
+-- add to the frame afterwards goes at ZIndex 2 or more, so it sits above the studs.
+
+local StudUI = {}
+
+StudUI.STUD = 10 -- points per stud on screen (the side buttons are 64, about 5 studs across their box)
+
+local TILES = {
+	raised = "rbxassetid://88870639773227", -- assets/ui/StudTile_Raised.png
+	sunk = "rbxassetid://89221659240558", -- assets/ui/StudTile_Sunk.png
+}
+
+-- How strong the studs are by default: there, but never above the colour, icon or text.
+local OPACITY = {
+	raised = 0.35,
+	sunk = 0.5,
+}
+
+function StudUI.apply(frame: GuiObject, kind: string, opacity: number?): ImageLabel
+	assert(TILES[kind] ~= nil, `Unknown stud kind "{kind}"`)
+	local old = frame:FindFirstChild("Studs")
+	if old then
+		old:Destroy()
+	end
+	local studs = Instance.new("ImageLabel")
+	studs.Name = "Studs"
+	studs.Size = UDim2.fromScale(1, 1)
+	studs.BackgroundTransparency = 1
+	studs.Image = TILES[kind]
+	studs.ScaleType = Enum.ScaleType.Tile
+	studs.TileSize = UDim2.fromOffset(StudUI.STUD, StudUI.STUD)
+	studs.ImageTransparency = 1 - (opacity or OPACITY[kind])
+	-- Under the frame's own children (its icon and text): studs are ZIndex 1, so anything
+	-- that sits on a studded frame uses ZIndex 2 or more (existing children are lifted here).
+	-- ZIndex 0 would hide them behind the frame's own background.
+	studs.ZIndex = 1
+	for _, child in frame:GetChildren() do
+		if child:IsA("GuiObject") and child.ZIndex < 2 then
+			child.ZIndex = 2
+		end
+	end
+	studs.Interactable = false
+	-- follow the frame's rounded corners, so no stud pokes out of them
+	local corner = frame:FindFirstChildOfClass("UICorner")
+	if corner then
+		local c = Instance.new("UICorner")
+		c.CornerRadius = corner.CornerRadius
+		c.Parent = studs
+	end
+	studs.Parent = frame
+	return studs
+end
+
+return StudUI

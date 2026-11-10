@@ -24,6 +24,11 @@
 --   BallController.HideBall(hitId)           -> hides a landed ball (the catch reveal holds a copy)
 --   BallController.WatchDistance(hitId, d, fn) -> calls fn once the ball passes `d` studs down the
 --                                   track; returns false if that hit has no flight (fn not called)
+--   BallController.LaunchOther(userId, strike, lineOrigin, segments, distance, trailWidth?)
+--                              -> another player's hit (OthersController, Nov 7): the same arc down
+--                                 their lane, but no camera, catch or banners (no signals fire), at
+--                                 most one ball per player (a new hit replaces their last), and it
+--                                 lingers only OTHER_LINGER after landing.
 -- Balls are pooled and capped (Tuning.Flight.MAX_BALLS) to stay cheap on low-end phones.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -95,6 +100,8 @@ local lastLineOrigin: Vector3? = nil -- ... and its flight line's origin
 local tossing: { [number]: { at: number, result: any? } } = {}
 local pitcherBonus = 1 -- the active pitcher's Power bonus, from the last HitResult
 local localHits: { [number]: number } = {} -- hitId -> os.clock() of hits launched on tap
+local others: { [number]: Flight } = {} -- other players' flights, by UserId (one each)
+local OTHER_LINGER = 1.5 -- seconds another player's ball stays after it lands
 
 -- Defined below; acquire() needs them to finish a flight it drops.
 local checkWatches: (flight: Flight, along: number, final: boolean) -> ()
@@ -277,8 +284,8 @@ end
 function BallController.PredictDistance(): number
 	local data = StateController.Get()
 	return if data
-		then Formulas.distance(data.power + Formulas.powerGain(Formulas.multiplier(data, pitcherBonus)))
-		else Formulas.distance(Tuning.Power.PER_HIT)
+		then Formulas.distance(data.power + Formulas.powerGain(Formulas.multiplier(data, pitcherBonus)), data)
+		else Formulas.distance(Tuning.Power.PER_HIT, nil)
 end
 
 -- Machine: the tap launches the pitch in play now, to the predicted distance.
@@ -342,6 +349,47 @@ function BallController.Launch(
 		local predicted = BallController.PredictDistance()
 		launch(hitId, ball, strike, lineOrigin, { { from = 0, to = predicted, source = "hit" } }, predicted)
 	end
+end
+
+-- Another player's hit: drawn like ours, but nothing listens to it (no Launched, Touchdown or
+-- watches), so it never moves the camera or shows a banner. Its ball isn't counted in MAX_BALLS.
+function BallController.LaunchOther(
+	userId: number,
+	strike: Vector3,
+	lineOrigin: Vector3,
+	segments: { any },
+	total: number,
+	trailWidth: number?
+)
+	local old = others[userId]
+	if old then
+		others[userId] = nil
+		liveCount += 1 -- release() counts it out; others aren't counted in
+		release(old.ball)
+	end
+	local ball = table.remove(pool) or newBall()
+	ball.part.Transparency = 0
+	ball.part.Color = BALL_COLOR
+	ball.part.Material = Enum.Material.SmoothPlastic
+	ball.trail.WidthScale = NumberSequence.new(trailWidth or 1)
+	ball.part.Parent = folder
+	local legs, airTime = planLegs(strike, lineOrigin, segments, total)
+	local now = os.clock()
+	ball.part.Position = strike
+	ball.trail.Enabled = true
+	others[userId] = {
+		hitId = 0,
+		ball = ball,
+		strike = strike,
+		lineOrigin = lineOrigin,
+		distance = total,
+		startedAt = now,
+		airTime = airTime,
+		landAt = now + Formulas.slowedAirTime(total),
+		legs = legs,
+		touched = 0,
+		watches = {},
+	}
 end
 
 function BallController.GetDistance(hitId: number): number?
@@ -499,6 +547,26 @@ local function step()
 			local alpha = (serverNow - p.releaseAt) / math.max(p.arriveAt - p.releaseAt, 0.01)
 			-- Past alpha 1 the ball keeps going behind the plate.
 			entry.ball.part.Position = entry.from:Lerp(entry.to, math.max(alpha, 0))
+		end
+	end
+
+	for userId, flight in others do
+		if now >= flight.landAt + OTHER_LINGER then
+			others[userId] = nil
+			liveCount += 1 -- see LaunchOther
+			release(flight.ball)
+		elseif now >= flight.landAt then
+			flight.ball.trail.Enabled = false
+			flight.ball.part.Position = flight.legs[#flight.legs].endPos
+		else
+			local t = flightTime(flight, now - flight.startedAt)
+			for _, leg in flight.legs do
+				if t <= leg.endT then
+					local a = math.clamp((t - leg.startT) / math.max(leg.endT - leg.startT, 0.001), 0, 1)
+					flight.ball.part.Position = leg.startPos:Lerp(leg.endPos, a) + Vector3.new(0, 4 * leg.height * a * (1 - a), 0)
+					break
+				end
+			end
 		end
 	end
 

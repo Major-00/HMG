@@ -1,11 +1,13 @@
 --!strict
 -- SwingService: handles Swing(id): a Fungo toss id, or the id of the machine's pitch in play.
 -- Every allowed tap is a hit (CLAUDE.md), one per cycle (PitchService):
--- +Power (x multiplier), then distance from total Power, the on-land hook, and a HitResult.
--- The client has already drawn the hit; this confirms the numbers.
+-- +Power (x multiplier), the starter Cash (CashService.LobPaid), then distance from total Power, the on-land hook, and a HitResult.
+-- The client has already drawn the hit; this confirms the numbers. Every other player gets
+-- OtherHit (Nov 7), so they see the lob too: the toss, the crack and the flight down that lane.
 -- The client sends only the id; every number is decided here, from stats only. Where the
 -- player stands in the hitting zone never matters.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -14,6 +16,7 @@ local Remotes = require(Shared.Remotes)
 local Tuning = require(Shared.Config.Tuning)
 
 local Services = script.Parent
+local CashService = require(Services.CashService)
 local DataService = require(Services.DataService)
 local LandingService = require(Services.LandingService)
 local PitchService = require(Services.PitchService)
@@ -40,6 +43,7 @@ onSwing = function(player: Player, id: unknown)
 		return -- a repeat tap in the same cycle, a stale id, or no pitch in play
 	end
 
+	local _, tierIndex = Formulas.swingTier(data.power) -- the swing the batter's client plays (Power at the tap)
 	local gain = Formulas.powerGain(StatService.GetMultiplier(player))
 	local power = data.power + gain
 	DataService.Update(player, "power", function()
@@ -48,7 +52,7 @@ onSwing = function(player: Player, id: unknown)
 
 	local landing = LandingService.Resolve(player, hitId, {
 		from = 0,
-		to = Formulas.distance(power),
+		to = Formulas.distance(power, data),
 		source = "hit",
 	})
 	local distance = landing.landedAt
@@ -60,7 +64,8 @@ onSwing = function(player: Player, id: unknown)
 	local lead = PitchService.GetLead(player)
 	PitchService.QueueNext(
 		player,
-		Formulas.ballCamTime(distance, Formulas.revealTime(landing.catch)) + lead,
+		-- a catch adds its signal and the orb's return shot (Formulas.receiveTime)
+		Formulas.ballCamTime(distance, Formulas.revealTime(landing.catch) + Formulas.receiveTime(landing.catch)) + lead,
 		hitId,
 		Formulas.ballCamTime(distance, Tuning.Reveal.MIN_SHOWN) + lead
 	)
@@ -71,6 +76,7 @@ onSwing = function(player: Player, id: unknown)
 		lifetime.bestDistance = math.max(lifetime.bestDistance, distance)
 		return lifetime
 	end)
+	local cashGained = CashService.LobPaid(player) -- the starter pay, until the home earns
 	if landing.biomeIndex > previousHighest then
 		DataService.Update(player, "highestBiome", function()
 			return landing.biomeIndex
@@ -85,7 +91,20 @@ onSwing = function(player: Player, id: unknown)
 		distance = distance,
 		biomeIndex = landing.biomeIndex,
 		catch = landing.catch, -- what was caught (HookTypes.Catch), nil when nothing was
+		cashGained = cashGained, -- the starter Cash this lob paid (0 once your home earns)
 	})
+	local seen = {
+		player = player.UserId,
+		hitId = hitId,
+		tier = tierIndex,
+		segments = landing.segments,
+		distance = distance,
+	}
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			Remotes.Event("OtherHit"):FireClient(other, seen)
+		end
+	end
 end
 
 function SwingService.Start()

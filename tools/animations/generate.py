@@ -43,6 +43,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 RIG = json.load(open(os.path.join(ROOT, "tools/animations/rig.json")))
 OUT_DIR = os.path.join(ROOT, "assets/Animations")
 DATA_OUT = os.path.join(ROOT, "src/client/Modules/SwingData.luau")
+BACK_OUT = os.path.join(ROOT, "src/shared/BatBack.luau")  # the bat on the back, for server and client
 
 # --- vector / matrix math -------------------------------------------------------------------
 
@@ -170,6 +171,8 @@ ANKLE_Y = GROUND_Y + 2 * FOOT_HALF  # ankle joint height with the foot flat (foo
 
 # The bat's Motor6D: same grip as BatPose.grip(BatPose.READY, false) in shared/BatPose.luau.
 HANDLE_LENGTH = 1.8
+ORB_HOLD_AT = (-1.35, 1.75, -0.75)  # OrbHold: the raised glove hand, in the upper torso's frame
+ORB_HOLD_ROT = (0, 0, 0)            # ... and its turn (B-space euler), palm up
 BAT_READY = (0.55, 1, 0.45)
 
 
@@ -179,6 +182,8 @@ def bat_c0():
 
 
 BAT_C0 = bat_c0()
+DRAW_GRAB, DRAW_LENGTH = 0.14, 0.36      # the draw: hand on the handle, then the carry pose
+STOW_RELEASE, STOW_LENGTH = 0.2, 0.36    # the stow: bat back on the back, then the arm down
 LEFT_HAND_BELOW = 0.3  # the bottom (left) hand sits this far down the handle (at the knob)
 SWEET_SPOT = 2.45  # studs from the bat part's centre along the bat to the barrel's sweet spot
 
@@ -419,6 +424,8 @@ HIERARCHY = {
 }
 UPPER_BODY = {"UpperTorso", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm",
               "RightLowerArm", "RightHand", "Bat"}
+# The carry leaves the free arm to the walk.
+CARRY_PARTS = UPPER_BODY - {"LeftUpperArm", "LeftLowerArm", "LeftHand"}
 PRIORITY = {"Idle": 0, "Movement": 1, "Action": 2, "Action2": 3, "Action3": 4, "Action4": 5}
 EASE_STYLE = {"Linear": 0, "Constant": 1, "Elastic": 2, "Cubic": 3, "Bounce": 4}
 EASE_DIR = {"In": 0, "Out": 1, "InOut": 2}
@@ -1019,7 +1026,9 @@ def main():
                       (3.2, stance(), [], "auto")], "Stance", rate=6, loop=True)
     write_kfs("FungoStance", frames, True, "Idle", ALL_PARTS)
 
-    # Carry: walking with the bat on the shoulder, upper body only (the walk drives the legs).
+    # Carry: walking with the bat on the shoulder: the chest, head and bat arm only. The walk
+    # drives the legs and the free (left) arm, so that arm swings instead of hanging stiff
+    # (Nov 6 Team Test). Pruned: no poses at all for the parts it leaves to the walk.
     # Authored in the walking frame (root space: right +X, forward -Z), turned into B by r2b;
     # hips +90 in B undo the side-on turn so the torso faces where the player walks.
     def carry(lift):
@@ -1034,7 +1043,99 @@ def main():
 
     frames, _, _ = bake([(0, carry(0), [], "auto"), (0.9, carry(0.05), [], "auto"),
                          (1.8, carry(0), [], "auto")], "Carry", rate=6, loop=True)
-    write_kfs("FungoCarry", frames, True, "Action", UPPER_BODY)
+    write_kfs("FungoCarry", frames, True, "Action", CARRY_PARTS, prune=True)
+
+    # Draw and stow (Nov 7): the bat rides on the back, diagonal over the right shoulder, handle
+    # up. Stepping onto the launch pad the right hand reaches over the shoulder, takes the handle
+    # ("Grab": the game moves the bat from the back to the hand there) and brings it to the carry
+    # pose; stepping off, the reverse ("Release": back onto the back). Same parts as the carry,
+    # so the walk keeps the legs and the free arm.
+    def reach():
+        p = carry(0)
+        for k in ("grip", "bat", "batUp"):
+            p.pop(k)
+        p["gripT"] = (0.7, 1.35, 0.75)      # above and behind the right shoulder (torso frame)
+        p["batT"] = (-0.55, -1, 0.2)        # the bat hangs down across the back, to the left hip
+        p["batUpT"] = (0, 0, 1)
+        p["rightElbow"] = r2b((1, 1, 0.2))  # elbow up and out, reaching back
+        return p
+
+    def hang():
+        p = carry(0)
+        p["grip"] = r2b((1.05, -0.45, -0.15))  # the right arm down by the side, as in a run
+        p["bat"] = r2b((0, -1, -0.2))
+        p["batUp"] = r2b((0, 0, -1))
+        p["rightElbow"] = r2b((0.6, -1, 0.6))
+        return p
+
+    frames, _, _ = bake([(0, hang(), [], "auto"), (DRAW_GRAB, reach(), ["Grab"], "auto"),
+                         (DRAW_LENGTH, carry(0), [], "stop")], "Draw")
+    write_kfs("FungoDraw", frames, False, "Action2", CARRY_PARTS, prune=True)
+    frames, _, _ = bake([(0, carry(0), [], "auto"), (STOW_RELEASE, reach(), ["Release"], "auto"),
+                         (STOW_LENGTH, hang(), [], "stop")], "Stow")
+    write_kfs("FungoStow", frames, False, "Action2", CARRY_PARTS, prune=True)
+
+    # Orb hold (Nov 7): the free (glove) arm raised high, palm up, waiting for the caught orb
+    # to fly home, and holding the orb out at the Reveal Cloud. Left arm only, so it sits on top
+    # of whatever the body is doing (stance, carry, walk). A slow loop that holds until stopped;
+    # the game fades it in and out.
+    def hold(lift):
+        p = carry(0)
+        _, _, _, ut = torso(p)
+        # in the upper torso's frame: right +X, up +Y, chest -Z
+        down, up = (-1.5, -0.8, -0.2), ORB_HOLD_AT
+        at = tuple(d + (u - d) * lift for d, u in zip(down, up))
+        p["left"] = {"at": r2b(ut.point(at)), "rot": ORB_HOLD_ROT}
+        p["leftElbow"] = r2b(mv(ut.r, (-1, -0.6, 0.6)))
+        return p
+
+    frames, _, _ = bake([(0, hold(1), [], "auto"), (0.7, hold(0.96), [], "auto"),
+                         (1.4, hold(1), [], "auto")], "OrbHold", rate=6, loop=True)
+    write_kfs("OrbHold", frames, True, "Action3", {"LeftUpperArm", "LeftLowerArm", "LeftHand"}, prune=True)
+
+    # Orb catch (Nov 7): the raised glove hand gives as the orb lands in it, dips and springs
+    # back. One shot over OrbHold (Action4), left arm only; OrbHold carries on under it.
+    def give(dip, pull):
+        p = hold(1)
+        _, _, _, ut = torso(p)
+        at = (ORB_HOLD_AT[0] + 0.15 * pull, ORB_HOLD_AT[1] - dip, ORB_HOLD_AT[2] + 0.35 * pull)
+        p["left"] = {"at": r2b(ut.point(at)), "rot": ORB_HOLD_ROT}
+        return p
+
+    frames, _, _ = bake([(0, give(0, 0), [], "auto"), (0.09, give(0.55, 1), [], "auto"),
+                         (0.24, give(-0.08, -0.15), [], "auto"), (0.42, give(0, 0), [], "stop")],
+                        "OrbCatch", rate=30)
+    write_kfs("OrbCatch", frames, False, "Action4", {"LeftUpperArm", "LeftLowerArm", "LeftHand"}, prune=True)
+
+    # Cheer (Nov 7): both fists up, two pumps, head up: a new creature at the Reveal Cloud.
+    # Upper body only (the legs keep standing or walking); the bat stays on the back, so it's
+    # left out.
+    def cheer(lift, lean=0.0):
+        p = carry(0)
+        for k in ("grip", "bat", "batUp"):
+            p.pop(k, None)
+        p["waist"] = (0, 0, 0)
+        _, _, _, ut = torso(p)
+        y = 1.35 + 1.0 * lift   # fists up over the head, in a V
+        x = 1.05 + 0.2 * lift
+        p["gripT"] = (x, y, -0.25)
+        p["batT"] = (0.15, 1, -0.1)       # (the right fist's turn: knuckles up)
+        p["batUpT"] = (0, 0, 1)
+        p["rightElbow"] = r2b(mv(ut.r, (1, -0.3, 0.6)))
+        p["left"] = {"at": r2b(ut.point((-x, y, -0.25))), "rot": (0, 0, 0)}
+        p["leftElbow"] = r2b(mv(ut.r, (-1, -0.3, 0.6)))
+        p["look"] = r2b((0, 3 + 2 * lift, -10))
+        return p
+
+    frames, _, _ = bake([(0, carry(0), [], "auto"), (0.18, cheer(1), [], "auto"), (0.38, cheer(0.55), [], "auto"),
+                         (0.58, cheer(1.05), [], "auto"), (0.8, cheer(0.6), [], "auto"),
+                         (1.25, carry(0), [], "stop")], "Cheer", rate=30)
+    write_kfs("Cheer", frames, False, "Action3", UPPER_BODY - {"Bat"}, prune=True)
+    # Where the bat sits on the back: the bat in the reach pose, in the upper torso's frame (the
+    # game's back weld, so the hand meets the handle exactly at Grab and Release).
+    rt, _ = solve(resolve_spec(reach()), "Back")
+    _, world = fk_contact(rt)
+    back = world["UpperTorso"].inv() * world["RightHand"] * BAT_C0 * rt.get("Bat", CF())
 
     data_tiers = []
     for i, tier in enumerate(TIERS):
@@ -1092,7 +1193,7 @@ def main():
                            "release": t_release, "contact": t_contact, "finish": t_end, "length": t_length,
                            "swooshOn": t_plant, "swooshOff": t_swoosh_off, "point": contact})
 
-    write_data(data_tiers)
+    write_data(data_tiers, back)
     # Files are overwritten in place (deleting them first upsets Rojo's live sync); only
     # animations that no longer exist are removed.
     keep = {f"{n}.rbxmx" for n in written}
@@ -1110,7 +1211,7 @@ def num(x):
     return repr(round(x, 4))
 
 
-def write_data(tiers):
+def write_data(tiers, back):
     lines = [
         "--!strict",
         "-- SwingData: GENERATED by tools/animations/generate.py; don't edit by hand.",
@@ -1133,6 +1234,10 @@ def write_data(tiers):
         "return {",
         '\tSTANCE = "FungoStance",',
         '\tCARRY = "FungoCarry",',
+        "\t-- The bat on the back (Nov 7): drawn on the launch pad, stowed off it (timing and the",
+        "\t-- back's weld in shared/BatBack).",
+        '\tDRAW = "FungoDraw",',
+        '\tSTOW = "FungoStow",',
         "\tTIERS = {",
     ]
     for t in tiers:
@@ -1152,6 +1257,25 @@ def write_data(tiers):
         ]
     lines += ["\t} :: { Tier },", "}", ""]
     write_if_changed(DATA_OUT, "\n".join(lines))
+    cf = "CFrame.new(" + ", ".join(f"{v:.4f}" for v in back.p) + ", " + ", ".join(
+        f"{back.r[i][j]:.5f}" for i in range(3) for j in range(3)) + ")"
+    write_if_changed(BACK_OUT, "\n".join([
+        "--!strict",
+        "-- BatBack: GENERATED by tools/animations/generate.py; don't edit by hand.",
+        "-- The bat on the back (Nov 7), shared so the server's weld (BatService) and the client's",
+        "-- draw and stow agree. Visual only.",
+        "--   C0: the bat's place on the back, in the UpperTorso's frame (the weld's C0 there).",
+        "--   DRAW_GRAB / STOW_RELEASE: seconds into FungoDraw / FungoStow when the hand takes the",
+        "--   handle / lets go of it, so the bat moves between the back and the hand then.",
+        "return {",
+        f"\tC0 = {cf},",
+        f"\tDRAW_GRAB = {num(DRAW_GRAB)},",
+        f"\tDRAW_LENGTH = {num(DRAW_LENGTH)},",
+        f"\tSTOW_RELEASE = {num(STOW_RELEASE)},",
+        f"\tSTOW_LENGTH = {num(STOW_LENGTH)},",
+        "}",
+        "",
+    ]))
 
 
 if __name__ == "__main__":

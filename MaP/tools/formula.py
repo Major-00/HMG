@@ -1,6 +1,6 @@
 # The lane formula (Nov 6): biomes 1 to 4 share one shape, after Steal An Egg. Run inside Blender:
 #   ns = {}; exec(open("/Users/majorm/HMG/MaP/tools/formula.py").read(), ns); ns["build_all"]()
-# Shape, in Roblox studs (the exporter converts): a floor slab 85 wide with a two-tone checker, two
+# Shape, in Roblox studs (the exporter converts): a floor 85 wide with a two-tone checker, two
 # walls 30 thick and 30 tall with a two-tone checker on the inner face, a grass cap on each wall,
 # a threshold strip where the biome starts, and a few props by the walls (the centre stays clear
 # for the orb). Only the colours and the props change per biome. Old objects move to
@@ -12,9 +12,18 @@ HALF = 42.5          # inner half width
 WALL = 30.0          # wall thickness
 TOP = 30.0           # wall height above the floor
 BASE = -20.0         # walls and slab go down to here, so the lane reads as a solid block
-CELL = 21.25         # floor checker cell (4 across)
-WCELL_H = 15.0       # wall checker rows
-SKIN = 0.0625        # checker tile / panel thickness
+# The checker (Nov 7, after Throw Food For Animals and Steal An Egg): 10-stud squares, 8 x 8 studs
+# each, on one grid for the whole map (x from 0, z from the lane's start), so the hub runs into the
+# lane and every biome into the next without a seam in the pattern. Every square is its own part
+# (both colours), never a thin tile laid over a slab: Roblox lays a part's studs out from the part
+# itself, so a tile over a slab put two stud grids on one floor that never lined up. Every studded
+# face is a whole number of studs (PITCH) and starts on the stud grid, so no stud is cut at a seam.
+PITCH = 1.25         # one stud at the map's 1.25 scale (StudsPerTile 5 = 4 studs)
+CELL = 10.0          # checker square: 8 x 8 studs
+GRID_Z0 = 18.75      # the grid's z origin: the lane's start (x origin 0, the lane's centre line)
+WCELL_H = 10.0       # wall checker rows (three on a 30-stud wall)
+PANEL = PITCH        # wall checker panels are one stud thick, set into the wall's face
+SKIN = 0.0625        # (old checker tiles; kept for the archived builds)
 
 BIOMES = [
     dict(name="Biome01_Meadow", z0=18.75, z1=206.25, floor=("Md_Grass", "Md_Grass2"), wall=("Md_Stone", "Md_Stone2"),
@@ -31,12 +40,38 @@ def bl(p):
     """Roblox (x, y, z) -> Blender (x, y, z)."""
     return Vector((-p[0] / 1.25, p[2] / 1.25 + 45, p[1] / 1.25))
 
+import json as _json
+try:
+    _CLASSES = _json.load(open("/Users/majorm/HMG/MaP/tools/lane_classes.json"))["classes"]
+except Exception:
+    _CLASSES = {}
+
+def studded(mat):
+    """Raised, sunk and rock materials show studs (lane_classes.json); smooth and neon don't."""
+    c = _CLASSES.get(mat)
+    return c is not None and c[0] in ("raised", "sunk", "rock")
+
+def snap(v):
+    return round(v / PITCH) * PITCH
+
 class Kit:
     def __init__(self, biome):
         self.biome = biome
         self.boxes = {}   # material -> list of (lo, hi) Roblox corners
     def box(self, mat, x0, x1, y0, y1, z0, z1):
-        self.boxes.setdefault(mat, []).append(((min(x0, x1), min(y0, y1), min(z0, z1)), (max(x0, x1), max(y0, y1), max(z0, z1))))
+        lo = [min(x0, x1), min(y0, y1), min(z0, z1)]
+        hi = [max(x0, x1), max(y0, y1), max(z0, z1)]
+        if studded(mat):
+            # On the stud grid (Nov 7): each side at least a stud long starts and ends on a stud
+            # line, so its studs are whole and line up with its neighbours'. Thinner sides come
+            # out smooth anyway and keep their size.
+            for a in range(3):
+                if hi[a] - lo[a] >= PITCH - 1e-6:
+                    l, h = snap(lo[a]), snap(hi[a])
+                    if h - l < PITCH:
+                        h = l + PITCH
+                    lo[a], hi[a] = l, h
+        self.boxes.setdefault(mat, []).append((tuple(lo), tuple(hi)))
     def boxc(self, mat, cx, cy, cz, sx, sy, sz):
         self.box(mat, cx - sx / 2, cx + sx / 2, cy - sy / 2, cy + sy / 2, cz - sz / 2, cz + sz / 2)
     def boxr(self, mat, cx, cy, cz, sx, sy, sz, axis, deg):
@@ -46,7 +81,12 @@ class Kit:
         made = 0
         for mat, boxes in self.boxes.items():
             bm = bmesh.new()
+            seen = set()
             for box in boxes:
+                key = repr(box)
+                if key in seen:
+                    continue      # the same box twice (a fence corner post drawn by both runs)
+                seen.add(key)
                 if box[0] == "R":
                     _, c, sz, axis, deg = box
                     t = math.radians(deg); ct, st = math.cos(t), math.sin(t)
@@ -80,23 +120,47 @@ class Kit:
             made += len(boxes)
         return made
 
+def floor_cells(k, x0, x1, z0, z1, f0, f1, y0=BASE):
+    """The checker floor over [x0, x1] x [z0, z1], top at y = 0: one part per square (both
+    colours), cut at the edges, on the map's one grid. Squares are solid down to y0."""
+    i0, i1 = math.floor(x0 / CELL), math.ceil(x1 / CELL)
+    j0, j1 = math.floor((z0 - GRID_Z0) / CELL), math.ceil((z1 - GRID_Z0) / CELL)
+    for i in range(i0, i1):
+        for j in range(j0, j1):
+            a0, a1 = max(x0, i * CELL), min(x1, (i + 1) * CELL)
+            c0, c1 = max(z0, GRID_Z0 + j * CELL), min(z1, GRID_Z0 + (j + 1) * CELL)
+            if a1 - a0 > 0.01 and c1 - c0 > 0.01:
+                k.box(f0 if (i + j) % 2 == 0 else f1, a0, a1, y0, 0, c0, c1)
+
+def wall_cells(k, axis, s, a0, a1, face, w0, w1, rows=3):
+    """The checker on a wall's inner face: one-stud-thick panels set into the wall, from the
+    plane the player sees (`face`) to face + s * PANEL, CELL wide along the wall and WCELL_H
+    tall, on the map's grid. axis "x": a wall along z at x = face; "z": a wall along x at z = face."""
+    org = GRID_Z0 if axis == "x" else 0.0
+    j0, j1 = math.floor((a0 - org) / CELL), math.ceil((a1 - org) / CELL)
+    for r in range(rows):
+        for j in range(j0, j1):
+            lo, hi = max(a0, org + j * CELL), min(a1, org + (j + 1) * CELL)
+            if hi - lo <= 0.01:
+                continue
+            m = w0 if (r + j) % 2 == 0 else w1
+            y0, y1 = r * WCELL_H, (r + 1) * WCELL_H
+            if axis == "x":
+                k.box(m, face, face + s * PANEL, y0, y1, lo, hi)
+            else:
+                k.box(m, lo, hi, y0, y1, face, face + s * PANEL)
+
 def shell(k, b):
     z0, z1 = b["z0"], b["z1"]
-    length = z1 - z0
     f0, f1 = b["floor"]; w0, w1 = b["wall"]
-    k.box(f0, -HALF, HALF, BASE, 0, z0, z1)                     # floor slab
-    n = max(1, round(length / CELL)); cz = length / n
-    for i in range(4):
-        for j in range(n):
-            if (i + j) % 2 == 0:
-                k.box(f1, -HALF + i * CELL, -HALF + (i + 1) * CELL, 0, SKIN, z0 + j * cz, z0 + (j + 1) * cz)
+    floor_cells(k, -HALF, HALF, z0, z1, f0, f1)
     for s in (-1, 1):
-        k.box(w0, s * HALF, s * (HALF + WALL), BASE, TOP, z0, z1)  # wall
-        for r in range(2):
-            for j in range(n):
-                if (r + j) % 2 == 0:
-                    k.box(w1, s * (HALF - SKIN), s * HALF, r * WCELL_H, (r + 1) * WCELL_H, z0 + j * cz, z0 + (j + 1) * cz)
-        k.box(b["cap"], s * (HALF - 0.625), s * (HALF + WALL), TOP, TOP + 1.25, z0, z1)
+        # wall core behind the one-stud checker panels (and under them, below the floor)
+        k.box(w0, s * (HALF + PANEL), s * (HALF + WALL), BASE, TOP, z0, z1)
+        k.box(w0, s * HALF, s * (HALF + PANEL), BASE, 0, z0, z1)
+        wall_cells(k, "x", s, z0, z1, s * HALF, w0, w1)
+        # grass cap, overhanging the wall's face by one stud
+        k.box(b["cap"], s * (HALF - PITCH), s * (HALF + WALL), TOP, TOP + PITCH, z0, z1)
     k.box(b["line"], -HALF, HALF, 0, 0.125, z0, z0 + 2.5)          # threshold strip
 
 def props(k, b):

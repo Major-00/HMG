@@ -1,0 +1,605 @@
+--!strict
+-- OrbagController (Nov 7): the caught orb's way home, and the Orbag on screen.
+--   * The catch signal (CameraController.Caught): a pillar of light in the rarity's colour goes
+--     up from the landing, a chime, "CAUGHT!".
+--   * The return shot (CameraController.Receive): the glove arm goes up (SwingAnimator.OrbHold),
+--     the orb streaks home down the lane into the hand (Orbag.STREAK_TIME), lands with a flash,
+--     shakes there (Orbag.HOLD_TIME, harder the rarer) and drops into the bag. The orb looks the
+--     same here as at the Reveal Cloud (Modules/OrbLook). A skip lands it in the bag at once.
+--   * The Orbag: a button on the right side (above the Creatures button), with a red notification dot on
+--     its corner holding the number of orbs inside (hidden while it's empty). It counts
+--     the save's `orbag` minus orbs still on their way back, so the count goes up when the orb
+--     drops in, not while it's still in the air. Every few seconds it gives a shake, harder for
+--     the rarest orb inside.
+--   * Full (Orbag.CAP): the bag pulses, a line says where to open them and
+--     "OPEN YOUR ORBS" bobs over the Reveal Cloud until there's room. While full the server
+--     catches nothing; the swing is never blocked.
+-- Visual only: the server owns the bag (CatchService). No per-frame work unless an orb is in
+-- flight or in the hand.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = Shared:WaitForChild("Config")
+local Rarities = require(Config:WaitForChild("Rarities"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local Tuning = require(Config:WaitForChild("Tuning"))
+
+local Modules = script.Parent.Parent:WaitForChild("Modules")
+local HeadLook = require(Modules:WaitForChild("HeadLook"))
+local OrbLook = require(Modules:WaitForChild("OrbLook"))
+local Sfx = require(Modules:WaitForChild("Sfx"))
+local SwingAnimator = require(Modules:WaitForChild("SwingAnimator"))
+
+local CameraController = require(script.Parent.CameraController)
+local StateController = require(script.Parent.StateController)
+
+local player = Players.LocalPlayer
+
+local ORB = Color3.fromRGB(150, 240, 255)
+local ORB_DEEP = Color3.fromRGB(40, 70, 160)
+local INK = Color3.fromRGB(38, 44, 66)
+local BADGE_RED = Color3.fromRGB(235, 52, 64) -- the notification dot
+local BAG_IMAGE = "rbxassetid://115389528499442" -- assets/ui/OrbagIcon.png (v2, uploaded Nov 7; v1 was 74049418157972)
+local BUTTON_IMAGE = "rbxassetid://76647233175962" -- assets/ui/OrbagButton.png (studded, Nov 7)
+local SIDE_BUTTON = 64 -- the right-side buttons' size (CreaturesController and IndexController match) ...
+local SIDE_GAP = 10 -- ... and the gap between them
+local SHAKE_EVERY = 3 -- seconds between the bag's shakes
+
+local OrbagController = {}
+
+type Coming = { orbId: number, rank: number, color: Color3 }
+
+local pendingByHit: { [number]: Coming } = {} -- caught orbs waiting for the camera to come back
+local inFlight: { [number]: boolean } = {} -- orbIds on their way to the bag (not counted yet)
+local rarityByRank: { [number]: any } = {}
+for _, r in Rarities do
+	rarityByRank[r.rank] = r
+end
+
+local gui: ScreenGui
+local bag: ImageLabel
+local bagScale: UIScale
+local badge: TextLabel
+local tip: TextLabel
+local marker: BillboardGui? = nil
+local caughtLabel: TextLabel
+local caughtStroke: UIStroke
+local caughtScale: UIScale
+local sparks: ParticleEmitter
+local sparkAt: Attachment
+local wasFull = false
+
+local function counted(): ({ any }, number)
+	local data = StateController.Get()
+	local list = {}
+	if data and data.orbag then
+		for _, orb in data.orbag do
+			if not inFlight[orb.id] then
+				table.insert(list, orb)
+			end
+		end
+	end
+	return list, Tuning.Orbag.CAP
+end
+
+local function rarest(list: { any }): number
+	local best = 0
+	for _, orb in list do
+		best = math.max(best, orb.rank)
+	end
+	return best
+end
+
+-- "OPEN YOUR ORBS" bobbing over the Reveal Cloud, while the bag is full. Local only.
+local function setMarker(on: boolean)
+	if on and marker == nil then
+		local markers = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Markers")
+		local labels = markers and markers:FindFirstChild("Label")
+		local anchor = labels and labels:FindFirstChild("Label_RevealCloud")
+		if anchor == nil or not anchor:IsA("BasePart") then
+			return
+		end
+		local b = Instance.new("BillboardGui")
+		b.Name = "OpenOrbsMarker"
+		b.Adornee = anchor
+		b.Size = UDim2.fromOffset(260, 60)
+		b.StudsOffsetWorldSpace = Vector3.new(0, 5, 0)
+		b.AlwaysOnTop = true
+		b.MaxDistance = 400
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.Bangers
+		t.TextScaled = true
+		t.TextColor3 = ORB
+		t.Text = "OPEN YOUR ORBS"
+		local s = Instance.new("UIStroke")
+		s.Thickness = 3
+		s.Color = ORB_DEEP
+		s.Parent = t
+		t.Parent = b
+		b.Parent = player:WaitForChild("PlayerGui")
+		TweenService:Create(b, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+			StudsOffsetWorldSpace = Vector3.new(0, 7, 0),
+		}):Play()
+		marker = b
+	elseif not on and marker then
+		marker:Destroy()
+		marker = nil
+	end
+end
+
+local function showTip(text: string)
+	local stroke = tip:FindFirstChildOfClass("UIStroke") :: UIStroke
+	tip.Text = text
+	tip.Visible = true
+	tip.TextTransparency = 0
+	stroke.Transparency = 0
+	local id = (tip:GetAttribute("Shown") or 0) + 1
+	tip:SetAttribute("Shown", id)
+	task.delay(2.5, function()
+		if tip:GetAttribute("Shown") ~= id then
+			return
+		end
+		-- text and outline fade together (a UIStroke doesn't follow the text by itself)
+		local fade = TweenInfo.new(0.3)
+		TweenService:Create(tip, fade, { TextTransparency = 1 }):Play()
+		TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
+		task.delay(0.3, function()
+			if tip:GetAttribute("Shown") == id then
+				tip.Visible = false
+			end
+		end)
+	end)
+end
+
+local function refresh()
+	local list, cap = counted()
+	local full = #list >= cap
+	badge.Text = tostring(#list)
+	badge.Visible = #list > 0
+	bag.Visible = true
+	if full ~= wasFull then
+		wasFull = full
+		setMarker(full)
+		if full then
+			showTip("Orbag full! Open your orbs at the Reveal Cloud")
+		end
+	end
+end
+
+-- The bag's little jump when an orb drops in, and its shake.
+local function bump(strength: number)
+	bagScale.Scale = 1 + 0.25 * strength
+	TweenService:Create(bagScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+end
+
+local function shake(rank: number)
+	local amp = 4 + rank * 3
+	local info = TweenInfo.new(0.06, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3 + rank, true)
+	bag.Rotation = -amp / 2
+	local t = TweenService:Create(bag, info, { Rotation = amp / 2 })
+	t:Play()
+	t.Completed:Once(function()
+		bag.Rotation = 0
+	end)
+end
+
+local function hand(): BasePart?
+	local character = player.Character
+	local h = character and (character:FindFirstChild("LeftHand") or character:FindFirstChild("Left Arm"))
+	return if h and h:IsA("BasePart") then h else nil
+end
+
+-- Where the orb sits in the raised glove hand: just past the fingertips.
+local function palm(h: BasePart): Vector3
+	return h.Position + h.CFrame.UpVector * (h.Size.Y / 2 + OrbLook.HAND_SIZE * 0.45)
+end
+
+-- The catch signal (Nov 7): a beam of light in the rarity's colour shoots up from the landing,
+-- a chime (higher the rarer) and "CAUGHT!" on screen.
+local function onCaught(hitId: number, landing: Vector3?)
+	local c = pendingByHit[hitId]
+	if c == nil or landing == nil then
+		return
+	end
+	-- The beam waits for the camera to finish pulling back (CameraController, SIGNAL_PULL), then
+	-- rises in one tween and fades in a second one that starts only after the first has ended
+	-- (two tweens on the same property cancel each other).
+	local o = Tuning.Orbag
+	local height = 80
+	local width = 2.5 + 0.4 * c.rank
+	local up = CFrame.Angles(0, 0, math.pi / 2) -- a cylinder's axis is X: stand it up
+	local pillar = Instance.new("Part")
+	pillar.Name = "CatchPillar"
+	pillar.Shape = Enum.PartType.Cylinder
+	pillar.Material = Enum.Material.Neon
+	pillar.Color = c.color -- the rarity's own colour, so it stands out against the sky
+	pillar.Anchored = true
+	pillar.CanCollide = false
+	pillar.CanQuery = false
+	pillar.CanTouch = false
+	pillar.CastShadow = false
+	pillar.Transparency = 0.1
+	pillar.Size = Vector3.new(0.5, width, width)
+	pillar.CFrame = CFrame.new(landing) * up
+	local core = pillar:Clone() -- a white-hot core inside the coloured beam
+	core.Name = "Core"
+	core.Color = Color3.new(1, 1, 1)
+	core.Size = Vector3.new(0.5, width * 0.45, width * 0.45)
+	core.Parent = pillar
+	task.delay(o.SIGNAL_PULL, function()
+		pillar.Parent = workspace
+		local rise = TweenInfo.new(o.BEAM_RISE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(pillar, rise, {
+			Size = Vector3.new(height, width, width),
+			CFrame = CFrame.new(landing + Vector3.new(0, height / 2, 0)) * up,
+		}):Play()
+		TweenService:Create(core, rise, {
+			Size = Vector3.new(height, width * 0.45, width * 0.45),
+			CFrame = CFrame.new(landing + Vector3.new(0, height / 2, 0)) * up,
+		}):Play()
+		Sfx.play("zoom", 0.5, 0.9)
+		Sfx.play("chime", 0.8, 0.85 + 0.08 * c.rank)
+		task.delay(o.BEAM_RISE + o.BEAM_HOLD, function()
+			local fade = TweenInfo.new(o.BEAM_FADE, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			TweenService:Create(pillar, fade, { Transparency = 1, Size = Vector3.new(height, width * 0.2, width * 0.2) }):Play()
+			TweenService:Create(core, fade, { Transparency = 1, Size = Vector3.new(height, width * 0.1, width * 0.1) }):Play()
+			task.delay(o.BEAM_FADE + 0.05, pillar.Destroy, pillar)
+		end)
+	end)
+
+	-- "CAUGHT!" in white with a rarity-coloured outline: the plain rarity colour read like a
+	-- greyed-out button for the low ones.
+	caughtLabel.TextColor3 = Color3.new(1, 1, 1)
+	caughtStroke.Color = c.color:Lerp(Color3.new(0, 0, 0), 0.35)
+	caughtLabel.Visible = true
+	caughtLabel.TextTransparency = 0
+	caughtStroke.Transparency = 0
+	caughtScale.Scale = 0.5
+	TweenService:Create(caughtScale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	local fadeOut = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.5)
+	TweenService:Create(caughtLabel, fadeOut, { TextTransparency = 1 }):Play()
+	TweenService:Create(caughtStroke, fadeOut, { Transparency = 1 }):Play()
+	task.delay(0.8, function()
+		if caughtLabel.TextTransparency >= 1 then
+			caughtLabel.Visible = false
+		end
+	end)
+end
+
+type Scene = { orbId: number, finish: () -> () }
+local flyToBag: (hitId: number, c: Coming, orb: BasePart) -> ()
+local scenes: { [number]: Scene } = {}
+
+-- Ends the return (on time, skipped, or the camera never came): the orb drops into the bag.
+local function landInBag(hitId: number, c: Coming)
+	pendingByHit[hitId] = nil
+	inFlight[c.orbId] = nil
+	refresh()
+	bump(1)
+end
+
+-- From the hand into the Orbag button (pass 2): the orb leaves the world as a glowing dot that
+-- flies across the screen into the button, which bumps and counts it as it arrives, so you see
+-- where caught orbs go. Off screen, it just lands.
+flyToBag = function(hitId: number, c: Coming, orb: BasePart)
+	pendingByHit[hitId] = nil -- (still inFlight: it isn't counted until it arrives)
+	local camera = workspace.CurrentCamera
+	local sp = camera:WorldToViewportPoint(orb.Position)
+	local edge = camera:WorldToViewportPoint(orb.Position + camera.CFrame.RightVector * orb.Size.X / 2)
+	orb:Destroy()
+	local function arrive()
+		inFlight[c.orbId] = nil
+		refresh()
+		bump(1)
+	end
+	if sp.Z <= 0 or not bag.Visible then
+		arrive()
+		return
+	end
+	local inset = GuiService:GetGuiInset()
+	local size = math.clamp(math.abs(edge.X - sp.X) * 2, 18, 90)
+	local dot = Instance.new("Frame")
+	dot.Name = "OrbToBag"
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.fromOffset(sp.X - inset.X, sp.Y - inset.Y)
+	dot.Size = UDim2.fromOffset(size, size)
+	dot.BackgroundColor3 = Color3.new(1, 1, 1):Lerp(c.color, 0.6)
+	dot.ZIndex = 10
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(1, 0)
+	round.Parent = dot
+	local glow = Instance.new("UIStroke")
+	glow.Thickness = 4
+	glow.Color = c.color
+	glow.Transparency = 0.2
+	glow.Parent = dot
+	dot.Parent = gui
+	local target = bag.AbsolutePosition + bag.AbsoluteSize / 2
+	local info = TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	TweenService:Create(dot, info, { Position = UDim2.fromOffset(target.X, target.Y), Size = UDim2.fromOffset(16, 16) }):Play()
+	task.delay(0.42, function()
+		dot:Destroy()
+		arrive()
+	end)
+end
+
+-- The return shot (Nov 7): the glove hand is up; the orb drops out of the sky (it went up the
+-- beam at the landing, so it comes down here: the same orb across the cut), slowing into the hand
+-- the way a catch does, lands with a flash, shakes there (harder the rarer) and drops into the bag.
+local function onReceive(hitId: number, seconds: number)
+	local c = pendingByHit[hitId]
+	local h = hand()
+	if c == nil or h == nil then
+		return
+	end
+	SwingAnimator.OrbHold(true)
+	local o = Tuning.Orbag
+	local orb = OrbLook.make(c.rank)
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0, 0.5, 0)
+	a0.Parent = orb
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(0, -0.5, 0)
+	a1.Parent = orb
+	local trail = Instance.new("Trail")
+	trail.Attachment0 = a0
+	trail.Attachment1 = a1
+	trail.Color = ColorSequence.new(c.color)
+	trail.Transparency = NumberSequence.new(0, 1)
+	trail.LightEmission = 1
+	trail.Lifetime = 0.35
+	trail.FaceCamera = true
+	trail.WidthScale = NumberSequence.new(1.6, 0.2)
+	trail.Parent = orb
+	local from = palm(h) + Vector3.new(0, 20, 10) -- up in the sky, a little down the lane: it enters from the top of the shot
+	orb.Position = from
+	orb.Parent = workspace
+	local stopLook = HeadLook.Track(function() -- your head follows it down
+		return if orb.Parent then orb.Position else nil
+	end)
+	local light = orb:FindFirstChild("Glow") :: PointLight
+	local delay = 0.15 -- the hand is up before the orb shows
+	local t0 = os.clock()
+	local landed = false
+	local dipAt = -100 -- when it landed, if the orb gives by itself (no OrbCatch)
+	local streaked = false
+	local done = false
+	local connection: RBXScriptConnection
+
+	local function finish()
+		if done then
+			return
+		end
+		done = true
+		connection:Disconnect()
+		scenes[hitId] = nil
+		SwingAnimator.OrbHold(false)
+		stopLook()
+		flyToBag(hitId, c, orb)
+	end
+	scenes[hitId] = { orbId = c.orbId, finish = finish }
+
+	connection = RunService.RenderStepped:Connect(function()
+		local now = os.clock() - t0
+		local hh = hand()
+		if hh == nil then
+			finish()
+			return
+		end
+		local target = palm(hh)
+		if now < delay then
+			orb.Position = from
+		elseif now < delay + o.STREAK_TIME then
+			if not streaked then
+				streaked = true
+				Sfx.play("streak", 0.5, 1)
+			end
+			local a = (now - delay) / o.STREAK_TIME
+			local e = 1 - (1 - a) * (1 - a) -- fast out of the sky, slowing into the hand
+			orb.Position = from:Lerp(target, e)
+		elseif now < delay + o.STREAK_TIME + o.HOLD_TIME then
+			if not landed then
+				landed = true
+				trail.Enabled = false
+				Sfx.play("smack", 0.7, 1.15)
+				-- the hand gives under it (OrbCatch); without the animation the orb sinks and
+				-- springs back on its own
+				if not SwingAnimator.OrbCatch() then
+					dipAt = now
+				end
+				sparks.Color = ColorSequence.new(Color3.new(1, 1, 1), c.color)
+				sparkAt.WorldPosition = target
+				sparks:Emit(10 + 3 * c.rank)
+				light.Brightness = 6
+				TweenService:Create(light, TweenInfo.new(0.3), { Brightness = 1.5 }):Play()
+			end
+			local since = now - dipAt
+			local give = if since < 0.3 then -0.55 * math.sin(since / 0.3 * math.pi) * (1 - since / 0.3) else 0
+			orb.Position = target + Vector3.new(0, give, 0) + OrbLook.shake(c.rank, now)
+		else
+			finish()
+		end
+	end)
+	-- the camera hands back after `seconds`; the scene ends with it at the latest
+	task.delay(seconds + 0.5, finish)
+end
+
+local function onHit(result: any)
+	if type(result) ~= "table" or type(result.hitId) ~= "number" then
+		return
+	end
+	local catch = result.catch
+	if type(catch) == "table" and type(catch.orbId) == "number" then
+		local r = rarityByRank[catch.rank] or Rarities[1]
+		inFlight[catch.orbId] = true -- not in the count until it drops in
+		pendingByHit[result.hitId] = { orbId = catch.orbId, rank = catch.rank, color = r.color }
+		-- Backup: a camera that never came back (a respawn mid-flight) still lands it in the bag.
+		task.delay(30, function()
+			if pendingByHit[result.hitId] then
+				pendingByHit[result.hitId] = nil
+				inFlight[catch.orbId] = nil
+				refresh()
+			end
+		end)
+	elseif wasFull then
+		showTip("Orbag full! Open your orbs at the Reveal Cloud")
+	end
+end
+
+-- The camera is back on the batter. A return still playing (a tap skipped it) or one that never
+-- started (the reveal was skipped, or the return shot couldn't find the hand) lands now.
+local function onBack(hitId: number)
+	local scene = scenes[hitId]
+	if scene then
+		scene.finish()
+		return
+	end
+	local c = pendingByHit[hitId]
+	if c then
+		landInBag(hitId, c)
+	end
+end
+
+local function build()
+	gui = Instance.new("ScreenGui")
+	gui.Name = "Orbag"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 20
+
+	-- The Orbag button: the boxed bag icon on the right side, just above the Creatures button
+	-- (CreaturesController), the way the reference games stack their side buttons. It sits away from
+	-- Power and Cash so it doesn't read as one of the stats.
+	bag = Instance.new("ImageLabel")
+	bag.Name = "Bag"
+	bag.AnchorPoint = Vector2.new(1, 0.5)
+	bag.Position = UDim2.new(1, -16, 0.5, -(SIDE_BUTTON + SIDE_GAP) / 2)
+	bag.Size = UDim2.fromOffset(SIDE_BUTTON, SIDE_BUTTON)
+	bag.BackgroundTransparency = 1
+	bag.Image = if BUTTON_IMAGE ~= "" then BUTTON_IMAGE else BAG_IMAGE
+	bag.ScaleType = Enum.ScaleType.Fit
+	bag.Visible = true -- shown from the start; the dot waits for the save
+	bag.Parent = gui
+	bagScale = Instance.new("UIScale")
+	bagScale.Parent = bag
+
+	-- How many orbs wait inside: a red notification dot on the bag's top-right corner, hidden
+	-- while the bag is empty. Full is told by the pulse, the tip and the marker, not the dot.
+	badge = Instance.new("TextLabel")
+	badge.Name = "Count"
+	badge.AnchorPoint = Vector2.new(0.5, 0.5)
+	badge.Position = UDim2.fromScale(0.94, 0.06)
+	badge.Size = UDim2.fromOffset(22, 22)
+	badge.BackgroundColor3 = BADGE_RED
+	badge.Font = Enum.Font.FredokaOne
+	badge.TextScaled = true
+	badge.TextColor3 = Color3.new(1, 1, 1)
+	badge.Visible = false
+	badge.ZIndex = 3
+	badge.Parent = bag
+	local bc = Instance.new("UICorner")
+	bc.CornerRadius = UDim.new(1, 0)
+	bc.Parent = badge
+	local bs = Instance.new("UIStroke")
+	bs.Thickness = 2
+	bs.Color = Color3.new(1, 1, 1)
+	bs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	bs.Parent = badge
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0.14, 0)
+	pad.PaddingBottom = UDim.new(0.14, 0)
+	pad.PaddingLeft = UDim.new(0.14, 0)
+	pad.PaddingRight = UDim.new(0.14, 0)
+	pad.Parent = badge
+
+	tip = Instance.new("TextLabel")
+	tip.Name = "Tip"
+	tip.AnchorPoint = Vector2.new(0.5, 1)
+	tip.Position = UDim2.fromScale(0.5, 0.86)
+	tip.Size = UDim2.fromScale(0.6, 0.065)
+	tip.BackgroundTransparency = 1
+	tip.Font = Enum.Font.FredokaOne
+	tip.TextScaled = true
+	tip.TextColor3 = Color3.new(1, 1, 1)
+	tip.Visible = false
+	local ts = Instance.new("UIStroke")
+	ts.Thickness = 2
+	ts.Color = INK
+	ts.Parent = tip
+	tip.Parent = gui
+
+	-- "CAUGHT!" for the catch signal
+	caughtLabel = Instance.new("TextLabel")
+	caughtLabel.Name = "Caught"
+	caughtLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+	caughtLabel.Position = UDim2.fromScale(0.5, 0.3)
+	caughtLabel.Size = UDim2.fromScale(0.4, 0.12)
+	caughtLabel.BackgroundTransparency = 1
+	caughtLabel.Font = Enum.Font.Bangers
+	caughtLabel.TextScaled = true
+	caughtLabel.Text = "CAUGHT!"
+	caughtLabel.Visible = false
+	caughtStroke = Instance.new("UIStroke")
+	caughtStroke.Thickness = 4
+	caughtStroke.Color = INK
+	caughtStroke.Parent = caughtLabel
+	caughtScale = Instance.new("UIScale")
+	caughtScale.Parent = caughtLabel
+	caughtLabel.Parent = gui
+
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	-- sparks where the orb lands in the hand
+	sparkAt = Instance.new("Attachment")
+	sparkAt.Name = "OrbSparks"
+	sparkAt.Parent = workspace.Terrain
+	sparks = Instance.new("ParticleEmitter")
+	sparks.Enabled = false
+	sparks.Rate = 0
+	sparks.LightEmission = 1
+	sparks.Size = NumberSequence.new(0.35, 0)
+	sparks.Lifetime = NumberRange.new(0.25, 0.5)
+	sparks.Speed = NumberRange.new(8, 16)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Drag = 4
+	sparks.Parent = sparkAt
+end
+
+function OrbagController.Init() end
+
+function OrbagController.Start()
+	build()
+	Remotes.Event("HitResult").OnClientEvent:Connect(onHit)
+	CameraController.Back:Connect(onBack)
+	CameraController.Caught:Connect(onCaught)
+	CameraController.Receive:Connect(onReceive)
+	StateController.Changed:Connect(function(key)
+		if key == "orbag" then
+			refresh()
+		end
+	end)
+	StateController.WaitForData()
+	refresh()
+	-- The bag's shake now and then, harder for the rarest orb inside. A timer, not per frame.
+	task.spawn(function()
+		while true do
+			task.wait(SHAKE_EVERY)
+			local list = counted()
+			local best = rarest(list)
+			if best > 0 then
+				shake(best)
+			end
+			if wasFull then
+				bump(0.15) -- the full bag pulses
+			end
+		end
+	end)
+end
+
+return OrbagController

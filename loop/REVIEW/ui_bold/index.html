@@ -78,103 +78,245 @@ h2{font-family:var(--num);font-style:italic;font-weight:600;font-size:22px;margi
 .set img{height:3.1cqw;width:auto}
 .vol{display:flex;align-items:center;gap:.5cqw} .vol .b{height:3.3cqw} .vol .s{height:2.5cqw}
 @media (max-width:640px){ body{font-size:15px} }
+
+/* ---------- second pass ---------- */
+.w9{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:var(--w);height:var(--hh);
+  border-image:url(art/panel.png) 140 150 60 60 fill / 5.2cqw 5.6cqw 2.2cqw 2.2cqw stretch}
+.w9 h3{position:absolute;left:2.6cqw;top:1.05cqw;height:3.6cqw;margin:0;display:flex;align-items:center;font-family:var(--num);font-style:italic;font-weight:800;font-size:2.3cqw}
+.w9 .body{left:2.2cqw;right:2.2cqw;top:6cqw;bottom:2.2cqw}
+.w9.dock{left:auto;right:1.2cqw;transform:translateY(-50%)}
+.gift{position:absolute;right:6.4cqw;top:1.25cqw;--h:3cqw}
+.sec{flex:none;display:flex;align-items:center;gap:1cqw;height:2.1cqw;font-size:1.15cqw}
+.sec::before,.sec::after{content:"";flex:1;height:.18cqw;background:#3d63c8;border-radius:1cqw}
+.sec span{background:#081238;border:.18cqw solid var(--ink);border-radius:2cqw;padding:.25cqw 1.6cqw}
+.gc{position:relative;flex:none;border:.24cqw solid var(--ink);border-radius:1.1cqw;overflow:hidden;
+  box-shadow:inset 0 .28cqw 0 rgba(255,255,255,.38),inset 0 -.34cqw 0 rgba(0,0,0,.28)}
+.rowc{display:flex;gap:.6cqw;flex:none}
+.rowc>.gc{flex:1}
+.banner{height:13cqw;background:radial-gradient(circle at 18% 55%,#ff8bf0 0,#8a3bff 38%,#3a1aa8 100%)}
+.banner .orb{position:absolute;left:3cqw;top:2.4cqw;width:8cqw;height:8cqw;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,#ffd0fb 18%,#ff5fe0 55%,#b81fd0 100%);box-shadow:0 0 2.4cqw #ff9af5,inset 0 0 0 .24cqw var(--ink)}
+.banner h4{position:absolute;left:13.5cqw;top:1cqw;margin:0;font-family:var(--num);font-style:italic;font-size:2.4cqw;color:#ffe27a}
+.tag{position:absolute;font-size:.95cqw;background:#081238;border:.16cqw solid var(--ink);border-radius:2cqw;padding:.2cqw 1cqw}
+.odds{position:absolute;left:13.5cqw;top:4.3cqw;display:flex;gap:.5cqw}
+.odds div{width:6.4cqw;height:3.6cqw;border-radius:.7cqw;background:rgba(8,18,56,.72);border:.16cqw solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.95cqw;gap:.15cqw}
+.odds b{color:#ffe27a;font-size:1.05cqw}
+.buys{position:absolute;left:13.5cqw;bottom:.9cqw;display:flex;gap:.6cqw}
+.buys .pill,.pk .pill{--h:3cqw;min-width:9cqw}
+.pk{height:var(--ph,8.6cqw);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:.6cqw;gap:.3cqw}
+.pk img{height:3.6cqw;width:auto}
+.pk .nm{font-size:1.25cqw} .pk .ds{font-size:.9cqw;font-weight:500;color:#eaf2ff}
+.pk .rib{position:absolute;top:.35cqw;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.8cqw;background:#ff8a1f;border:.16cqw solid var(--ink);border-radius:2cqw;padding:.12cqw .8cqw}
+.g-cash{background:linear-gradient(#58e36a,#1f9d3c)} .g-dust{background:linear-gradient(#ffd95a,#e59a12)} .g-pass{background:linear-gradient(#59b6ff,#2a55e0)} .g-luck{background:linear-gradient(#b07bff,#6a2be0)} .g-free{background:linear-gradient(90deg,#39c9ff,#2a6cf0)}
+.rail{position:absolute;display:flex;flex-direction:column;gap:.5cqw;top:50%;transform:translateY(-50%)}
+.rail div{width:4.2cqw;display:flex;flex-direction:column;align-items:center;font-size:.85cqw}
+.rail i{width:3.6cqw;height:3.6cqw;border-radius:1cqw;background:linear-gradient(#3f7dff,#1b3fc2);border:.22cqw solid var(--ink);box-shadow:inset 0 .22cqw 0 rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:1.7cqw}
+.rail i img{height:2.6cqw}
+.rail .here i{background:linear-gradient(#ffd83a,#f5a800)}
+/* index, one scroll */
+.biome{display:flex;gap:.6cqw;flex:none}
+.biome .place{width:9cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2cqw;font-size:1.25cqw;text-align:center}
+.biome .place em{font-style:normal;font-size:3.4cqw}
+.biome .right{flex:1;display:flex;flex-direction:column;gap:.5cqw;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:.5cqw}
+.tile{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:3.5cqw}
+.tile .nm{position:absolute;left:0;right:0;top:.3cqw;text-align:center;font-size:.85cqw;white-space:nowrap}
+.tile.no span{filter:brightness(0);opacity:.45}
+.r1{background:linear-gradient(#e3e7ee,#9aa3b3)} .r2{background:linear-gradient(#6ff0dc,#12a892)} .r3{background:linear-gradient(#6fb2ff,#1f58e0)} .r4{background:linear-gradient(#c58bff,#7a2be0)} .r5{background:linear-gradient(#ffe36a,#f0a010)} .r6{background:linear-gradient(120deg,#ff6a6a,#ffd84a,#6aff8a,#6ab8ff,#c58bff)}
+.prog{position:relative;height:2.2cqw;border-radius:1.2cqw;background:#081238;border:.2cqw solid var(--ink);overflow:hidden;flex:none}
+.prog i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#7dff5a,#2fbf2a);box-shadow:inset 0 .2cqw 0 rgba(255,255,255,.45)}
+.prog b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.15cqw}
+.prog u{position:absolute;right:.8cqw;top:0;bottom:0;display:flex;align-items:center;text-decoration:none;font-size:.9cqw;color:#ffe27a}
+.mini{--h:4.3cqw}
+.mini .name{font-size:1.2cqw;top:calc(var(--h)*.17)} .mini .gain{font-size:.9cqw}
+.mini .pill{--h:2.5cqw;min-width:0;right:calc(var(--h)*.2)}
+.two{display:flex;gap:.35cqw;position:absolute;right:.9cqw;top:50%;transform:translateY(-50%)}
+.two .pill{position:static;transform:none;--h:2.4cqw;min-width:0}
+.study{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.study div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.study h3{font-family:var(--num);font-style:italic;font-size:17px;margin:0 0 6px}
+.study ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:15px}
 </style>
 
 <div class="wrap">
 <header>
-  <h1>Bold and matched: the new UI, laid over the game</h1>
-  <p>Nothing here is uploaded or in the game yet. These are still pictures: the new art placed on a clean shot of the launch pad, at the size it would have in play. Every piece was generated from the same reference, so the blues, the outline and the gloss are the same throughout.</p>
+  <h1>Second pass: two kinds of shop, one scrolling Index</h1>
+  <p>Still pictures again, nothing uploaded or built. This pass follows the two recordings: the Shop button now sells only what Robux buys, the Cash shops live at the stalls, the Index is one long scroll, and your creatures open in a side panel that leaves the lob in view.</p>
 </header>
 
 <section>
-  <h2>In play</h2>
-  <div class="stage">
-    <div class="side" style="left:1.1cqw;top:15cqw"><img src="art/btn_index.png" alt=""><span class="t">Index</span></div>
-    <div class="side" style="left:1.1cqw;top:22.2cqw"><img src="art/btn_shop.png" alt=""><span class="t">Shop</span></div>
-    <div class="side" style="right:1.1cqw;top:15cqw"><img src="art/btn_creatures.png" alt=""><span class="t">Creatures</span></div>
-    <div class="side" style="right:1.1cqw;top:22.2cqw"><img src="art/btn_settings.png" alt=""><span class="t">Settings</span></div>
-    <div class="pill off toast"><span class="t">New launcher: Oak Launcher!</span><div class="pill buy"><span class="t">Shop</span></div></div>
-    <div class="stats">
-      <div class="chip"><img src="art/ico_power.png" alt=""><b class="n t" style="color:var(--power)">1.23K</b></div>
-      <div class="chip"><img src="art/ico_stardust.png" alt=""><b class="n t" style="color:var(--dust)">72</b></div>
-      <div class="chip"><img src="art/ico_cash.png" alt=""><b class="n t" style="color:var(--cash)">$90.5K</b></div>
-    </div>
+  <h2>What I took from the two games</h2>
+  <div class="study">
+    <div><h3>Both games</h3><ul>
+      <li>The Shop button on the screen is the Robux shop. Cash shops are places in the world you walk up to.</li>
+      <li>The Index is one scroll. Each world is a block: a picture of the world, its creatures in rarity colours, dark shapes for the ones not found, and a progress bar.</li>
+      <li>A footer counts the whole book ("Unlocked 39/164").</li>
+      <li>The world blurs and dims behind an open menu.</li>
+    </ul></div>
+    <div><h3>The animal game (closer to ours)</h3><ul>
+      <li>Two icon buttons on the left, one on the right, stats bottom left with no clutter.</li>
+      <li>My Animals is a narrow panel docked to the right edge, so the middle of the screen stays clear.</li>
+      <li>The Robux shop is one scroll with headed parts: Featured, Packs, Gamepasses, Free Item. A Gift button sits in the title bar.</li>
+      <li>Random items carry an Odds button on the banner.</li>
+      <li>The sell stall is a glowing pad you step on. Empty, it says so in plain words.</li>
+    </ul></div>
+    <div><h3>The egg game</h3><ul>
+      <li>A rail of small icons beside the shop jumps to each part.</li>
+      <li>Stall shops show tall cards in a sideways scroll, one per tier, with the gain and the price on the card.</li>
+      <li>A price you can't afford turns red; the one in use says so.</li>
+      <li>The Index bar ends in a reward, and a side pane shows the creature you tapped.</li>
+    </ul></div>
   </div>
-  <p class="cap">Four side buttons, the three stats at the bottom left, and a toast. The middle of the screen stays empty so the lob is never covered.</p>
 </section>
 
 <section>
-  <h2>Shop</h2>
+  <h2>The Shop button: Robux only</h2>
   <div class="stage"><div class="dimmer"></div>
-    <div class="win" style="--w:62cqw"><h3 class="t">Shop</h3>
-      <div class="body">
+    <div class="w9" style="--w:60cqw;--hh:40cqw"><h3 class="t" style="color:#ffe27a">Shop</h3>
+      <div class="pill buy gift"><span class="t">Gift</span></div>
+      <div class="abs body">
+        <div class="sec"><span class="t">Featured</span></div>
+        <div class="gc banner"><div class="orb"></div><h4 class="t">LIMITED ORB</h4>
+          <div class="tag t" style="left:33cqw;top:1.5cqw">Season 1</div><div class="tag t" style="right:1cqw;top:1.2cqw;background:#1f4fd8">Odds</div>
+          <div class="odds"><div><b class="t">★</b><span class="t">84%</span></div><div><b class="t">★★</b><span class="t">15%</span></div><div><b class="t">★★★</b><span class="t">1%</span></div><div><b class="t">Glowing</b><span class="t">0.1%</span></div></div>
+          <div class="buys"><div class="pill buy"><span class="n t">R$ 90</span></div><div class="pill buy"><span class="n t">x3 &nbsp;R$ 225</span></div></div>
+        </div>
+        <div class="sec"><span class="t">Passes</span></div>
+        <div class="rowc">
+          <div class="gc pk g-cash"><img src="art/ico_cash.png" alt=""><div class="nm t">2x Cash</div><div class="pill buy"><span class="n t">R$ 90</span></div></div>
+          <div class="gc pk g-luck"><img src="art/ico_power.png" style="filter:hue-rotate(60deg)" alt=""><div class="nm t">2x Luck</div><div class="pill buy"><span class="n t">R$ 135</span></div></div>
+          <div class="gc pk g-pass"><img src="art/ico_power.png" alt=""><div class="nm t">Auto-Swing</div><div class="pill buy"><span class="n t">R$ 180</span></div></div>
+        </div>
+        <div class="sec"><span class="t">Cash</span></div>
+      </div>
+    </div>
+    <div class="rail" style="left:81.5cqw">
+      <div class="here"><i>★</i><span class="t">Featured</span></div><div><i>2x</i><span class="t">Passes</span></div><div><i><img src="art/ico_cash.png" alt=""></i><span class="t">Cash</span></div><div><i><img src="art/ico_stardust.png" alt=""></i><span class="t">Stardust</span></div>
+    </div>
+  </div>
+  <p class="cap">One scroll with headed parts. The icons at the right jump to a part and the yellow one shows where you are. The Limited Orb shows every outcome's odds on the banner. Prices are placeholders.</p>
+  <div class="stage"><div class="dimmer"></div>
+    <div class="w9" style="--w:60cqw;--hh:40cqw"><h3 class="t" style="color:#ffe27a">Shop</h3>
+      <div class="pill buy gift"><span class="t">Gift</span></div>
+      <div class="abs body">
+        <div class="sec"><span class="t">Cash</span></div>
+        <div class="rowc" style="--ph:7.8cqw">
+          <div class="gc pk g-cash"><img src="art/ico_cash.png" alt=""><div class="nm n t">$25K</div><div class="pill buy"><span class="n t">R$ 25</span></div></div>
+          <div class="gc pk g-cash"><div class="rib t">Good value</div><img src="art/ico_cash.png" alt=""><div class="nm n t">$150K</div><div class="pill buy"><span class="n t">R$ 63</span></div></div>
+          <div class="gc pk g-cash"><div class="rib t">Great value</div><img src="art/ico_cash.png" alt=""><div class="nm n t">$1M</div><div class="pill buy"><span class="n t">R$ 180</span></div></div>
+          <div class="gc pk g-cash"><div class="rib t">Most value</div><img src="art/ico_cash.png" alt=""><div class="nm n t">$8M</div><div class="pill buy"><span class="n t">R$ 450</span></div></div>
+        </div>
+        <div class="sec"><span class="t">Stardust</span></div>
+        <div class="rowc" style="--ph:7.8cqw">
+          <div class="gc pk g-dust"><img src="art/ico_stardust.png" alt=""><div class="nm n t">100</div><div class="pill buy"><span class="n t">R$ 36</span></div></div>
+          <div class="gc pk g-dust"><div class="rib t">Good value</div><img src="art/ico_stardust.png" alt=""><div class="nm n t">350</div><div class="pill buy"><span class="n t">R$ 90</span></div></div>
+          <div class="gc pk g-dust"><div class="rib t">Most value</div><img src="art/ico_stardust.png" alt=""><div class="nm n t">900</div><div class="pill buy"><span class="n t">R$ 162</span></div></div>
+        </div>
+        <div class="sec"><span class="t">Free</span></div>
+        <div class="gc g-free" style="height:5.6cqw;margin:0 9cqw"><div class="abs t" style="left:2cqw;top:1cqw;font-size:1.5cqw">Free creature!</div><div class="abs" style="left:2cqw;top:3.1cqw;font-size:1cqw;font-weight:500">Join our Roblox group to claim it</div><div class="pill buy abs" style="right:1cqw;top:1.2cqw;--h:3cqw"><span class="t">Claim</span></div></div>
+      </div>
+    </div>
+    <div class="rail" style="left:81.5cqw">
+      <div><i>★</i><span class="t">Featured</span></div><div><i>2x</i><span class="t">Passes</span></div><div class="here"><i><img src="art/ico_cash.png" alt=""></i><span class="t">Cash</span></div><div><i><img src="art/ico_stardust.png" alt=""></i><span class="t">Stardust</span></div>
+    </div>
+  </div>
+  <p class="cap">The same window scrolled down: Cash packs, Stardust packs and the free creature. It never sells Power, distance, a creature for your home or fuse luck.</p>
+</section>
+
+<section>
+  <h2>The shop stall: Cash only, walk up to it</h2>
+  <div class="stage"><div class="dimmer"></div>
+    <div class="w9" style="--w:60cqw;--hh:40cqw"><h3 class="t">Shop Stall</h3>
+      <div class="abs body">
         <div class="tabs"><div class="pill off"><span class="t">Launchers</span></div><div class="pill on"><span class="t">Orbs</span></div></div>
         <div class="list"><div class="bar"><i></i></div>
           <div class="row"><img class="pic" src="art/ico_power.png" alt=""><div class="name t">Plain Orb</div><div class="gain">x1 Luck</div><div class="pill owned"><span class="t">Owned</span></div></div>
           <div class="row"><img class="pic" src="art/ico_power.png" style="filter:hue-rotate(-70deg)" alt=""><div class="name t">Bright Orb</div><div class="gain">x1.15 Luck</div><div class="using t">In use</div><div class="pill owned"><span class="t">Owned</span></div></div>
           <div class="row"><img class="pic" src="art/ico_power.png" style="filter:hue-rotate(150deg)" alt=""><div class="name t">Lucky Orb</div><div class="gain">x1.3 Luck</div><div class="pill buy"><span class="n t">$60K</span></div></div>
-          <div class="row"><img class="pic" src="art/ico_power.png" style="filter:hue-rotate(60deg)" alt=""><div class="name t">Charmed Orb</div><div class="gain">x1.5 Luck</div><div class="pill off"><span class="n t" style="color:#c9d6f5">$530K</span></div></div>
-          <div class="row"><img class="pic" src="art/ico_power.png" style="filter:hue-rotate(100deg)" alt=""><div class="name t">Wonder Orb</div><div class="gain">x1.75 Luck</div><div class="pill off"><span class="n t" style="color:#c9d6f5">$4.4M</span></div></div>
+          <div class="row"><img class="pic" src="art/ico_power.png" style="filter:hue-rotate(60deg)" alt=""><div class="name t">Charmed Orb</div><div class="gain">x1.5 Luck</div><div class="pill off"><span class="n t" style="color:#ff9d9d">$530K</span></div></div>
+          <div class="row"><img class="pic" src="art/ico_power.png" style="filter:hue-rotate(100deg)" alt=""><div class="name t">Wonder Orb</div><div class="gain">x1.75 Luck</div><div class="pill off"><span class="n t" style="color:#ff9d9d">$4.4M</span></div></div>
         </div>
       </div>
     </div>
   </div>
-  <p class="cap">A scrolling table: each row has a picture slot, the name, what it gives, and one button. Green means you can buy it now, blue means not yet, grey means owned. The yellow tab is the shelf you're on.</p>
+  <p class="cap">The table you liked, kept as it was: the two tabs split launchers from orbs and the list scrolls. It opens only at the blue stall. A price you can't reach yet is red.</p>
 </section>
 
 <section>
-  <h2>Index</h2>
+  <h2>The sell stall</h2>
   <div class="stage"><div class="dimmer"></div>
-    <div class="win" style="--w:62cqw"><h3 class="t">Index</h3>
-      <div class="body">
-        <div class="tabs"><div class="pill on" style="--h:3cqw"><span class="t">Meadow</span></div><div class="pill off" style="--h:3cqw"><span class="t">Highlands</span></div><div class="pill off" style="--h:3cqw"><span class="t">Tundra</span></div><div class="pill off" style="--h:3cqw"><span class="t">Jungle</span></div><div class="found n t">4 / 6</div></div>
-        <div class="grid" style="margin-top:1.6cqw">
-          <div class="cardi"><div class="rar t" style="color:#d5dbe6">Common</div><div class="who">🐓</div><div class="nm t">Rooster</div></div>
-          <div class="cardi"><div class="rar t" style="color:#d5dbe6">Common</div><div class="who">🦆</div><div class="nm t">Duck</div></div>
-          <div class="cardi"><div class="rar t" style="color:#5fe6d0">Uncommon</div><div class="who">🦚</div><div class="nm t">Peacock</div></div>
-          <div class="cardi"><div class="rar t" style="color:#7fb4ff">Rare</div><div class="who">🦢</div><div class="nm t">Swan</div></div>
-          <div class="cardi no"><div class="rar t" style="color:#d9a0ff">Epic</div><div class="who n">?</div><div class="nm t">???</div></div>
-          <div class="cardi no"><div class="rar t" style="color:#ffd84a">Legendary</div><div class="who n">?</div><div class="nm t">???</div></div>
+    <div class="w9" style="--w:50cqw;--hh:38cqw"><h3 class="t">Sell Creatures</h3>
+      <div class="abs body">
+        <div class="list"><div class="bar"><i style="height:60%"></i></div>
+          <div class="row"><div class="pic" style="font-size:2.6cqw;display:flex;align-items:center;justify-content:center">🐓</div><div class="name t">Rooster</div><div class="gain">Common · $1 a second</div><div class="pill buy"><span class="n t">Sell $120</span></div></div>
+          <div class="row"><div class="pic" style="font-size:2.6cqw;display:flex;align-items:center;justify-content:center">🦆</div><div class="name t">Duck</div><div class="gain">Common · $1 a second</div><div class="pill buy"><span class="n t">Sell $120</span></div></div>
+          <div class="row"><div class="pic" style="font-size:2.6cqw;display:flex;align-items:center;justify-content:center">🦚</div><div class="name t">Peacock</div><div class="gain">Uncommon · $3 a second</div><div class="pill buy"><span class="n t">Sell $360</span></div></div>
+          <div class="row"><div class="pic" style="font-size:2.6cqw;display:flex;align-items:center;justify-content:center">🦢</div><div class="name t">Swan</div><div class="gain">Rare · $10 a second</div><div class="pill owned"><span class="t">Locked</span></div></div>
+          <div class="row"><div class="pic" style="font-size:2.6cqw;display:flex;align-items:center;justify-content:center">🦅</div><div class="name t">Eagle</div><div class="gain">Rare · $10 a second</div><div class="pill buy"><span class="n t">Sell $1.2K</span></div></div>
         </div>
-        <div class="foot t">Lob into the Meadow to find the last 2</div>
       </div>
     </div>
   </div>
-  <p class="cap">One page per biome, a card per creature, with its rarity in the rarity colour. The emoji stand in for creature pictures, which don't exist yet.</p>
+  <p class="cap">The second stall becomes the place to sell. Weakest earners come first, a locked creature can't be sold by accident, and each sale still takes two taps. This changes a written rule (selling was in the Creatures panel, the second stall empty), so I need your yes.</p>
 </section>
 
 <section>
-  <h2>Settings</h2>
+  <h2>Index: one scroll, biome by biome</h2>
   <div class="stage"><div class="dimmer"></div>
-    <div class="win" style="--w:50cqw"><h3 class="t">Settings</h3>
-      <div class="body" style="gap:.6cqw">
-        <div class="set"><span class="t">Volume</span><div class="vol"><img class="b" src="art/vol_minus.png" alt=""><img class="s" src="art/vol_bar.png" alt=""><img class="b" src="art/vol_plus.png" alt=""></div></div>
-        <div class="set"><span class="t">Music</span><img src="art/toggle_on.png" alt=""></div>
-        <div class="set"><span class="t">Hide other players' creatures</span><img src="art/toggle_off.png" alt=""></div>
+    <div class="w9" style="--w:62cqw;--hh:41cqw"><h3 class="t">Index</h3>
+      <div class="abs body" style="gap:.7cqw">
+        <div class="list" style="gap:.8cqw"><div class="bar"><i style="height:45%"></i></div>
+          <div class="biome"><div class="gc place" style="background:linear-gradient(#8cf06a,#2fae3a)"><em>🌼</em><span class="t">Meadow</span></div><div class="right">
+            <div class="tiles"><div class="gc tile r1"><div class="nm t">Rooster</div><span>🐓</span></div><div class="gc tile r1"><div class="nm t">Duck</div><span>🦆</span></div><div class="gc tile r2"><div class="nm t">Peacock</div><span>🦚</span></div><div class="gc tile r3"><div class="nm t">Swan</div><span>🦢</span></div><div class="gc tile r4 no"><div class="nm t">???</div><span>🦄</span></div><div class="gc tile r5 no"><div class="nm t">???</div><span>🐉</span></div></div>
+            <div class="prog"><i style="width:66.6%"></i><b class="n t">4 / 6</b><u class="t">+5% Cash</u></div></div></div>
+          <div class="biome"><div class="gc place" style="background:linear-gradient(#bfe9ff,#5aa8e6)"><em>🍃</em><span class="t">Windy Highlands</span></div><div class="right">
+            <div class="tiles"><div class="gc tile r1"><div class="nm t">Goose</div><span>🪿</span></div><div class="gc tile r1 no"><div class="nm t">???</div><span>🐦</span></div><div class="gc tile r2 no"><div class="nm t">???</div><span>🦩</span></div><div class="gc tile r3"><div class="nm t">Eagle</div><span>🦅</span></div><div class="gc tile r4 no"><div class="nm t">???</div><span>🦁</span></div><div class="gc tile r6 no"><div class="nm t">???</div><span>🦅</span></div></div>
+            <div class="prog"><i style="width:33.3%"></i><b class="n t">2 / 6</b><u class="t">+5% Cash</u></div></div></div>
+          <div class="biome"><div class="gc place" style="background:linear-gradient(#f2fbff,#9fd0ee)"><em>❄️</em><span class="t">Tundra</span></div><div class="right">
+            <div class="tiles"><div class="gc tile r1"><div class="nm t">Penguin</div><span>🐧</span></div><div class="gc tile r2 no"><div class="nm t">???</div><span>🦉</span></div><div class="gc tile r2 no"><div class="nm t">???</div><span>🐦‍⬛</span></div><div class="gc tile r3 no"><div class="nm t">???</div><span>🐲</span></div><div class="gc tile r4 no"><div class="nm t">???</div><span>🦅</span></div><div class="gc tile r5 no"><div class="nm t">???</div><span>🐉</span></div></div>
+            <div class="prog"><i style="width:16.6%"></i><b class="n t">1 / 6</b><u class="t">+5% Cash</u></div></div></div>
+        </div>
+        <div class="prog" style="height:2.6cqw"><i style="width:19.4%"></i><b class="n t">Found 7 / 36</b></div>
       </div>
     </div>
   </div>
-  <p class="cap">Volume down, the level bar, volume up, and the switch in both states.</p>
+  <p class="cap">No tabs. Each biome is a block with its creatures in their rarity colour and dark shapes for the ones still out there. The bar under each block ends in its reward, and the footer counts the whole book. The emoji stand in for creature pictures.</p>
 </section>
 
 <section>
-  <h2>The pieces</h2>
-  <div class="parts">
-    <img src="art/btn_index.png" alt="Index button"><img src="art/btn_shop.png" alt="Shop button"><img src="art/btn_creatures.png" alt="Creatures button"><img src="art/btn_settings.png" alt="Settings button">
-    <img src="art/chip.png" alt="Stat bar"><img src="art/ico_power.png" alt="Power"><img src="art/ico_stardust.png" alt="Stardust"><img src="art/ico_cash.png" alt="Cash">
-    <img src="art/buy.png" alt="Buy button"><img src="art/owned.png" alt="Owned button"><img src="art/tab_on.png" alt="Tab, selected"><img src="art/tab_off.png" alt="Tab"><img src="art/toggle_off.png" alt="Switch off"><img src="art/toggle_on.png" alt="Switch on">
-    <img src="art/vol_minus.png" alt="Volume down"><img src="art/vol_bar.png" alt="Volume bar"><img src="art/vol_plus.png" alt="Volume up"><img src="art/row.png" alt="Shop row"><img src="art/card.png" alt="Index card"><img src="art/panel.png" alt="Window">
+  <h2>Your creatures: a side panel</h2>
+  <div class="stage">
+    <div class="side" style="left:1.1cqw;top:15cqw"><img src="art/btn_index.png" alt=""><span class="t">Index</span></div>
+    <div class="side" style="left:1.1cqw;top:22.2cqw"><img src="art/btn_shop.png" alt=""><span class="t">Shop</span></div>
+    <div class="stats">
+      <div class="chip"><img src="art/ico_power.png" alt=""><b class="n t" style="color:var(--power)">1.23K</b></div>
+      <div class="chip"><img src="art/ico_stardust.png" alt=""><b class="n t" style="color:var(--dust)">72</b></div>
+      <div class="chip"><img src="art/ico_cash.png" alt=""><b class="n t" style="color:var(--cash)">$90.5K</b></div>
+    </div>
+    <div class="w9 dock" style="--w:27cqw;--hh:40cqw"><h3 class="t" style="font-size:1.8cqw">My Creatures</h3>
+      <div class="tag t" style="right:6.2cqw;top:1.9cqw">7 / 10</div>
+      <div class="abs body" style="gap:.5cqw">
+        <div class="list" style="gap:.4cqw;padding-right:1.4cqw"><div class="bar"><i></i></div>
+          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🦅</div><div class="name t">Eagle</div><div class="gain">$10 a second</div><div class="two"><div class="pill off"><span class="t">Lock</span></div></div></div>
+          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🦢</div><div class="name t">Swan</div><div class="gain">$10 a second</div><div class="two"><div class="pill on"><span class="t">Locked</span></div></div></div>
+          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🦚</div><div class="name t">Peacock</div><div class="gain">$3 a second</div><div class="two"><div class="pill off"><span class="t">Lock</span></div></div></div>
+          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🐧</div><div class="name t">Penguin</div><div class="gain">$1 a second</div><div class="two"><div class="pill off"><span class="t">Lock</span></div></div></div>
+          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🐓</div><div class="name t">Rooster</div><div class="gain">$1 a second</div><div class="two"><div class="pill off"><span class="t">Lock</span></div></div></div>
+          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🦆</div><div class="name t">Duck</div><div class="gain">$1 a second</div><div class="two"><div class="pill off"><span class="t">Lock</span></div></div></div>
+        </div>
+      </div>
+    </div>
   </div>
+  <p class="cap">Docked to the right edge, best earners first, so you can read your home while still seeing the lane. With selling moved to the stall, this panel only shows and locks.</p>
 </section>
 
 <section class="notes">
   <h2>What to know before you judge it</h2>
   <ul>
-    <li>All words and numbers are live text in the game's two fonts, not part of the pictures, so they stay sharp and can change.</li>
-    <li>The Shop basket is red on purpose in the reference; the other three buttons are blue and white. Say if the basket should match them.</li>
-    <li>Still missing: pictures for each launcher, orb and creature. The orb in the Shop rows is one icon recoloured.</li>
-    <li>The Settings rows are a plain blue strip drawn by the game, not generated art.</li>
-    <li>Each piece has a second option on disk in <code>assets/forge/ui3</code>. They differ only slightly.</li>
+    <li>The window, rows, buttons, tabs, side buttons and stat bars are the generated art from the first pass. The new shapes here (pack cards, the orb banner, rarity tiles, biome blocks, section headings, the jump rail) are drawn by this page as stand-ins. Once you like the layout I'll generate them in the same style.</li>
+    <li>Every Robux price is a placeholder.</li>
+    <li>Unlike both reference games, our Robux shop has no eggs, no spin and no Power for sale. Those stay ruled out.</li>
+    <li>Two things here need your yes because they change written rules: selling at the second stall, and the "+5% Cash" reward for finishing a biome's page.</li>
+    <li>In play and Settings are unchanged from the first pass, so they aren't repeated.</li>
   </ul>
 </section>
 </div>

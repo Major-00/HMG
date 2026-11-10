@@ -17,6 +17,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Signal = require(Shared:WaitForChild("Signal"))
+local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 
 local player = Players.LocalPlayer
@@ -103,6 +104,9 @@ function Ui.button(parent: Instance, label: string, color: Color3): TextButton
 	end
 	b.MouseButton1Up:Connect(up)
 	b.MouseLeave:Connect(up)
+	b.Activated:Connect(function()
+		Sfx.play("click", 0.5)
+	end)
 	b.Parent = parent
 	return b
 end
@@ -183,6 +187,7 @@ function Ui.panel(name: string, title: string): Panel
 				return
 			end
 			gui.Enabled = true
+			Sfx.play("open", 0.45)
 			scale.Scale = 0.85
 			TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		end,
@@ -191,6 +196,7 @@ function Ui.panel(name: string, title: string): Panel
 				return
 			end
 			gui.Enabled = false
+			Sfx.play("close", 0.45)
 			closed:Fire()
 		end,
 	}
@@ -214,6 +220,7 @@ local function nextToast()
 		return
 	end
 	showing = true
+	Sfx.play("toast", 0.5)
 	local item = table.remove(queue, 1) :: any
 	if toastGui == nil then
 		local g = Instance.new("ScreenGui")

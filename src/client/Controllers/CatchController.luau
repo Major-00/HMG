@@ -263,8 +263,10 @@ local function scene(s: Shot, t: number, b: Beats): (CFrame, number)
 	end
 	if t >= grab and not s.banged then
 		s.banged = true
-		Sfx.play("smack", 0.9, 0.7)
-		Sfx.play("zoom", 0.6, 1.3)
+		if Sfx.play("catchFlash", 0.8) == nil then -- (stock clips until the game's own is uploaded)
+			Sfx.play("smack", 0.9, 0.7)
+			Sfx.play("zoom", 0.6, 1.3)
+		end
 	end
 
 	return CFrame.lookAt(pos, target) * CFrame.Angles(0, 0, tilt), fov

@@ -18,6 +18,8 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local Tuning = require(Config:WaitForChild("Tuning"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 
+local Sfx = require(script.Parent.Parent:WaitForChild("Modules"):WaitForChild("Sfx"))
+
 local BallController = require(script.Parent.BallController)
 local StateController = require(script.Parent.StateController)
 
@@ -99,6 +101,7 @@ local function watchBiomes(hitId: number, distance: number)
 		if start and distance >= start then
 			BallController.WatchDistance(hitId, start, function()
 				biomeToken += 1
+				Sfx.play("biome", 0.7)
 				local fresh = b > newestSeen -- the newest zone yet: marked NEW
 				newestSeen = math.max(newestSeen, b)
 				biomeName.Text = `{names[b].displayName} {names[b].emoji}`

@@ -206,7 +206,7 @@ local function drawBeat(view: View, now: number)
 			trail.Enabled = false;
 			(orb:FindFirstChild("Pop") :: ParticleEmitter):Emit(14)
 			if mine then
-				Sfx.play("chime", 0.25, 1.5)
+				Sfx.play("ringPop", 0.3, 1.2)
 			end
 		end
 		if mine and not view.released and s >= t.POP + 0.15 then
@@ -440,7 +440,7 @@ local function upgrade()
 		return Remotes.Function("BuyUpgrade"):InvokeServer("ring", best)
 	end)
 	if ok and type(res) == "table" and res.ok then
-		Sfx.play("chime", 0.6, 1)
+		Sfx.play("buy", 0.6, 1)
 		showTip(`{Tuning.Rings[best].name}!  +{Tuning.Rings[best].power} Lob Power a hit`)
 	end
 end

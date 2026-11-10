@@ -18,6 +18,32 @@ local IDS: { [string]: number } = {
 	["Sfx.Crack"] = 9116395089, -- a short bright hit
 	["Sfx.Whoosh"] = 9126228631, -- a magical release
 
+	-- Sound made for the game (ForgeGUI, Nov 10; files in assets/forge/sfx). 0 until uploaded to
+	-- the group: each then plays in place of the stock sound or the silence it replaces.
+	["Sfx.Lob.Contact"] = 0, -- LobContact.mp3: the bat on the orb
+	["Sfx.Lob.Whoosh"] = 0, -- LobWhoosh.mp3: the swing
+	["Sfx.Lob.Boom"] = 0, -- LobBoom.mp3: under the big swing tiers
+	["Sfx.Orb.Flight"] = 0, -- OrbFlight.mp3: the orb in the air (loop)
+	["Sfx.Orb.Land"] = 0, -- OrbLand.mp3: a landing
+	["Sfx.Biome.Cross"] = 0, -- BiomeCross.mp3: the orb crosses into a biome
+	["Sfx.Catch.Ambience"] = 0, -- CatchAmbience.mp3: the catch POV's hush (loop)
+	["Sfx.Catch.Flash"] = 0, -- CatchFlash.mp3: the bang into its eyes
+	["Sfx.Return.Zip"] = 0, -- ReturnZip.mp3: the orb streaking back to your hand
+	["Sfx.Return.Catch"] = 0, -- ReturnCatch.mp3: the orb landing in your hand
+	["Sfx.Reveal.Charge"] = 0, -- RevealCharge.mp3: the charge over the cloud (loop)
+	["Sfx.Reveal.Crack"] = 0, -- RevealCrack.mp3: the orb cracks
+	["Sfx.Reveal.Pop"] = 0, -- RevealPop.mp3: the creature pops out
+	["Sfx.Reveal.Sting"] = 0, -- RevealSting.mp3: NEW CREATURE!
+	["Sfx.Home.Place"] = 0, -- HomePlace.mp3: a creature set down at home
+	["Sfx.Cash.Collect"] = 0, -- CashCollect.mp3: the Collect pad
+	["Sfx.Shop.Buy"] = 0, -- ShopBuy.mp3: an upgrade bought
+	["Sfx.Ui.Toast"] = 0, -- UiToast.mp3
+	["Sfx.Ui.Open"] = 0, -- UiOpen.mp3: a menu opens
+	["Sfx.Ui.Close"] = 0, -- UiClose.mp3: a menu closes
+	["Sfx.Ui.Click"] = 0, -- UiClick.mp3: a button
+	["Sfx.Ring.Pop"] = 0, -- RingPop.mp3: a Lob Ring hit pops
+	["Sfx.Hands.Full"] = 0, -- HandsFull.mp3: hands full
+
 	-- HUD art
 	["Ui.Button.Index"] = 135272662806870, -- the book
 	["Ui.Button.Creatures"] = 120374136506592, -- the feather

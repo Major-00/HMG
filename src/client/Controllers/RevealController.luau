@@ -740,6 +740,8 @@ local function scene(creature: any, res: any)
 			return not posing
 		end, signature)
 	end)
+	Sfx.play("revealPop", 0.6)
+	task.delay(0.25, Sfx.play, "revealSting", 0.7)
 	task.delay(0.2, SwingAnimator.Cheer) -- you cheer as it pops out
 
 	-- Opened: the suspense is over. The bars go, the HUD comes back, you can move, and the
@@ -1008,7 +1010,9 @@ local function place(at: Vector3, creature: any)
 		end)
 		placing = false
 		if ok and type(res) == "table" and res.ok then
-			sound(POP_SOUND, 0.4)
+			if Sfx.play("place", 0.6) == nil then
+				sound(POP_SOUND, 0.4) -- (the built-in pop until the game's own is uploaded)
+			end
 		elseif ok and type(res) == "table" and res.err == "full" then
 			showTip("Your home is full: tap a slot to sell one")
 		elseif ok and type(res) == "table" and res.err == "not home" then

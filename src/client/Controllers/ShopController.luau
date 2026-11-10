@@ -100,7 +100,7 @@ local function buy(kind: string, tier: number, name: string)
 		return Remotes.Function("BuyUpgrade"):InvokeServer(kind, tier)
 	end)
 	if ok and type(res) == "table" and res.ok then
-		Sfx.play("chime", 0.6, 1)
+		Sfx.play("buy", 0.6, 1)
 		Ui.toast(`{name}!`)
 	elseif ok and type(res) == "table" and res.err == "not enough Cash" then
 		Ui.toast("Not enough Cash yet")

@@ -6,8 +6,9 @@ Updated: Nov 10, 2026 (preflight)
 
 - **Milestone:** M1, the playtest build.
 - **In progress:** M1-8 (the HUD: icons and button art wait on G4). M1-4 (the reveal ladder), M1-5 (homes), M1-6 (upgrades), M1-9 (menus), M1-10 (first session) and M1-14 (analytics) are built.
-- **Next:** the sound pass through ForgeGUI (M1-12), then the creature pipeline (the griffin into the game, briefs for the Windy Highlands), lob looks (M1-7) and skies (M1-13).
+- **Next:** the creature pipeline (the griffin into the game, briefs for the Windy Highlands), lob looks (M1-7), skies (M1-13), the performance pass (M1-15).
 - **Waiting at a gate:** G4, the UI look, first pass (`loop/REVIEW/ui_g4/`). The loop carries on meanwhile.
+- **Waiting for uploads:** 23 sounds and one button image (`loop/IMPORT_QUEUE.md`). The game runs without them.
 
 ## Questions for the developer
 
@@ -37,7 +38,7 @@ Answered Nov 10: the baseline commit was made (`fa99c80`); Meshy runs through th
 
 | Service | Used so far |
 | --- | --- |
-| ForgeGUI | 0 |
+| ForgeGUI | 23 sound effects (one candidate each, 0.5 to 5 seconds). ForgeGUI doesn't report a credit cost per job, so check the balance at forgegui.com |
 | Meshy | 0 by the loop |
 
 ## The audit: what is already built

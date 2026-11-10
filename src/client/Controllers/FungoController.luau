@@ -37,6 +37,7 @@ local BatBack = require(Shared:WaitForChild("BatBack"))
 local BatPose = require(Shared:WaitForChild("BatPose"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local HitZone = require(Shared:WaitForChild("HitZone"))
+local Assets = require(Shared:WaitForChild("Assets"))
 local RingZone = require(Shared:WaitForChild("RingZone"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Signal = require(Shared:WaitForChild("Signal"))
@@ -52,9 +53,13 @@ local BatSwing = require(Modules:WaitForChild("BatSwing"))
 local SwingAnimator = require(Modules:WaitForChild("SwingAnimator"))
 local SwingData = require(Modules:WaitForChild("SwingData"))
 
-local CRACK_SOUND = "rbxasset://sounds/snap.wav" -- built into the Roblox client
-local BOOM_SOUND = "rbxasset://sounds/bass.wav" -- under the shockwave tiers
-local WHOOSH_SOUND = "rbxasset://sounds/swordslash.wav" -- the swing, at SwooshOn (built in)
+-- The game's own sounds once uploaded (shared/Assets), else ones built into the Roblox client.
+local function own(key: string, builtIn: string): string
+	return if Assets.has(key) then Assets.id(key) else builtIn
+end
+local CRACK_SOUND = own("Sfx.Lob.Contact", "rbxasset://sounds/snap.wav")
+local BOOM_SOUND = own("Sfx.Lob.Boom", "rbxasset://sounds/bass.wav") -- under the shockwave tiers
+local WHOOSH_SOUND = own("Sfx.Lob.Whoosh", "rbxasset://sounds/swordslash.wav") -- the swing, at SwooshOn
 local TURN_TIME = 0.08 -- seconds to turn to face the field at the tap
 local BALL_SIZE = 0.9
 local FIELD = Vector3.zAxis -- lanes fire down +Z

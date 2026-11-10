@@ -2,6 +2,10 @@
 
 Written so it can be pasted into a chat with Claude to update the Game Plan doc. Newest first.
 
+## Nov 10: the sound pass
+
+- **Made:** 23 sound effects for the game (the swing, contact, boom, biome crossing, the catch flash, the orb's return, the reveal's charge, crack, pop and sting, placing, the Collect pad, buying, toasts, menus, buttons, the Lob Rings pop, hands full, plus a flight loop, a landing and a catch ambience). They wait for upload; until then the game sounds as it did.
+
 ## Nov 10: leaderboards
 
 - **Built: the leaderboard wall** at the front of the hub: Longest Launch (this week, top 3), Luckiest Catch (all time, shown as "1 in X") and the Next Update countdown, to Saturday 16:00 UTC.

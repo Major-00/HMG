@@ -15,6 +15,7 @@ local Tuning = require(Shared:WaitForChild("Config"):WaitForChild("Tuning"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 
 local Cutscene = require(script.Parent.Parent:WaitForChild("Modules"):WaitForChild("Cutscene"))
+local Sfx = require(script.Parent.Parent:WaitForChild("Modules"):WaitForChild("Sfx"))
 local StateController = require(script.Parent.StateController)
 
 local player = Players.LocalPlayer
@@ -65,6 +66,7 @@ end
 
 -- A "+$N" that rises and fades up from the Collect pad.
 local function popPad(amount: number)
+	Sfx.play("cash", 0.6)
 	local b = Instance.new("BillboardGui")
 	b.Size = UDim2.fromOffset(220, 60)
 	b.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)

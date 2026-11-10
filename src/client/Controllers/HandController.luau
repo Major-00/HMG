@@ -460,6 +460,7 @@ local function refresh()
 		wasFull = full
 		if full then
 			showTip(fullText(list))
+			Sfx.play("handsFull", 0.5)
 		end
 	end
 end

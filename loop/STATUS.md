@@ -6,7 +6,7 @@ Updated: Nov 10, 2026 (preflight)
 
 - **Milestone:** M1, the playtest build.
 - **In progress:** M1-8 (the HUD: icons and button art wait on G4). M1-4 (the reveal ladder), M1-5 (homes), M1-6 (upgrades), M1-9 (menus), M1-10 (first session) and M1-14 (analytics) are built.
-- **Next:** the three unwired sounds (M1-12b), Most Creatures and Top Cash (M1-11b), the performance pass and tester notes (M1-15), removing the pitching machine (M1-0b), `docs/ARCHITECTURE.md` (M1-D), then skies (M1-13, G3).
+- **Next:** `docs/ARCHITECTURE.md` (M1-D), removing the pitching machine (M1-0b), Most Creatures and Top Cash (M1-11b), then skies (M1-13, G3) and music (G3).
 - **Waiting at a gate:** G4, the UI look, first pass (`loop/REVIEW/ui_g4/`). The loop carries on meanwhile.
 - **Waiting for uploads:** 23 sounds and one button image (`loop/IMPORT_QUEUE.md`). The game runs without them.
 - **Waiting for an import:** the griffin's FBX (`loop/REVIEW/creatures/Griffin/IMPORT.md`). Until then the griffin is a stand-in like the rest.

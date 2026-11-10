@@ -139,9 +139,15 @@ local function onHit(result: any)
 end
 
 -- The readout follows the orb ten times a second while it flies; nothing runs between lobs.
+local flightSound: Sound? = nil -- the orb in the air
+
 local function follow(hitId: number)
 	flying = hitId
 	flightLabel.Visible = true
+	if flightSound then
+		flightSound:Destroy()
+	end
+	flightSound = Sfx.loop("flight", 0.35)
 	task.spawn(function()
 		while flying == hitId do
 			-- how far the orb is right now: its place along the lane, up to where it will land
@@ -165,6 +171,11 @@ local function onTouchdown(hitId: number, _segment: number, _position: Vector3, 
 	if not isFinal then
 		return
 	end
+	if flightSound then
+		flightSound:Destroy()
+		flightSound = nil
+	end
+	Sfx.play("land", 0.5)
 	if flying == hitId then
 		flying = nil
 		flightLabel.Visible = false

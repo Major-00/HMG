@@ -21,9 +21,7 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 | M1-9 | **Creatures panel** (Sell, Lock) and the **Index** (biome pages, "???" silhouettes, hidden page, Goldens as silhouettes, counts, completion reward) | Both buttons do nothing |
 | M1-10 | **First session.** The six tips, each with its moment, once, skippable, never blocking a swing | First catch on lob 2 is already in |
 | M1-11b | **Most Creatures and Top Cash**, each with your rank, in a menu | Split from M1-11 |
-| M1-12b | **Wire the flight loop, the landing and the catch ambience**; music (hub loop, reveal stings: G3) | Split from M1-12 |
 | M1-13 | **Skies** for the six biomes (G3) and the lighting review | |
-| M1-15 | **Performance pass and test notes** (`loop/REVIEW/playtest/TEST_BUILD.md`) | |
 
 ### In progress
 
@@ -53,6 +51,8 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 | M1-11 | Leaderboards | The wall at the front of the hub shows Longest Launch (this week, top 3), Luckiest Catch (all time, top 3, as "1 in X") and the countdown to the next Saturday update. Scores live in ordered data stores (Studio has its own), written at most once a minute per player and when they leave. Play-tested: a score showed after a rejoin. Not built: Most Creatures and Top Cash in the UI with your rank (moved to M1-11b) |
 | M1-12 | Sound pass | 23 sounds generated through ForgeGUI (one candidate each) into `assets/forge/sfx/` and queued for upload in `IMPORT_QUEUE.md`. 20 are wired by key: each plays once its ID is filled in, and until then the stock sound or silence stays. Play-tested: no errors. Not wired yet: the flight loop, the landing and the catch ambience. Nobody has listened to the files: the developer's ears are the check |
 | M1-7 | Lob looks, the free part | The base trail grows with Lob Power (longer, wider, brighter with each tenfold step); a short screen shake at contact from the solid tier up; a readout that climbs with the orb ("416 studs · x2.28 Luck"); the landing's distance shown big, with "NEW RECORD!" in gold when it beats your best. The five swing tiers, the swing streak, the pop at contact and the biome banner were already there. Play-tested at Lob Power 6,000 |
+| M1-12b | The three unwired sounds | The flight loop, the landing and the catch ambience are wired by key (silent until uploaded). Music is still to do (G3) |
+| M1-15 | Performance pass and test notes | Measured in Studio: 75 moving stand-in creatures add about 0.9 ms of script time a frame on the build machine. `loop/REVIEW/playtest/TEST_BUILD.md` written: what's in, what's a stand-in, what to tell testers, what to watch, known issues. Not measured: frame rate and memory on a phone, five real players, the MicroProfiler (they need a published build) |
 
 ## The creature pipeline (runs alongside M1)
 

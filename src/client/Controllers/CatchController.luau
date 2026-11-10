@@ -60,6 +60,8 @@ local lidBottom: Frame
 local flash: Frame
 local vignette: { Frame } = {}
 
+local ambience: Sound? = nil -- the catch POV's hush, while it plays
+
 local function smooth(a: number): number
 	a = math.clamp(a, 0, 1)
 	return a * a * (3 - 2 * a)
@@ -263,6 +265,10 @@ local function scene(s: Shot, t: number, b: Beats): (CFrame, number)
 	end
 	if t >= grab and not s.banged then
 		s.banged = true
+		if ambience then
+			ambience:Destroy()
+			ambience = nil
+		end
 		if Sfx.play("catchFlash", 0.8) == nil then -- (stock clips until the game's own is uploaded)
 			Sfx.play("smack", 0.9, 0.7)
 			Sfx.play("zoom", 0.6, 1.3)
@@ -325,6 +331,11 @@ local function onRevealStarted(hitId: number, landing: Vector3, seconds: number,
 	}
 	gui.Enabled = true
 	setLids(0) -- eyes open: it's flying in
+	-- the hush while it looks around, until the bang
+	if ambience then
+		ambience:Destroy()
+	end
+	ambience = Sfx.loop("catchAmbience", 0.5)
 end
 
 local function onRevealEnded(hitId: number, _skipped: boolean)
@@ -333,6 +344,10 @@ local function onRevealEnded(hitId: number, _skipped: boolean)
 		return
 	end
 	shot = nil
+	if ambience then
+		ambience:Destroy()
+		ambience = nil
+	end
 	workspace.CurrentCamera.FieldOfView = s.savedFov
 	BallController.SetGlow(hitId, s.color, 1) -- the catch stays glowing inside the orb
 	clearOverlay()

@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local RingZone = require(Shared:WaitForChild("RingZone"))
 local Tuning = require(Shared:WaitForChild("Config"):WaitForChild("Tuning"))
 
 local Controllers = script.Parent
@@ -89,10 +90,10 @@ function InputController.Start()
 
 	-- Space and gamepad R2. Bound above the default controls so Space swings instead of jumping;
 	-- typing in a text box never reaches here.
-	-- While sitting at a training machine, Space is a jump again (it stands you up).
+	-- On a Lob Ring stand, Space is a jump again (a jump is one way to leave the rings).
 	ContextActionService:BindActionAtPriority("Swing", function(_name, state)
-		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		if humanoid and humanoid.SeatPart then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") and RingZone.onAnyStand(root.Position) then
 			return Enum.ContextActionResult.Pass
 		end
 		if state == Enum.UserInputState.Begin and not RevealController.OnTap(nil, true) then

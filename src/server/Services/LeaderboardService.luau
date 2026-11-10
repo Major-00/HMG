@@ -8,7 +8,7 @@
 --   LeaderboardService.ReportCatch(player, odds)    -> a catch's "1 in X" (CatchService)
 -- Each player's own best is in their save (`week`, `lifetime.luckiest`); the boards are two
 -- OrderedDataStores (Studio has its own). Writes are throttled per player and flushed when they
--- leave; the top ten of each is read every REFRESH seconds. Every DataStore call is wrapped: a
+-- leave; the top of each is read every REFRESH seconds. Every DataStore call is wrapped: a
 -- failed call just leaves the board as it was.
 
 local DataStoreService = game:GetService("DataStoreService")
@@ -307,15 +307,15 @@ function LeaderboardService.Start()
 		end
 		dirty[player], lastWrite[player] = nil, nil
 	end)
-	if not build() then
-		return
+	-- without the wall in the map the scores are still written and read (the Ranks menu needs them)
+	if build() then
+		task.spawn(function() -- the countdown
+			while true do
+				tick()
+				task.wait(1)
+			end
+		end)
 	end
-	task.spawn(function() -- the countdown
-		while true do
-			tick()
-			task.wait(1)
-		end
-	end)
 	task.spawn(function() -- the boards: write what changed, then read the top
 		while true do
 			for player, boards in dirty do

@@ -82,7 +82,7 @@ local function catcher(ctx: HookTypes.LandingContext): HookTypes.Catch?
 	end
 	dry[ctx.player] = 0
 	local pity = false
-	if index < #Rarities and data.mythicDry + 1 >= c.MYTHIC_PITY then
+	if index < #Rarities and data.mythicDry >= c.MYTHIC_PITY then -- 700 catches with no Mythic: the next is one
 		index = #Rarities
 		pity = true
 	end

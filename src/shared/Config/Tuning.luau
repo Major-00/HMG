@@ -162,7 +162,7 @@ local Tuning = {
 		SECONDS_PER_STUD = 0.004, -- added air time per stud of distance
 		-- Lowered Nov 6 (from 0.25 and 250) so the lane stays in view under a long hit.
 		ARC_HEIGHT_RATIO = 0.125, -- arc peak = distance * ratio ...
-		MAX_ARC_HEIGHT = 120, -- ... up to this many studs
+		MAX_ARC_HEIGHT = 80, -- ... up to this many studs (so the walls frame the flight; the Nov 5 proposal)
 		-- Seconds the ball stays on the ground after landing. Longer than the longest catch reveal
 		-- (Reveal.FULL), so the ball is there for the whole reveal and the camera can still read
 		-- the flight's final distance when it heads back.

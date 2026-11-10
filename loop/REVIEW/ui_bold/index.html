@@ -1,0 +1,180 @@
+<title>Lob an Orb UI Mock-ups</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@1,600;1,800&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+/* Layout: a single column review board. Each mock-up is a game screen at its real 1920x900 shape, sized in cqw so it scales as one picture. */
+:root{
+  --bg:#eef1f8; --fg:#131a36; --dim:#56608a; --line:#cdd4ea; --card:#ffffff; --accent:#1f4fd8;
+  --ink:#0b1437; --power:#7fd4ff; --cash:#7dff8a; --dust:#ffe27a;
+  --num:"Kanit","Arial Narrow",sans-serif; --txt:"M PLUS Rounded 1c","Trebuchet MS",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#0d1226; --fg:#eef1fb; --dim:#9aa5cf; --line:#283158; --card:#161d3a; --accent:#8fb0ff; color-scheme:dark } }
+:root[data-theme="dark"]{ --bg:#0d1226; --fg:#eef1fb; --dim:#9aa5cf; --line:#283158; --card:#161d3a; --accent:#8fb0ff; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--txt);font-size:16px;line-height:1.5;
+  padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:36px}
+header h1{font-family:var(--num);font-style:italic;font-weight:800;font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+header p{max-width:65ch;margin:0;color:var(--dim)}
+section{display:flex;flex-direction:column;gap:10px}
+h2{font-family:var(--num);font-style:italic;font-weight:600;font-size:22px;margin:0}
+.cap{color:var(--dim);max-width:70ch;margin:0;font-size:15px}
+.notes{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px}
+.notes ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.parts{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:#5f79b8;border-radius:10px;padding:16px}
+.parts img{height:54px;width:auto}
+
+/* ---------- the game screen ---------- */
+.stage{container-type:inline-size;position:relative;width:100%;max-width:100%;aspect-ratio:1920/899;border-radius:10px;overflow:hidden;
+  background:#3aa53a url(art/bg.jpg) center/cover;font-family:var(--txt);font-weight:800;color:#fff;user-select:none}
+.stage *{box-sizing:border-box}
+.stage .abs{position:absolute}
+.t{-webkit-text-stroke:.34cqw var(--ink);paint-order:stroke fill;line-height:1}
+.n{font-family:var(--num);font-style:italic;font-weight:800}
+.dimmer{position:absolute;inset:0;background:rgba(6,12,44,.5)}
+
+/* side buttons */
+.side{position:absolute;width:5.6cqw;display:flex;flex-direction:column;align-items:center}
+.side img{width:100%;display:block}
+.side span{font-size:1.15cqw;margin-top:-.75cqw}
+/* stat chips */
+.stats{position:absolute;left:1.1cqw;bottom:1.4cqw;display:flex;flex-direction:column;gap:.35cqw}
+.chip{position:relative;width:13.6cqw;height:4.08cqw;background:url(art/chip.png) center/100% 100%}
+.chip img{position:absolute;left:.25cqw;top:.3cqw;height:3.5cqw;width:3.6cqw;object-fit:contain}
+.chip b{position:absolute;left:4.7cqw;top:50%;transform:translateY(-50%);font-size:1.9cqw}
+/* pills by 9-slice */
+.pill{--h:3.4cqw;height:var(--h);display:flex;align-items:center;justify-content:center;padding:0 calc(var(--h)*.55);
+  border-image:var(--img) 74 110 74 110 fill / calc(var(--h)/2) calc(var(--h)*.74) calc(var(--h)/2) calc(var(--h)*.74) stretch;font-size:calc(var(--h)*.42)}
+.pill.on{--img:url(art/tab_on.png)} .pill.off{--img:url(art/tab_off.png)}
+.pill.buy{--img:url(art/buy.png)} .pill.owned{--img:url(art/owned.png);color:#dfe6f2}
+.pill .t{-webkit-text-stroke-width:.28cqw}
+.toast{position:absolute;left:50%;top:3.2cqw;transform:translateX(-50%);--h:4.6cqw;gap:1.2cqw;padding-right:.8cqw;white-space:nowrap}
+.toast .pill{--h:3cqw}
+/* window */
+.win{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:var(--w);aspect-ratio:1100/694;background:url(art/panel.png) center/100% 100%}
+.win h3{position:absolute;left:5%;top:5.2%;height:11.5%;margin:0;display:flex;align-items:center;font-family:var(--num);font-style:italic;font-weight:800;font-size:calc(var(--w)*.04)}
+.body{position:absolute;left:4.2%;right:4.2%;top:22.5%;bottom:6.5%;display:flex;flex-direction:column;gap:.8cqw;overflow:hidden}
+.tabs{display:flex;gap:.6cqw;flex:none}
+.list{position:relative;flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:.5cqw;padding-right:1.6cqw}
+.bar{position:absolute;right:.2cqw;top:0;bottom:0;width:.8cqw;border-radius:1cqw;background:#081238;border:.14cqw solid var(--ink)}
+.bar i{position:absolute;left:0;right:0;top:0;height:38%;border-radius:1cqw;background:linear-gradient(#ffd83a,#f5a800)}
+.row{--h:5.4cqw;flex:none;height:var(--h);position:relative;
+  border-image:url(art/row.png) 134 60 133 240 fill / calc(var(--h)/2) calc(var(--h)*.224) calc(var(--h)/2) calc(var(--h)*.896) stretch}
+.row .pic{position:absolute;left:calc(var(--h)*.2);top:calc(var(--h)*.2);width:calc(var(--h)*.6);height:calc(var(--h)*.6);object-fit:contain}
+.row .name{position:absolute;left:calc(var(--h)*1.05);top:calc(var(--h)*.2);font-size:1.5cqw}
+.row .gain{position:absolute;left:calc(var(--h)*1.05);top:calc(var(--h)*.57);font-size:1.1cqw;color:#bfe0ff;font-weight:500}
+.row .pill{position:absolute;right:calc(var(--h)*.24);top:50%;transform:translateY(-50%);--h:3.2cqw;min-width:9.5cqw}
+.row .using{position:absolute;right:11.6cqw;top:50%;transform:translateY(-50%);font-size:1cqw;color:#ffe27a}
+/* index */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:.7cqw}
+.cardi{position:relative;aspect-ratio:303/420;background:url(art/card.png) center/100% 100%}
+.cardi .who{position:absolute;left:0;right:0;top:20%;height:50%;display:flex;align-items:center;justify-content:center;font-size:4.2cqw}
+.cardi .nm{position:absolute;left:8%;right:8%;bottom:6.5%;height:15%;display:flex;align-items:center;justify-content:center;font-size:.95cqw;white-space:nowrap}
+.cardi .rar{position:absolute;left:0;right:0;top:11%;text-align:center;font-size:.95cqw}
+.cardi.no .who{font-family:var(--num);color:#0b2a78;opacity:.55}
+.found{font-size:1.5cqw;margin-left:auto;align-self:center}
+.foot{margin-top:auto;text-align:center;font-size:1.3cqw;padding-bottom:.6cqw}
+/* settings */
+.set{display:flex;align-items:center;justify-content:space-between;height:5cqw;padding:0 1.2cqw;border-radius:1.2cqw;background:rgba(40,90,220,.55);border:.2cqw solid var(--ink);font-size:1.5cqw;flex:none}
+.set img{height:3.1cqw;width:auto}
+.vol{display:flex;align-items:center;gap:.5cqw} .vol .b{height:3.3cqw} .vol .s{height:2.5cqw}
+@media (max-width:640px){ body{font-size:15px} }
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Bold and matched: the new UI, laid over the game</h1>
+  <p>Nothing here is uploaded or in the game yet. These are still pictures: the new art placed on a clean shot of the launch pad, at the size it would have in play. Every piece was generated from the same reference, so the blues, the outline and the gloss are the same throughout.</p>
+</header>
+
+<section>
+  <h2>In play</h2>
+  <div class="stage">
+    <div class="side" style="left:1.1cqw;top:15cqw"><img src="art/btn_index.png" alt=""><span class="t">Index</span></div>
+    <div class="side" style="left:1.1cqw;top:22.2cqw"><img src="art/btn_shop.png" alt=""><span class="t">Shop</span></div>
+    <div class="side" style="right:1.1cqw;top:15cqw"><img src="art/btn_creatures.png" alt=""><span class="t">Creatures</span></div>
+    <div class="side" style="right:1.1cqw;top:22.2cqw"><img src="art/btn_settings.png" alt=""><span class="t">Settings</span></div>
+    <div class="pill off toast"><span class="t">New launcher: Oak Launcher!</span><div class="pill buy"><span class="t">Shop</span></div></div>
+    <div class="stats">
+      <div class="chip"><img src="art/ico_power.png" alt=""><b class="n t" style="color:var(--power)">1.23K</b></div>
+      <div class="chip"><img src="art/ico_stardust.png" alt=""><b class="n t" style="color:var(--dust)">72</b></div>
+      <div class="chip"><img src="art/ico_cash.png" alt=""><b class="n t" style="color:var(--cash)">$90.5K</b></div>
+    </div>
+  </div>
+  <p class="cap">Four side buttons, the three stats at the bottom left, and a toast. The middle of the screen stays empty so the lob is never covered.</p>
+</section>
+
+<section>
+  <h2>Shop</h2>
+  <div class="stage"><div class="dimmer"></div>
+    <div class="win" style="--w:62cqw"><h3 class="t">Shop</h3>
+      <div class="body">
+        <div class="tabs"><div class="pill off"><span class="t">Launchers</span></div><div class="pill on"><span class="t">Orbs</span></div></div>
+        <div class="list"><div class="bar"><i></i></div>
+          <div class="row"><img class="pic" src="art/ico_power.png" alt=""><div class="name t">Plain Orb</div><div class="gain">x1 Luck</div><div class="pill owned"><span class="t">Owned</span></div></div>
+          <div class="row"><img class="pic" src="art/ico_power.png" style="filter:hue-rotate(-70deg)" alt=""><div class="name t">Bright Orb</div><div class="gain">x1.15 Luck</div><div class="using t">In use</div><div class="pill owned"><span class="t">Owned</span></div></div>
+          <div class="row"><img class="pic" src="art/ico_power.png" style="filter:hue-rotate(150deg)" alt=""><div class="name t">Lucky Orb</div><div class="gain">x1.3 Luck</div><div class="pill buy"><span class="n t">$60K</span></div></div>
+          <div class="row"><img class="pic" src="art/ico_power.png" style="filter:hue-rotate(60deg)" alt=""><div class="name t">Charmed Orb</div><div class="gain">x1.5 Luck</div><div class="pill off"><span class="n t" style="color:#c9d6f5">$530K</span></div></div>
+          <div class="row"><img class="pic" src="art/ico_power.png" style="filter:hue-rotate(100deg)" alt=""><div class="name t">Wonder Orb</div><div class="gain">x1.75 Luck</div><div class="pill off"><span class="n t" style="color:#c9d6f5">$4.4M</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="cap">A scrolling table: each row has a picture slot, the name, what it gives, and one button. Green means you can buy it now, blue means not yet, grey means owned. The yellow tab is the shelf you're on.</p>
+</section>
+
+<section>
+  <h2>Index</h2>
+  <div class="stage"><div class="dimmer"></div>
+    <div class="win" style="--w:62cqw"><h3 class="t">Index</h3>
+      <div class="body">
+        <div class="tabs"><div class="pill on" style="--h:3cqw"><span class="t">Meadow</span></div><div class="pill off" style="--h:3cqw"><span class="t">Highlands</span></div><div class="pill off" style="--h:3cqw"><span class="t">Tundra</span></div><div class="pill off" style="--h:3cqw"><span class="t">Jungle</span></div><div class="found n t">4 / 6</div></div>
+        <div class="grid" style="margin-top:1.6cqw">
+          <div class="cardi"><div class="rar t" style="color:#d5dbe6">Common</div><div class="who">🐓</div><div class="nm t">Rooster</div></div>
+          <div class="cardi"><div class="rar t" style="color:#d5dbe6">Common</div><div class="who">🦆</div><div class="nm t">Duck</div></div>
+          <div class="cardi"><div class="rar t" style="color:#5fe6d0">Uncommon</div><div class="who">🦚</div><div class="nm t">Peacock</div></div>
+          <div class="cardi"><div class="rar t" style="color:#7fb4ff">Rare</div><div class="who">🦢</div><div class="nm t">Swan</div></div>
+          <div class="cardi no"><div class="rar t" style="color:#d9a0ff">Epic</div><div class="who n">?</div><div class="nm t">???</div></div>
+          <div class="cardi no"><div class="rar t" style="color:#ffd84a">Legendary</div><div class="who n">?</div><div class="nm t">???</div></div>
+        </div>
+        <div class="foot t">Lob into the Meadow to find the last 2</div>
+      </div>
+    </div>
+  </div>
+  <p class="cap">One page per biome, a card per creature, with its rarity in the rarity colour. The emoji stand in for creature pictures, which don't exist yet.</p>
+</section>
+
+<section>
+  <h2>Settings</h2>
+  <div class="stage"><div class="dimmer"></div>
+    <div class="win" style="--w:50cqw"><h3 class="t">Settings</h3>
+      <div class="body" style="gap:.6cqw">
+        <div class="set"><span class="t">Volume</span><div class="vol"><img class="b" src="art/vol_minus.png" alt=""><img class="s" src="art/vol_bar.png" alt=""><img class="b" src="art/vol_plus.png" alt=""></div></div>
+        <div class="set"><span class="t">Music</span><img src="art/toggle_on.png" alt=""></div>
+        <div class="set"><span class="t">Hide other players' creatures</span><img src="art/toggle_off.png" alt=""></div>
+      </div>
+    </div>
+  </div>
+  <p class="cap">Volume down, the level bar, volume up, and the switch in both states.</p>
+</section>
+
+<section>
+  <h2>The pieces</h2>
+  <div class="parts">
+    <img src="art/btn_index.png" alt="Index button"><img src="art/btn_shop.png" alt="Shop button"><img src="art/btn_creatures.png" alt="Creatures button"><img src="art/btn_settings.png" alt="Settings button">
+    <img src="art/chip.png" alt="Stat bar"><img src="art/ico_power.png" alt="Power"><img src="art/ico_stardust.png" alt="Stardust"><img src="art/ico_cash.png" alt="Cash">
+    <img src="art/buy.png" alt="Buy button"><img src="art/owned.png" alt="Owned button"><img src="art/tab_on.png" alt="Tab, selected"><img src="art/tab_off.png" alt="Tab"><img src="art/toggle_off.png" alt="Switch off"><img src="art/toggle_on.png" alt="Switch on">
+    <img src="art/vol_minus.png" alt="Volume down"><img src="art/vol_bar.png" alt="Volume bar"><img src="art/vol_plus.png" alt="Volume up"><img src="art/row.png" alt="Shop row"><img src="art/card.png" alt="Index card"><img src="art/panel.png" alt="Window">
+  </div>
+</section>
+
+<section class="notes">
+  <h2>What to know before you judge it</h2>
+  <ul>
+    <li>All words and numbers are live text in the game's two fonts, not part of the pictures, so they stay sharp and can change.</li>
+    <li>The Shop basket is red on purpose in the reference; the other three buttons are blue and white. Say if the basket should match them.</li>
+    <li>Still missing: pictures for each launcher, orb and creature. The orb in the Shop rows is one icon recoloured.</li>
+    <li>The Settings rows are a plain blue strip drawn by the game, not generated art.</li>
+    <li>Each piece has a second option on disk in <code>assets/forge/ui3</code>. They differ only slightly.</li>
+  </ul>
+</section>
+</div>

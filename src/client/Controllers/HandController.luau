@@ -13,19 +13,22 @@
 --     Reveal Cloud, and goes when the creature is placed at home or sold. No button, no count.
 --     A slot counts once its orb arrives, not while it's still in the air. Every few seconds the
 --     rarest orb's slot gives a shake.
---   * A tap on a slot shows what's in it: an orb says where to open it; a creature has Place
---     (your next tap in your home puts that one there, RevealController) and Sell (two taps;
---     SellCreature). A tap anywhere else closes it.
+--   * A slot does one thing (Nov 10): tap it, or press its number, and you hold what's in it
+--     in your hand, one at a time; tap it again to put it away. What happens next belongs to the
+--     place you stand: at the Reveal Cloud the held orb opens (RevealController), inside your
+--     home a tap sets the held creature down. Nothing is sold from a hand slot: selling is the
+--     Creatures menu's.
 --   * Full (Formulas.handCap): a line says what to do, and "OPEN YOUR ORBS" bobs over the Reveal
 --     Cloud while an orb is among them. While full the server catches nothing; the lob is never
 --     blocked.
 -- Visual only: the server owns what you carry (CatchService, CreatureService). No per-frame work
 -- unless an orb is in flight or in the hand.
---   HandController.PlaceId()     -> the creature picked with Place (an id), or nil
+--   HandController.PlaceId()     -> the creature you hold in your hand (an id), or nil
+--   HandController.HeldOrb()     -> the orb you hold in your hand (an id), or nil
 --   HandController.Conceal(id)   -> that slot keeps showing its orb while it opens at the Reveal
 --                                   Cloud, so the slot never gives the creature away early
 --   HandController.Arrive(id)    -> the creature has come to your hand: the slot turns into it
---   HandController.PlaceChanged  -> Signal () when that pick changes
+--   HandController.PlaceChanged  -> Signal () when what you hold changes
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -37,7 +40,6 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local CreatureLook = require(Shared:WaitForChild("CreatureLook"))
-local Creatures = require(Config:WaitForChild("Creatures"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local Rarities = require(Config:WaitForChild("Rarities"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -63,12 +65,9 @@ local INK = Color3.fromRGB(38, 44, 66)
 -- the navy tile every icon sits on (design board, Buttons and controls)
 local TILE_RIM = UiTheme.Color.Navy
 local TILE_FACE = UiTheme.Color.Row
-local CASH = UiTheme.Color.Text -- (a price is a number: off-white; green is kept for "yes")
-local GREEN = UiTheme.Color.Yes
 local SLOT = 56 -- a slot's side, pixels ...
 local GAP = 8 -- ... the gap between slots ...
 local BOTTOM = 18 -- ... and the row's distance from the bottom of the screen
-local CARD_W = 250
 local SHAKE_EVERY = 3 -- seconds between an orb slot's shakes
 local RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 143, 163)),
@@ -83,7 +82,7 @@ HandController.PlaceChanged = Signal.new()
 
 type Coming = { orbId: number, rank: number, color: Color3 }
 type Item = { id: number, kind: string, rank: number, rarity: string, species: string?, golden: boolean?, locked: boolean? } -- kind: "orb" or "creature"
-type Slot = { button: TextButton, face: Frame, scale: UIScale, kind: string, rank: number }
+type Slot = { button: TextButton, face: Frame, scale: UIScale, kind: string, rank: number, rest: number } -- rest: its scale at rest (bigger while held)
 
 local pendingByHit: { [number]: Coming } = {} -- caught orbs waiting for the camera to come back
 local inFlight: { [number]: boolean } = {} -- orbIds on their way to the hand (no slot yet)
@@ -95,17 +94,10 @@ end
 local gui: ScreenGui
 local row: Frame
 local slots: { [number]: Slot } = {} -- by orb / creature id (a creature keeps its orb's id)
-local card: Frame
-local cardStroke: UIStroke
-local cardTitle: TextLabel
-local cardLine: TextLabel
-local placeButton: TextButton
-local sellButton: TextButton
-local openId: number? = nil -- the slot whose card is up
-local placeId: number? = nil -- the creature picked with Place
+local placeId: number? = nil -- what you hold in your hand right now (an orb's or a creature's id)
+local heldModel: Instance? = nil -- ... and how it looks there
+local heldConn: RBXScriptConnection? = nil
 local concealed: { [number]: boolean } = {} -- slots whose orb is opening right now (Conceal)
-local sellArmed = false
-local selling = false
 local lobbing = false -- from your hit until the camera is back: the row is hidden
 local lobToken = 0
 local tip: TextLabel
@@ -117,8 +109,14 @@ local sparks: ParticleEmitter
 local sparkAt: Attachment
 local wasFull = false
 
+local slotKind: (id: number) -> string?
+
 function HandController.PlaceId(): number?
-	return placeId
+	return if placeId and slotKind(placeId) == "creature" then placeId else nil
+end
+
+function HandController.HeldOrb(): number?
+	return if placeId and slotKind(placeId) == "orb" then placeId else nil
 end
 
 -- What you carry, oldest catch first: orbs that have arrived, and creatures not placed yet. A
@@ -150,12 +148,6 @@ end
 local function cap(): number
 	local data = StateController.Get()
 	return if data then Formulas.handCap(data) else Tuning.Hands.START
-end
-
-local function money(n: number): string
-	local s = tostring(math.floor(n + 0.5))
-	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
-	return "$" .. (if out:sub(1, 1) == "," then out:sub(2) else out)
 end
 
 -- "OPEN YOUR ORBS" bobbing over the Reveal Cloud, while your hands are full with an orb among them. Local only.
@@ -304,8 +296,8 @@ local function fill(slot: Slot, item: Item)
 end
 
 local function pop(slot: Slot, strength: number)
-	slot.scale.Scale = 1 + strength
-	TweenService:Create(slot.scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	slot.scale.Scale = slot.rest + strength
+	TweenService:Create(slot.scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = slot.rest }):Play()
 end
 
 local function shake(slot: Slot, rank: number)
@@ -319,45 +311,7 @@ local function shake(slot: Slot, rank: number)
 	end)
 end
 
-local function closeCard()
-	openId = nil
-	sellArmed = false
-	card.Visible = false
-end
-
-local function showCard(item: Item)
-	local r = rarityByRank[item.rank] or Rarities[1]
-	openId = item.id
-	sellArmed = false
-	cardStroke:SetAttribute("Rank", item.rank)
-	local creature = item.kind == "creature"
-	if creature then
-		local price = if item.locked then 0 else Formulas.sellPrice(item)
-		cardTitle.Text = Creatures.name(item.species, item.golden)
-		cardLine.Text = `{r.displayName}  +{money(Formulas.creatureCash(item))} a second`
-		sellButton.Visible = price > 0
-		sellButton.Text = `Sell {money(price)}`
-		placeButton.Size = if price > 0 then UDim2.new(0.5, -15, 0, 36) else UDim2.new(1, -20, 0, 36)
-	else
-		cardTitle.Text = `{r.displayName} Orb`
-		cardLine.Text = "Open it at the Reveal Cloud"
-	end
-	cardLine.TextColor3 = if item.rank >= #Rarities then Color3.new(1, 1, 1) else r.color:Lerp(Color3.new(1, 1, 1), 0.35)
-	placeButton.Visible = creature
-	if not creature then
-		sellButton.Visible = false
-	end
-	card.Size = UDim2.fromOffset(CARD_W, if creature then 112 else 66)
-	-- over its slot, kept on screen
-	local slot = slots[item.id]
-	local x = if slot then slot.button.AbsolutePosition.X + SLOT / 2 - gui.AbsolutePosition.X else gui.AbsoluteSize.X / 2
-	x = math.clamp(x, CARD_W / 2 + 8, math.max(CARD_W / 2 + 8, gui.AbsoluteSize.X - CARD_W / 2 - 8))
-	card.Position = UDim2.new(0, x, 1, -(BOTTOM + SLOT + 12))
-	card.Visible = true
-	local scale = card:FindFirstChildOfClass("UIScale") :: UIScale
-	scale.Scale = 0.8
-	TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-end
+local hold: (id: number?) -> ()
 
 local function find(id: number): Item?
 	for _, item in held() do
@@ -366,6 +320,99 @@ local function find(id: number): Item?
 		end
 	end
 	return nil
+end
+
+slotKind = function(id: number): string?
+	local slot = slots[id]
+	return if slot then slot.kind else nil
+end
+
+local function hand(): BasePart?
+	local character = player.Character
+	local h = character and (character:FindFirstChild("LeftHand") or character:FindFirstChild("Left Arm"))
+	return if h and h:IsA("BasePart") then h else nil
+end
+
+local function dropHeld()
+	if heldConn then
+		heldConn:Disconnect()
+		heldConn = nil
+	end
+	if heldModel then
+		heldModel:Destroy()
+		heldModel = nil
+	end
+end
+
+-- What you hold, shown over your hand: the orb as it was caught, or the creature made small.
+-- Only this one thing follows the hand, and only while you hold it.
+local function showHeld(item: Item)
+	dropHeld()
+	local thing: PVInstance
+	local lift = 0.9
+	if item.kind == "orb" then
+		thing = OrbLook.make(item.rank, 1.1)
+	else
+		local model = CreatureLook.build(item.species, item.golden)
+		local size = model:GetExtentsSize()
+		model:ScaleTo(math.clamp(2.2 / math.max(size.X, size.Y, size.Z, 0.1), 0.02, 1))
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+				d.CastShadow = false
+			end
+		end
+		thing = model
+		lift = 1.6
+	end
+	thing.Name = "HeldInHand"
+	thing.Parent = workspace
+	heldModel = thing
+	heldConn = RunService.RenderStepped:Connect(function()
+		local h = hand()
+		if h == nil or lobbing then
+			thing:PivotTo(CFrame.new(0, -500, 0))
+			return
+		end
+		local bob = math.sin(os.clock() * 2.4) * 0.12
+		local look = h.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local facing = if look.Magnitude > 0.01 then CFrame.lookAlong(Vector3.zero, look.Unit) else CFrame.identity
+		thing:PivotTo(CFrame.new(h.Position + Vector3.new(0, h.Size.Y / 2 + lift + bob, 0)) * facing.Rotation)
+	end)
+end
+
+local function markHeld()
+	for id, slot in slots do
+		local on = id == placeId
+		slot.rest = if on then 1.18 else 1
+		TweenService:Create(slot.scale, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Scale = slot.rest }):Play()
+		slot.button.BackgroundColor3 = if on then UiTheme.Color.Text else TILE_RIM
+	end
+end
+
+-- Hold what's in a slot (nil: put it away). One thing at a time.
+hold = function(id: number?)
+	local item = if id then find(id) else nil
+	placeId = if item then item.id else nil
+	if item then
+		showHeld(item)
+		Sfx.play("click", 0.4)
+		local lane = player:GetAttribute("Lane")
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if item.kind == "orb" then
+			showTip("Open it at the Reveal Cloud")
+		elseif type(lane) == "number" and root and root:IsA("BasePart") then
+			showTip(if HomeZone.inside(lane, root.Position) then "Tap your home's floor to place it" else "Walk into your home to place it")
+		end
+	else
+		dropHeld()
+	end
+	markHeld()
+	HandController.PlaceChanged:Fire()
 end
 
 local function makeSlot(item: Item): Slot
@@ -390,17 +437,10 @@ local function makeSlot(item: Item): Slot
 	face.Parent = button
 	local scale = Instance.new("UIScale")
 	scale.Parent = button
-	local slot: Slot = { button = button, face = face, scale = scale, kind = item.kind, rank = item.rank }
+	local slot: Slot = { button = button, face = face, scale = scale, kind = item.kind, rank = item.rank, rest = 1 }
 	fill(slot, item)
 	button.Activated:Connect(function()
-		if openId == item.id then
-			closeCard()
-			return
-		end
-		local now = find(item.id)
-		if now then
-			showCard(now)
-		end
+		hold(if placeId == item.id then nil else item.id)
 	end)
 	button.Parent = row
 	return slot
@@ -412,7 +452,7 @@ local function fullText(list: { Item }): string
 			return "Hands full! Open your orbs at the Reveal Cloud"
 		end
 	end
-	return "Hands full! Place a creature at home, or tap a slot to sell"
+	return "Hands full! Place a creature at home, or sell one in Creatures"
 end
 
 local function refresh()
@@ -432,8 +472,10 @@ local function refresh()
 			-- the orb was opened: its creature takes the same slot
 			fill(slot, item)
 			pop(slot, 0.3)
-			if openId == item.id then
-				closeCard()
+			if placeId == item.id then
+				-- the orb you held opened: you hold its creature now
+				showHeld(item)
+				HandController.PlaceChanged:Fire()
 			end
 		end
 	end
@@ -443,17 +485,14 @@ local function refresh()
 			slots[id] = nil
 		end
 	end
-	if openId and not seen[openId] then
-		closeCard()
-	end
-	if placeId and (not seen[placeId] or (slots[placeId] :: Slot).kind ~= "creature") then
+	if placeId and not seen[placeId] then
+		-- placed, opened away or sold: the hand is empty again
 		placeId = nil
+		dropHeld()
 		HandController.PlaceChanged:Fire()
 	end
+	markHeld()
 	row.Visible = #list > 0 and not lobbing
-	if not row.Visible and openId then
-		closeCard()
-	end
 	local full = #list >= cap()
 	setMarker(full and hasOrb)
 	if full ~= wasFull then
@@ -474,13 +513,12 @@ function HandController.Arrive(id: number)
 		concealed[id] = nil
 		refresh()
 	end
+	-- it came out of its orb into your hand: you hold it (walk home and tap to set it down)
+	if find(id) then
+		hold(id)
+	end
 end
 
-local function hand(): BasePart?
-	local character = player.Character
-	local h = character and (character:FindFirstChild("LeftHand") or character:FindFirstChild("Left Arm"))
-	return if h and h:IsA("BasePart") then h else nil
-end
 
 -- Where the orb sits in the raised glove hand: just past the fingertips.
 local function palm(h: BasePart): Vector3
@@ -784,62 +822,6 @@ local function onBack(hitId: number)
 	end
 end
 
-local function textButton(parent: Instance, name: string, color: Color3, textColor: Color3): TextButton
-	local b = Instance.new("TextButton")
-	b.Name = name
-	b.BackgroundColor3 = color
-	b.AutoButtonColor = true
-	b.FontFace = UiTheme.Font.Title
-	b.TextSize = 18
-	b.TextColor3 = textColor
-	corner(b, 10)
-	local s = Instance.new("UIStroke")
-	s.Thickness = 2
-	s.Color = TILE_RIM
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Parent = b
-	b.Parent = parent
-	return b
-end
-
-local function sell()
-	local id = openId
-	if id == nil or selling then
-		return
-	end
-	if not sellArmed then
-		-- two taps: the first asks
-		sellArmed = true
-		sellButton.Text = "Sure?"
-		task.delay(3, function()
-			if sellArmed and openId == id then
-				local item = find(id)
-				sellArmed = false
-				if item then
-					sellButton.Text = `Sell {money(Formulas.sellPrice(item))}`
-				end
-			end
-		end)
-		return
-	end
-	selling = true
-	task.spawn(function()
-		local ok, res = pcall(function()
-			return Remotes.Function("SellCreature"):InvokeServer(id)
-		end)
-		selling = false
-		if ok and type(res) == "table" and res.ok then
-			Sfx.play("chime", 0.5, 1.3)
-			if openId == id then
-				closeCard()
-			end
-		else
-			sellArmed = false
-			showTip("That one can't be sold")
-		end
-	end)
-end
-
 local function build()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "Hands"
@@ -864,70 +846,19 @@ local function build()
 	layout.Parent = row
 	row.Parent = gui
 
-	-- The card over a tapped slot.
-	card = Instance.new("Frame")
-	card.Name = "Card"
-	card.AnchorPoint = Vector2.new(0.5, 1)
-	card.Size = UDim2.fromOffset(CARD_W, 112)
-	card.BackgroundColor3 = TILE_FACE
-	card.Active = true -- a tap on it isn't a lob
-	card.Visible = false
-	card.ZIndex = 5
-	corner(card, 14)
-	Instance.new("UIScale").Parent = card
-	cardStroke = rim(card, 1, 3)
-	cardTitle = Instance.new("TextLabel")
-	cardTitle.Name = "Title"
-	cardTitle.Position = UDim2.fromOffset(10, 8)
-	cardTitle.Size = UDim2.new(1, -20, 0, 24)
-	cardTitle.BackgroundTransparency = 1
-	cardTitle.FontFace = UiTheme.Font.Title
-	cardTitle.TextSize = 22
-	cardTitle.TextColor3 = Color3.new(1, 1, 1)
-	cardTitle.ZIndex = 5
-	cardTitle.Parent = card
-	cardLine = Instance.new("TextLabel")
-	cardLine.Name = "Line"
-	cardLine.Position = UDim2.fromOffset(10, 34)
-	cardLine.Size = UDim2.new(1, -20, 0, 20)
-	cardLine.BackgroundTransparency = 1
-	cardLine.FontFace = UiTheme.Font.Body
-	cardLine.TextSize = 16
-	cardLine.ZIndex = 5
-	cardLine.Parent = card
-	placeButton = textButton(card, "Place", GREEN, Color3.new(1, 1, 1))
-	placeButton.Text = "Place"
-	placeButton.Position = UDim2.new(0, 10, 1, -46)
-	placeButton.Size = UDim2.new(0.5, -15, 0, 36)
-	placeButton.ZIndex = 5
-	sellButton = textButton(card, "Sell", TILE_RIM, CASH)
-	sellButton.AnchorPoint = Vector2.new(1, 0)
-	sellButton.Position = UDim2.new(1, -10, 1, -46)
-	sellButton.Size = UDim2.new(0.5, -15, 0, 36)
-	sellButton.ZIndex = 5
-	local sellRim = sellButton:FindFirstChildOfClass("UIStroke") :: UIStroke
-	sellRim.Color = UiTheme.Color.Rim
-	card.Parent = gui
-	placeButton.Activated:Connect(function()
-		-- your next tap inside your home puts this one there (RevealController)
-		placeId = openId
-		closeCard()
-		HandController.PlaceChanged:Fire()
-		local lane = player:GetAttribute("Lane")
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if type(lane) == "number" and root and root:IsA("BasePart") then
-			showTip(if HomeZone.inside(lane, root.Position) then "Tap your home's floor to place it" else "Walk into your home to place it")
-		end
-	end)
-	sellButton.Activated:Connect(sell)
-	-- a tap anywhere else closes the card (the tap still does what it does)
+	-- The number keys hold a slot too (1 is the leftmost).
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed or openId == nil then
+		if processed or input.UserInputType ~= Enum.UserInputType.Keyboard or not row.Visible then
 			return
 		end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			closeCard()
+		local n = input.KeyCode.Value - Enum.KeyCode.One.Value + 1
+		if n < 1 or n > Tuning.Hands.MAX then
+			return
+		end
+		local list = held()
+		local item = list[n]
+		if item then
+			hold(if placeId == item.id then nil else item.id)
 		end
 	end)
 

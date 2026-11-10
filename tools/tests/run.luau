@@ -79,6 +79,13 @@ check("biome at 190", Formulas.biomeIndexAt(190), 2)
 check("reach to leave the Meadow", Formulas.reachToLeave(1), 10)
 check("reach to leave the Geyser Flats", Formulas.reachToLeave(6), 182000)
 
+-- The catch scene's length
+local slow = Formulas.catchBeats({ rank = 1, full = false })
+local quick = Formulas.catchBeats({ rank = 1, full = false, quick = true })
+check("a quick catch is shorter", quick.total < slow.total, true)
+check("a quick catch keeps its steps", quick.steps, slow.steps)
+check("a Mythic's scene is the longest", Formulas.catchBeats({ rank = 6, full = true }).total > slow.total, true)
+
 -- Luck
 check("Luck on the pad", Formulas.luck(0, nil), 1)
 check("Luck at the cliff", Formulas.luck(2277, nil), 8)
@@ -103,6 +110,16 @@ check("a Rare earns 10", Formulas.creatureCash({ rarity = "rare" }), 10)
 check("a Golden Rare earns 40", Formulas.creatureCash({ rarity = "rare", golden = true }), 40)
 check("a Rare sells for 2 minutes", Formulas.sellPrice({ rarity = "rare" }), 1200)
 check("a Mythic can't be sold", Formulas.sellPrice({ rarity = "mythic" }), 0)
+-- the Index page reward (Nov 10): +5% creature Cash for each finished biome page
+do
+	local home = { { rarity = "rare", x = 1, z = 1 }, { rarity = "rare" } } -- one placed, one in hand
+	check("only placed creatures earn", Formulas.cashRate({ creatures = home, index = {} }), 10)
+	local meadow = { rooster = 1, duck = 2, peacock = 1, swan = 1, pegasus = 1 }
+	check("five of six is not a page", Formulas.pagesDone({ index = meadow }), 0)
+	meadow.bloom_dragon = 1
+	check("all six is a page", Formulas.pagesDone({ index = meadow }), 1)
+	check("a finished page adds 5%", Formulas.cashRate({ creatures = home, index = meadow }), 10.5)
+end
 
 -- The roster
 check("40 creatures", #Creatures.list, 40)

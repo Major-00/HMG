@@ -91,6 +91,18 @@ local function sell(id: number)
 	end
 end
 
+local function pickUp(id: number)
+	local ok, res = pcall(function()
+		return Remotes.Function("PickUpCreature"):InvokeServer(id)
+	end)
+	if ok and type(res) == "table" and res.ok then
+		Sfx.play("click", 0.5)
+		Ui.toast("It's in your hand. Tap its slot to hold it")
+	elseif ok and type(res) == "table" and res.err == "hands full" then
+		Ui.toast("Your hands are full")
+	end
+end
+
 local function lock(id: number, locked: boolean)
 	pcall(function()
 		return Remotes.Function("LockCreature"):InvokeServer(id, locked)
@@ -150,15 +162,17 @@ refreshCreatures = function()
 		chip.Parent = tile
 		Ui.text(tile, UiTheme.Font.Title, {
 			Position = UDim2.new(0, 42, 0, 9),
-			Size = UDim2.new(0.5, -42, 0, 22),
+			Size = UDim2.new(1, -350, 0, 22),
 			Text = Creatures.name(c.species, c.golden),
+			TextTruncate = Enum.TextTruncate.AtEnd,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		local where = if c.x ~= nil then "at home" else "in your hands"
 		local line = `{r.displayName}  ·  +${UiTheme.format(Formulas.creatureCash(c))} a second  ·  {where}`
 		Ui.text(tile, UiTheme.Font.Body, {
 			Position = UDim2.new(0, 42, 0, 33),
-			Size = UDim2.new(0.62, -42, 0, 16),
+			Size = UDim2.new(1, -350, 0, 16),
+			TextTruncate = Enum.TextTruncate.AtEnd,
 			Text = if lowest[c.id] then line .. "  ·  lowest earner" else line,
 			TextColor3 = if lowest[c.id] then UiTheme.Color.Text else UiTheme.Color.TextDim,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -191,6 +205,16 @@ refreshCreatures = function()
 		lockButton.Activated:Connect(function()
 			task.spawn(lock, c.id, not c.locked)
 		end)
+		-- a creature at home can be picked up into a free hand (to move it, or to make room)
+		if c.x ~= nil then
+			local pickButton = Ui.button(tile, "Pick up", UiTheme.Color.NavyLight)
+			pickButton.AnchorPoint = Vector2.new(1, 0.5)
+			pickButton.Position = UDim2.new(1, -212, 0.5, 0)
+			pickButton.Size = UDim2.fromOffset(88, 36)
+			pickButton.Activated:Connect(function()
+				task.spawn(pickUp, c.id)
+			end)
+		end
 	end
 end
 

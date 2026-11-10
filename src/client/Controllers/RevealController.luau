@@ -18,7 +18,7 @@
 --   * Then home, and you place it yourself: placing works only while you stand inside your own
 --     home. There, a tap puts a creature from your hands on the floor (PlaceCreature): where you
 --     tapped if that's your home's floor, else just ahead of you (no aim needed). It's the one
---     picked with Place on its hand slot's card (HandController.PlaceId), else the oldest.
+--     you hold in your hand (tap its hand slot; HandController.PlaceId). Nothing held, nothing placed.
 --     Anywhere else a tap is never taken for placing.
 -- InputController asks OnTap first for every tap. No per-frame work except during the scene;
 -- the button is checked five times a second.
@@ -143,18 +143,14 @@ local function unplaced(): { any }
 			end
 		end
 	end
-	-- the one picked with Place (its hand slot's card) goes first
+	-- only the one you hold in your hand can be set down (Nov 10): tap its hand slot first
 	local pick = HandController.PlaceId()
-	if pick then
-		for i, c in list do
-			if c.id == pick then
-				table.remove(list, i)
-				table.insert(list, 1, c)
-				break
-			end
+	for _, c in list do
+		if c.id == pick then
+			return { c }
 		end
 	end
-	return list
+	return {}
 end
 
 local function root(): BasePart?
@@ -983,12 +979,12 @@ local function open()
 	-- creature comes to your hand
 	local data = StateController.Get()
 	local first = data and data.orbag and data.orbag[1]
-	local orbId = if type(first) == "table" then first.id else nil
+	local orbId = HandController.HeldOrb() or (if type(first) == "table" then first.id else nil)
 	if orbId then
 		HandController.Conceal(orbId)
 	end
 	local ok, res = pcall(function()
-		return Remotes.Function("OpenOrb"):InvokeServer()
+		return Remotes.Function("OpenOrb"):InvokeServer(orbId)
 	end)
 	if ok and type(res) == "table" and res.ok and type(res.creature) == "table" then
 		local done, err = pcall(scene, res.creature, res)
@@ -1031,7 +1027,7 @@ local function place(at: Vector3, creature: any)
 				sound(POP_SOUND, 0.4) -- (the built-in pop until the game's own is uploaded)
 			end
 		elseif ok and type(res) == "table" and res.err == "full" then
-			showTip("Your home is full: tap a slot to sell one")
+			showTip("Your home is full: sell one in Creatures, or upgrade your home")
 		elseif ok and type(res) == "table" and res.err == "not home" then
 			showTip("Walk into your home to place it")
 		end
@@ -1050,6 +1046,20 @@ function RevealController.OnTap(position: Vector2?, viewport: boolean): boolean
 		return true -- the orb is opening: nothing else this tap
 	end
 	local list = unplaced()
+	if #list == 0 and not placing then
+		-- a creature waits in a hand slot, you're home, but you hold nothing: say how
+		local data = StateController.Get()
+		local r0 = root()
+		local lane0 = player:GetAttribute("Lane")
+		if data and r0 and type(lane0) == "number" and HomeZone.inside(lane0, r0.Position) then
+			for _, c in data.creatures or {} do
+				if c.x == nil then
+					showTip("Tap a hand slot to hold a creature, then tap your home")
+					break
+				end
+			end
+		end
+	end
 	if #list == 0 or placing then
 		return false
 	end

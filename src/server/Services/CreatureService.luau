@@ -121,7 +121,7 @@ local function onCloud(player: Player): boolean
 	return Vector2.new(p.X - c.CENTER.X, p.Z - c.CENTER.Z).Magnitude <= c.RADIUS + 4
 end
 
-local function openOrb(player: Player): any
+local function openOrb(player: Player, id: unknown): any
 	local data = DataService.Get(player)
 	if data == nil then
 		return { ok = false, err = "not loaded" }
@@ -137,9 +137,18 @@ local function openOrb(player: Player): any
 		return { ok = false, err = "too soon" }
 	end
 	lastOpen[player] = now
-	local orb = data.orbag[1]
+	-- the orb you hold in your hand if you hold one, else the oldest
+	local at = 1
+	if type(id) == "number" then
+		for i, o in data.orbag do
+			if o.id == id then
+				at = i
+			end
+		end
+	end
+	local orb = data.orbag[at]
 	DataService.Update(player, "orbag", function(bag)
-		table.remove(bag, 1)
+		table.remove(bag, at)
 		return bag
 	end)
 	local species = rollSpecies(data, orb)
@@ -265,6 +274,46 @@ local function sellCreature(player: Player, id: unknown): any
 	return { ok = true, cash = price }
 end
 
+-- Pick up (Nov 10): a creature at home goes back into a free hand slot. It stops earning until
+-- it's placed again. Only your own, only with a hand free.
+local function pickUpCreature(player: Player, id: unknown): any
+	if type(id) ~= "number" then
+		return { ok = false, err = "bad" }
+	end
+	local data = DataService.Get(player)
+	if data == nil then
+		return { ok = false, err = "not ready" }
+	end
+	local target = nil
+	for _, c in data.creatures do
+		if c.id == id and c.x ~= nil then
+			target = c
+		end
+	end
+	if target == nil then
+		return { ok = false, err = "no such creature" }
+	end
+	if Formulas.handCount(data) >= Formulas.handCap(data) then
+		return { ok = false, err = "hands full" }
+	end
+	DataService.Update(player, "creatures", function(list)
+		for _, c in list do
+			if c.id == id then
+				c.x = nil
+				c.z = nil
+			end
+		end
+		return list
+	end)
+	local mine = shown[player]
+	if mine and mine[id] then
+		mine[id]:Destroy()
+		mine[id] = nil
+	end
+	WorldService.RefreshSpawn(player) -- the home may be empty now
+	return { ok = true }
+end
+
 local function lockCreature(player: Player, id: unknown, locked: unknown): any
 	if type(id) ~= "number" or type(locked) ~= "boolean" then
 		return { ok = false, err = "bad" }
@@ -302,6 +351,7 @@ function CreatureService.Start()
 	Remotes.Function("PlaceCreature").OnServerInvoke = placeCreature
 	Remotes.Function("SellCreature").OnServerInvoke = sellCreature
 	Remotes.Function("LockCreature").OnServerInvoke = lockCreature
+	Remotes.Function("PickUpCreature").OnServerInvoke = pickUpCreature
 	DataService.Loaded:Connect(function(player)
 		showAll(player)
 		WorldService.RefreshSpawn(player, true) -- the save arrived after the first spawn: go home now

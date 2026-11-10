@@ -135,12 +135,17 @@ h2{font-family:var(--num);font-style:italic;font-weight:600;font-size:22px;margi
 .study div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
 .study h3{font-family:var(--num);font-style:italic;font-size:17px;margin:0 0 6px}
 .study ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:15px}
+.hands{position:absolute;left:38%;bottom:1.4cqw;transform:translateX(-50%);display:flex;gap:.6cqw}
+.hs{width:5cqw;height:5cqw;background:linear-gradient(#17307f,#0c1c56);display:flex;align-items:center;justify-content:center;font-size:2.6cqw}
+.hs u{position:absolute;left:.4cqw;top:.25cqw;font-size:.9cqw;text-decoration:none}
+.hs.held{border-color:#ffd83a;box-shadow:0 0 0 .22cqw var(--ink),0 0 1.4cqw #ffd83a,inset 0 .28cqw 0 rgba(255,255,255,.38);transform:translateY(-.5cqw)}
+.orbdot{width:2.8cqw;height:2.8cqw;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c58bff 35%,#7a2be0);box-shadow:0 0 1cqw #c58bff}
 </style>
 
 <div class="wrap">
 <header>
-  <h1>Second pass: two kinds of shop, one scrolling Index</h1>
-  <p>Still pictures again, nothing uploaded or built. This pass follows the two recordings: the Shop button now sells only what Robux buys, the Cash shops live at the stalls, the Index is one long scroll, and your creatures open in a side panel that leaves the lob in view.</p>
+  <h1>Third pass: one Robux shop, one Cash stall, one scrolling Index</h1>
+  <p>Still pictures again, nothing uploaded. The Shop button sells only what Robux buys, the Cash shop is at the blue stall, the Index is one long scroll, and selling happens only in the Creatures panel. There is no sell stall.</p>
 </header>
 
 <section>
@@ -242,24 +247,6 @@ h2{font-family:var(--num);font-style:italic;font-weight:600;font-size:22px;margi
 </section>
 
 <section>
-  <h2>The sell stall</h2>
-  <div class="stage"><div class="dimmer"></div>
-    <div class="w9" style="--w:50cqw;--hh:38cqw"><h3 class="t">Sell Creatures</h3>
-      <div class="abs body">
-        <div class="list"><div class="bar"><i style="height:60%"></i></div>
-          <div class="row"><div class="pic" style="font-size:2.6cqw;display:flex;align-items:center;justify-content:center">🐓</div><div class="name t">Rooster</div><div class="gain">Common · $1 a second</div><div class="pill buy"><span class="n t">Sell $120</span></div></div>
-          <div class="row"><div class="pic" style="font-size:2.6cqw;display:flex;align-items:center;justify-content:center">🦆</div><div class="name t">Duck</div><div class="gain">Common · $1 a second</div><div class="pill buy"><span class="n t">Sell $120</span></div></div>
-          <div class="row"><div class="pic" style="font-size:2.6cqw;display:flex;align-items:center;justify-content:center">🦚</div><div class="name t">Peacock</div><div class="gain">Uncommon · $3 a second</div><div class="pill buy"><span class="n t">Sell $360</span></div></div>
-          <div class="row"><div class="pic" style="font-size:2.6cqw;display:flex;align-items:center;justify-content:center">🦢</div><div class="name t">Swan</div><div class="gain">Rare · $10 a second</div><div class="pill owned"><span class="t">Locked</span></div></div>
-          <div class="row"><div class="pic" style="font-size:2.6cqw;display:flex;align-items:center;justify-content:center">🦅</div><div class="name t">Eagle</div><div class="gain">Rare · $10 a second</div><div class="pill buy"><span class="n t">Sell $1.2K</span></div></div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <p class="cap">The second stall becomes the place to sell. Weakest earners come first, a locked creature can't be sold by accident, and each sale still takes two taps. This changes a written rule (selling was in the Creatures panel, the second stall empty), so I need your yes.</p>
-</section>
-
-<section>
   <h2>Index: one scroll, biome by biome</h2>
   <div class="stage"><div class="dimmer"></div>
     <div class="w9" style="--w:62cqw;--hh:41cqw"><h3 class="t">Index</h3>
@@ -283,7 +270,7 @@ h2{font-family:var(--num);font-style:italic;font-weight:600;font-size:22px;margi
 </section>
 
 <section>
-  <h2>Your creatures: a side panel</h2>
+  <h2>Your creatures and your hands</h2>
   <div class="stage">
     <div class="side" style="left:1.1cqw;top:15cqw"><img src="art/btn_index.png" alt=""><span class="t">Index</span></div>
     <div class="side" style="left:1.1cqw;top:22.2cqw"><img src="art/btn_shop.png" alt=""><span class="t">Shop</span></div>
@@ -292,21 +279,22 @@ h2{font-family:var(--num);font-style:italic;font-weight:600;font-size:22px;margi
       <div class="chip"><img src="art/ico_stardust.png" alt=""><b class="n t" style="color:var(--dust)">72</b></div>
       <div class="chip"><img src="art/ico_cash.png" alt=""><b class="n t" style="color:var(--cash)">$90.5K</b></div>
     </div>
-    <div class="w9 dock" style="--w:27cqw;--hh:40cqw"><h3 class="t" style="font-size:1.8cqw">My Creatures</h3>
+    <div class="hands"><div class="gc hs"><u class="t">1</u><span>🦚</span></div><div class="gc hs held"><u class="t">2</u><span class="orbdot"></span></div><div class="gc hs"><u class="t">3</u></div></div>
+    <div class="w9 dock" style="--w:34cqw;--hh:40cqw"><h3 class="t" style="font-size:1.8cqw">My Creatures</h3>
       <div class="tag t" style="right:6.2cqw;top:1.9cqw">7 / 10</div>
       <div class="abs body" style="gap:.5cqw">
         <div class="list" style="gap:.4cqw;padding-right:1.4cqw"><div class="bar"><i></i></div>
-          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🦅</div><div class="name t">Eagle</div><div class="gain">$10 a second</div><div class="two"><div class="pill off"><span class="t">Lock</span></div></div></div>
-          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🦢</div><div class="name t">Swan</div><div class="gain">$10 a second</div><div class="two"><div class="pill on"><span class="t">Locked</span></div></div></div>
-          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🦚</div><div class="name t">Peacock</div><div class="gain">$3 a second</div><div class="two"><div class="pill off"><span class="t">Lock</span></div></div></div>
-          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🐧</div><div class="name t">Penguin</div><div class="gain">$1 a second</div><div class="two"><div class="pill off"><span class="t">Lock</span></div></div></div>
-          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🐓</div><div class="name t">Rooster</div><div class="gain">$1 a second</div><div class="two"><div class="pill off"><span class="t">Lock</span></div></div></div>
-          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🦆</div><div class="name t">Duck</div><div class="gain">$1 a second</div><div class="two"><div class="pill off"><span class="t">Lock</span></div></div></div>
+          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🦅</div><div class="name t">Eagle</div><div class="gain">$10 a second</div><div class="two"><div class="pill off"><span class="t">Pick up</span></div><div class="pill on"><span class="n t">Sell $1.2K</span></div></div></div>
+          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🦢</div><div class="name t">Swan</div><div class="gain">$10 a second</div><div class="two"><div class="pill off"><span class="t">Pick up</span></div><div class="pill owned"><span class="t">Locked</span></div></div></div>
+          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🦚</div><div class="name t">Peacock</div><div class="gain">$3 a second</div><div class="two"><div class="pill off"><span class="t">Pick up</span></div><div class="pill on"><span class="n t">Sell $360</span></div></div></div>
+          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🐧</div><div class="name t">Penguin</div><div class="gain">$1 a second</div><div class="two"><div class="pill off"><span class="t">Pick up</span></div><div class="pill on"><span class="n t">Sell $120</span></div></div></div>
+          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🐓</div><div class="name t">Rooster</div><div class="gain">$1 a second</div><div class="two"><div class="pill off"><span class="t">Pick up</span></div><div class="pill on"><span class="n t">Sell $120</span></div></div></div>
+          <div class="row mini"><div class="pic" style="font-size:2cqw;display:flex;align-items:center;justify-content:center">🦆</div><div class="name t">Duck</div><div class="gain">$1 a second</div><div class="two"><div class="pill off"><span class="t">Pick up</span></div><div class="pill on"><span class="n t">Sell $120</span></div></div></div>
         </div>
       </div>
     </div>
   </div>
-  <p class="cap">Docked to the right edge, best earners first, so you can read your home while still seeing the lane. With selling moved to the stall, this panel only shows and locks.</p>
+  <p class="cap">The Creatures button opens a panel docked to the right edge. Each creature at home has two buttons: Pick up takes it into a free hand, Sell asks once and then sells it. This is the only place selling happens. The hand slots at the bottom do one thing: tap one (or press its number) and you hold that orb or creature in your hand, one at a time. What happens next depends on where you stand: at the Reveal Cloud an orb opens, at home a tap sets the creature down and its slot goes away.</p>
 </section>
 
 <section class="notes">
@@ -315,7 +303,7 @@ h2{font-family:var(--num);font-style:italic;font-weight:600;font-size:22px;margi
     <li>The window, rows, buttons, tabs, side buttons and stat bars are the generated art from the first pass. The new shapes here (pack cards, the orb banner, rarity tiles, biome blocks, section headings, the jump rail) are drawn by this page as stand-ins. Once you like the layout I'll generate them in the same style.</li>
     <li>Every Robux price is a placeholder.</li>
     <li>Unlike both reference games, our Robux shop has no eggs, no spin and no Power for sale. Those stay ruled out.</li>
-    <li>Two things here need your yes because they change written rules: selling at the second stall, and the "+5% Cash" reward for finishing a biome's page.</li>
+    <li>Decided: no sell stall, selling only in the Creatures panel, hand slots only hold, and finishing a biome's page gives +5% creature Cash.</li>
     <li>In play and Settings are unchanged from the first pass, so they aren't repeated.</li>
   </ul>
 </section>

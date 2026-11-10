@@ -361,6 +361,12 @@ local Tuning = {
 		MAX = 7,
 	},
 
+	-- The Index (approved Nov 10): every finished biome page (all of that biome's catchable
+	-- creatures revealed at least once) adds this much to the Cash a second of every creature at home.
+	Index = {
+		PAGE_BONUS = 0.05,
+	},
+
 	-- The orb's way back to your hand (Nov 7; the name is from the retired Orbag, kept so the
 	-- camera code doesn't change). After the catch view (Nov 7): the signal, a pillar of light in the rarity's colour at the
 	-- landing (SIGNAL_TIME), then a cut to the return shot at the batter (RECEIVE_TIME): the

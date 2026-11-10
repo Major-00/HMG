@@ -27,13 +27,7 @@ local PAD_CHECK = 0.2 -- seconds between Collect pad checks
 
 -- Cash a second from this save's home.
 function CashService.Rate(data: any): number
-	local rate = 0
-	for _, c in data.creatures do
-		if c.x ~= nil then
-			rate += Formulas.creatureCash(c)
-		end
-	end
-	return rate
+	return Formulas.cashRate(data)
 end
 
 -- The middle of lane n's Collect pad, on the floor.

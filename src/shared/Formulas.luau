@@ -6,6 +6,7 @@ local Config = script.Parent.Config
 local HookTypes = require(script.Parent.HookTypes)
 local Tuning = require(Config.Tuning)
 local Biomes = require(Config.Biomes)
+local Creatures = require(Config.Creatures)
 
 local Formulas = {}
 
@@ -236,6 +237,41 @@ end
 function Formulas.creatureCash(creature: any): number
 	local base = Tuning.Cash.PER_SECOND[creature.rarity] or 0
 	return if creature.golden then base * Tuning.Cash.GOLDEN else base
+end
+
+-- How many biome pages of the Index this save has finished: every catchable creature of that
+-- biome revealed at least once (the hidden ones never count).
+function Formulas.pagesDone(data: any): number
+	local index = (data and data.index) or {}
+	local total: { [number]: number } = {}
+	local found: { [number]: number } = {}
+	for _, c in Creatures.list do
+		if not c.hidden then
+			total[c.biome] = (total[c.biome] or 0) + 1
+			if (index[c.id] or 0) > 0 then
+				found[c.biome] = (found[c.biome] or 0) + 1
+			end
+		end
+	end
+	local done = 0
+	for biome, n in total do
+		if (found[biome] or 0) >= n then
+			done += 1
+		end
+	end
+	return done
+end
+
+-- Cash a second from this save's home: every creature placed there, plus Index.PAGE_BONUS for
+-- each finished biome page.
+function Formulas.cashRate(data: any): number
+	local rate = 0
+	for _, c in data.creatures do
+		if c.x ~= nil then
+			rate += Formulas.creatureCash(c)
+		end
+	end
+	return rate * (1 + Tuning.Index.PAGE_BONUS * Formulas.pagesDone(data))
 end
 
 -- Cash a creature sells for: Cash.SELL_SECONDS of what it earns. 0: it can't be sold.

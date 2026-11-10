@@ -21,9 +21,10 @@ Remotes.Events = {
 -- Client -> Server (RemoteFunction, returns { ok: boolean, err: string?, ... })
 Remotes.Functions = {
 	"GetData", -- () -> full snapshot of the caller's own save, or nil if it never loaded
-	"OpenOrb", -- () -> { ok, creature: Types.Creature?, isNew: boolean?, stardust: number?, err? } opens the oldest orb in your hand slots; only on the Reveal Cloud
+	"OpenOrb", -- (id?) -> { ok, creature: Types.Creature?, isNew: boolean?, stardust: number?, err? } opens the orb you hold (id), else the oldest in your hand slots; only on the Reveal Cloud
 	"PlaceCreature", -- (id, x, z) -> { ok, err? } puts an unplaced creature at (x, z) in your own home; only while you stand in it
 	"SellCreature", -- (id) -> { ok, cash: number?, err? } sells one of your creatures (in hand or at home) for Formulas.sellPrice
+	"PickUpCreature", -- (id) -> { ok, err? } takes one of your creatures at home back into a free hand slot
 	"LockCreature", -- (id, locked: boolean) -> { ok, err? } locks or unlocks one of your creatures; a locked one can't be sold or fused
 	"GetRanks", -- () -> { creatures = { top = { { name, value } }, rank: number?, value, beyond }, cash = { ... } } the UI boards and where you stand
 	"BuyUpgrade", -- (kind: "launcher" | "orb" | "ring" | "home", tier) -> { ok, tier?, err? } buys that tier with Cash; any affordable tier above your own

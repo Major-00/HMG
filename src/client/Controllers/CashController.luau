@@ -55,13 +55,7 @@ local function label(parent: Instance, props: { [string]: any }, stroke: Color3?
 end
 
 local function rate(data: any): number
-	local r = 0
-	for _, c in data.creatures do
-		if c.x ~= nil then
-			r += Formulas.creatureCash(c)
-		end
-	end
-	return r
+	return Formulas.cashRate(data)
 end
 
 -- A "+$N" that rises and fades up from the Collect pad.

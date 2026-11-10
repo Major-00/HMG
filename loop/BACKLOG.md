@@ -10,8 +10,7 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 
 | ID | Task | What the audit changed |
 | --- | --- | --- |
-| M1-0 | **Foundations.** An `Assets` module (every ID `0`-safe); one creature table for the 36 plus 4 hidden (name, rarity, biome, size, movement, Cash a second, `modelReady`); a UI theme module (the two fonts, colours by job, the number format K, M, B, T, Qa); remove the retired pitching machine and `StudUI` | Added: none of these exist, and most later tasks need them |
-| M1-1 | **Economy to the Math model.** The section 6 defaults in `Tuning` and `Formulas`: reach per biome in place of linear distance, the Luck formula with orb tier and pass, the new rarity weights, swing tiers at 50 / 500 / 5,000 / 45,000, the four upgrade ladders, Stardust amounts. Save version 5 with a migration (launcher, orb, ring and home tiers, Stardust, the Index, a species on every orb and creature) | Distance is linear and passes the lane's end at Power 181 |
+| M1-0b | **Remove the retired pitching machine** (server pitcher slot, client `PitcherController`, the machine builder in `WorldService`). Low priority: it never runs | Split from M1-0: it threads through five files and adds nothing a player sees |
 | M1-2 | **Hand slots: finish.** New fonts and colours; the species name on the card; the row never stuck hidden after a late result. Fuse joins the card in M3 | Mostly built already |
 | M1-3 | **Catch POV: check against the spec.** Look-around by rarity, steps, flash, rarity colour; quicker Commons after the player has seen a few; the catch rolls a species from the landing biome | Works; the species roll is new |
 | M1-4 | **Reveal Cloud and the reveal ladder.** The creature comes to its hand slot (remove `flyHome`, for others too); the ladder by rarity, Mythic's sky change for the whole server; the burst in the creature's colours; the signature pose from Epic up; Stardust on every open | The scene works; the ending is stale |
@@ -29,10 +28,7 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 
 ### In progress
 
-| ID | Task | State |
-| --- | --- | --- |
-| M1-0 | Foundations | Written and tested offline: `Assets`, the roster (`Config/Creatures`, 36 + 4), `UiTheme` (fonts checked in Studio, number format). Left: remove the retired pitching machine and `StudUI`. Not yet run in Studio (Rojo isn't connected) |
-| M1-1 | Economy to the Math model | Written and tested offline (72 checks, `tools/tests/run.luau`): reach per biome, Luck with its cap and orb tier, new weights, swing tiers, the four ladders, Stardust on every open, the Mythic pity, save version 5 with its migration, a creature rolled at the opening. Not yet run in Studio |
+None.
 
 ### Waiting (gate)
 
@@ -43,6 +39,8 @@ None.
 | ID | Task | Result |
 | --- | --- | --- |
 | M1-P | Preflight | Plan read, code audited, tools checked, loop files written (Nov 10) |
+| M1-0 | Foundations | `shared/Assets` (IDs in one place, `0`-safe; `Sfx` reads it), `Config/Creatures` (36 + 4, with rig, size and palette), `UiTheme` (Kanit and M PLUS Rounded 1c confirmed in Studio, colours by job, one number format), `StudUI` deleted. Test tools: offline checks (`tools/tests/run.luau`), a Studio-only debug hook and throwaway test saves, so play tests never touch a real save |
+| M1-1 | Economy to the Math model | Reach per biome, Luck with its cap and orb tier, new weights, swing tiers at 50 / 500 / 5,000 / 45,000, the four ladders in `Tuning`, Stardust on every open, the Mythic pity, save version 5. Play-tested as a new player: lob 1 lands 19 studs out, lob 2 gives the first catch, the orb opened as a Duck and paid 2 Stardust; six cheat attempts on the remotes were all refused; no script errors. The developer's old test save migrated cleanly (42 creatures named, Index filled) |
 
 ## The creature pipeline (runs alongside M1)
 

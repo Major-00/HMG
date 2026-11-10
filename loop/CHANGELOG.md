@@ -2,6 +2,18 @@
 
 Written so it can be pasted into a chat with Claude to update the Game Plan doc. Newest first.
 
+## Nov 10: the economy follows the Math model
+
+- **Distance is by reach now.** Reach is Lob Power times the launcher's multiplier, and each biome has the reach that lands at its start (0; 10; 102; 700; 12,500; 55,500; the cliff at 182,000). The first lob lands 19 studs out and lob 10 reaches the Windy Highlands. Before, Power 181 crossed the whole lane.
+- **Luck** is 1 on the pad up to 8 at the cliff, times the orb's Luck. Rarity weights are 60, 25, 10, 4, 0.5, 0.05.
+- **Swing tiers** are at 50, 500, 5,000 and 45,000 Lob Power.
+- **The roster is in the game's data:** all 36 creatures and the 4 hidden ones, with rarity, home biome, movement, size and rig. A caught orb holds a rarity; which creature it is gets rolled when it opens, and every creature of that rarity is equally likely.
+- **Stardust** is paid on every orb opened (2, 5, 15, 40, 120, 400 by rarity). Nothing spends it yet.
+- **The Index is saved:** every creature ever revealed is counted, and selling never removes it. No screen for it yet.
+- **A Mythic pity:** after 700 catches in a row with no Mythic, the next catch is a Mythic you don't own.
+- **The four upgrade ladders** (launchers, orbs, Lob Rings, home slots) are in the tuning with the Math model's prices. Nothing sells them yet.
+- **Fonts checked:** Kanit and M PLUS Rounded 1c are both in Roblox's library with the weights the Design tab names.
+
 ## Nov 10: the build loop started (preflight)
 
 Nothing in the game changed. The audit found these places where the plan and the build disagree, for the Checklist:

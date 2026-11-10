@@ -27,6 +27,8 @@ Answered Nov 10: the baseline commit was made (`fa99c80`); Meshy runs through th
 
 - **Studio must be in the foreground for screenshots and clicks.** When its window is behind others it stops drawing, and the loop's screenshot, mouse and frame-rate tools hang (scripts still run). Twice today a check had to be skipped for that reason; each is marked "not seen" in the backlog.
 
+- **One play test ran on your own Studio save by mistake** (Nov 10, the HUD check after the icon change): the loop forgot the throwaway-save flag. It loaded the save, read three labels and stopped after about 10 seconds; the save got the usual things any play gives (home Cash for the seconds played, the "joined" analytics mark). Nothing was set or removed.
+
 ## Tools (checked Nov 10)
 
 | Tool | State | Notes |

@@ -5,9 +5,9 @@ Updated: Nov 10, 2026 (preflight)
 ## Now
 
 - **Milestone:** M1, the playtest build.
-- **In progress:** M1-4 (the reveal), M1-5 (homes) and M1-6 (upgrades), each part done. Latest: the Lob Rings replaced the Lift machine, play-tested (hits, slow speed, glow, tier swap).
-- **Next:** the HUD (Stardust, green Cash, the Shop button, toasts) and the shop menu at the blue stall, which reach Gate G4 (the UI look).
-- **Waiting at a gate:** nothing.
+- **In progress:** M1-4 (the reveal), M1-5 (homes) and M1-8 (the HUD), each part done. M1-6 (upgrades) is complete: all four ladders can be bought in the game.
+- **Next:** the old fonts off the hand slots, the reveal card and the catch banners; then homes (creature sizes, movement) and the reveal ladder.
+- **Waiting at a gate:** G4, the UI look, first pass (`loop/REVIEW/ui_g4/`). The loop carries on meanwhile.
 
 ## Questions for the developer
 

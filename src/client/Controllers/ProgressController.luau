@@ -1,6 +1,5 @@
 --!strict
--- ProgressController: the progress pieces on screen.
---   * Lob Power, always, bottom-left (the word is always "Lob", never "throw").
+-- ProgressController: the biome banners. (Lob Power is on the HUD, HudController.)
 --   * During a lob: as the orb crosses into each biome, a banner with its emoji, name and the
 --     Luck there (Formulas.luck), so you see the reward climb with the distance. The first time a
 --     player's lob reaches a biome, it's marked NEW!.
@@ -29,7 +28,6 @@ local NEW = Color3.fromRGB(120, 255, 170) -- a biome reached for the first time
 
 local ProgressController = {}
 
-local powerLabel: TextLabel
 local biomeName: TextLabel
 local biomeLuck: TextLabel
 local biomeToken = 0
@@ -49,14 +47,6 @@ local function label(parent: Instance, font: Font, props: { [string]: any }): Te
 	s.Parent = t
 	t.Parent = parent
 	return t
-end
-
-local function refresh()
-	local data = StateController.Get()
-	if data == nil then
-		return
-	end
-	powerLabel.Text = `Lob Power {UiTheme.format(data.power)}`
 end
 
 -- Pop in, hold BANNER_HOLD, then fade text and outline together over BANNER_FADE (the outline
@@ -152,16 +142,6 @@ local function build()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 20
 
-	powerLabel = label(gui, UiTheme.Font.Number, {
-		Name = "Power", -- CashController sits Cash just after its text
-		Text = "Lob Power", -- until the save arrives (never Roblox's default "Label")
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 16, 1, -16),
-		Size = UDim2.fromScale(0.3, 0.07),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = UiTheme.Color.Power,
-	})
-
 	local function banner(props: { [string]: any }): TextLabel
 		props.AnchorPoint = Vector2.new(0.5, 0)
 		props.Visible = false
@@ -187,12 +167,6 @@ function ProgressController.Start()
 	BallController.Launched:Connect(onLaunched)
 	local data = StateController.WaitForData()
 	newestSeen = data.highestBiome
-	refresh()
-	StateController.Changed:Connect(function(key)
-		if key == "power" then
-			refresh()
-		end
-	end)
 end
 
 return ProgressController

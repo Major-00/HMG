@@ -2,6 +2,14 @@
 
 Written so it can be pasted into a chat with Claude to update the Game Plan doc. Newest first.
 
+## Nov 10: the HUD, the Shop and toasts
+
+- **Built: the HUD.** Lob Power, Stardust and Cash stacked at the bottom left (words for now, no icons), counting up when they change. The Index and Shop buttons on the left, Creatures on the right. Cash is mint green, not gold.
+- **Built: the Shop menu.** Launchers and Orbs shelves, any affordable tier bought at its own price. It opens from the Shop button and from a prompt at the blue stall.
+- **Built: toasts** at the top right, one at a time, never over a lob or a scene. "New launcher: <name>!" with a Shop button appears when Cash covers a better launcher.
+- **Built: the Upgrade home prompt** inside your home (10 to 15 slots).
+- **The Index and Creatures buttons still do nothing** (their panels are next).
+
 ## Nov 10: the Lob Rings are built
 
 - **Built:** the Lob Rings replace the Lift and Altitude machine, the sky gauge and the x2 bubble, which are gone from the code. Stand on your spot in front of your fence: an orb forms on the ring, rides round it, flies to you, your character swings on its own and lobs it back through the middle, where it pops with "+N Lob Power". One hit every 2 seconds at every tier.

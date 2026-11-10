@@ -4,5 +4,4 @@ Assets for the developer to upload to the **team's Roblox group** (not a persona
 
 | Done | File | Asset type | Key in `Assets.luau` | Asset ID |
 | --- | --- | --- | --- | --- |
-
-Nothing queued yet.
+| [ ] | `assets/ui/old/CreaturesButton_nostuds.png` | Image | `Ui.Button.Creatures` (replaces the studded feather) | |

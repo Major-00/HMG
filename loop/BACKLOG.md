@@ -11,7 +11,6 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 | ID | Task | What the audit changed |
 | --- | --- | --- |
 | M1-0b | **Remove the retired pitching machine** (server pitcher slot, client `PitcherController`, the machine builder in `WorldService`). Low priority: it never runs | Split from M1-0: it threads through five files and adds nothing a player sees |
-| M1-D | **Bring `docs/ARCHITECTURE.md` up to date** with the loop's changes (it was already behind before the loop) | Added |
 | M1-2 | **Hand slots: finish.** New fonts and colours; the species name on the card; the row never stuck hidden after a late result. Fuse joins the card in M3 | Mostly built already |
 | M1-3 | **Catch POV: check against the spec.** Look-around by rarity, steps, flash, rarity colour; quicker Commons after the player has seen a few; the catch rolls a species from the landing biome | Works; the species roll is new |
 | M1-4 | **Reveal Cloud and the reveal ladder.** The creature comes to its hand slot (remove `flyHome`, for others too); the ladder by rarity, Mythic's sky change for the whole server; the burst in the creature's colours; the signature pose from Epic up; Stardust on every open | The scene works; the ending is stale |
@@ -20,7 +19,7 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 | M1-8 | **HUD, toasts and banners.** Index and Shop on the left, Creatures on the right, Lob Power, Stardust and Cash at the bottom left, count-ups, a toast queue at the top right | Labels exist with the old fonts and gold Cash |
 | M1-9 | **Creatures panel** (Sell, Lock) and the **Index** (biome pages, "???" silhouettes, hidden page, Goldens as silhouettes, counts, completion reward) | Both buttons do nothing |
 | M1-10 | **First session.** The six tips, each with its moment, once, skippable, never blocking a swing | First catch on lob 2 is already in |
-| M1-13 | **Skies** for the six biomes (G3) and the lighting review | |
+| M1-13 | **Skies** for the six biomes (G3) and the lighting review | Blocked on a question: ForgeGUI has no panorama image type (STATUS, question 2) |
 
 ### In progress
 
@@ -53,6 +52,7 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 | M1-12b | The three unwired sounds | The flight loop, the landing and the catch ambience are wired by key (silent until uploaded). Music is still to do (G3) |
 | M1-15 | Performance pass and test notes | Measured in Studio: 75 moving stand-in creatures add about 0.9 ms of script time a frame on the build machine. `loop/REVIEW/playtest/TEST_BUILD.md` written: what's in, what's a stand-in, what to tell testers, what to watch, known issues. Not measured: frame rate and memory on a phone, five real players, the MicroProfiler (they need a published build) |
 | M1-11b | Most Creatures and Top Cash | Two more boards (ordered data stores) and a Ranks menu, opened from a button on the Creatures menu: the top five of each and where you stand. The server's answer was play-tested across a rejoin (rank 1 on both, as the only player). **The Ranks menu itself has not been seen**: Studio's window stopped drawing while in the background, so clicks and screenshots hung. Look at it once Studio is in front |
+| M1-D | `docs/ARCHITECTURE.md` | Rewritten from the code as it stands (a helper did it; its review also found five real slips, now fixed: the Mythic pity was one catch early, the flight arc was capped at 120 not 80, Space couldn't leave a ring stand on PC, the Ranks boards needed the wall to exist, and some stale comments) |
 
 ## The creature pipeline (runs alongside M1)
 

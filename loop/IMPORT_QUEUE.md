@@ -31,3 +31,7 @@ Assets for the developer to upload to the **team's Roblox group** (not a persona
 | [ ] | `assets/forge/sfx/HandsFull.mp3` | Audio | `Sfx.Hands.Full` (hands full) | |
 
 The 23 sounds are first candidates, one each, and nobody has listened to them yet (the loop can't hear). Play each before uploading; tell the loop which to redo and it will make up to two more candidates.
+| [ ] | `assets/forge/ui/ShopButton_<your pick>.png` | Image | `Ui.Button.Shop` | |
+| [ ] | `assets/forge/ui/IconPower_<your pick>.png` | Image | `Ui.Icon.Power` | |
+| [ ] | `assets/forge/ui/IconStardust_<your pick>.png` | Image | `Ui.Icon.Stardust` | |
+| [ ] | `assets/forge/ui/IconCash_<your pick>.png` | Image | `Ui.Icon.Cash` | |

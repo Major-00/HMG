@@ -31,6 +31,15 @@ Screenshots from a play test at phone-landscape size (1322 × 529). Everything h
 
 6. **The leaderboard wall's text is small** from the middle of the hub. Three columns on one board leave little width. Options: keep it (players walk up to it), or give each board its own panel in the map.
 
-## What the loop does next, unless told otherwise
+## Icon candidates (added later on Nov 10)
 
-Generate 2 to 3 options each for the Shop basket and the three stat icons through ForgeGUI, wire them into this same screen and bring those screenshots back here.
+Three options each, made through ForgeGUI in the game's style, in `assets/forge/ui/`:
+
+| Icon | Files | The loop's note |
+| --- | --- | --- |
+| The Shop button (red basket on a navy tile) | `ShopButton_1.png` to `_3.png` | Option 1 is clean and reads small |
+| Lob Power | `IconPower_1.png` to `_3.png` | Option 1: a sky-blue orb with a swoosh |
+| Stardust | `IconStardust_1.png` to `_3.png` | Option 1 has the one star with two small ones, but it is strong yellow, not the soft gold the rule asks for. Pick one and say whether to redo it paler |
+| Cash | `IconCash_1.png` to `_3.png` | Option 1: a stack of mint-green notes, no symbol |
+
+The loop looked at option 1 of each only. Pick one of each (or ask for a redo). Then upload the picks to the group and put the IDs in `loop/IMPORT_QUEUE.md`: the HUD swaps its words for the icons as soon as the IDs are in. They can't be shown inside Studio before they are uploaded.

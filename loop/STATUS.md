@@ -6,12 +6,14 @@ Updated: Nov 10, 2026 (preflight)
 
 - **Milestone:** M1, the playtest build.
 - **In progress:** M1-8 (the HUD: icons and button art wait on G4). M1-4 (the reveal ladder), M1-5 (homes), M1-6 (upgrades), M1-9 (menus), M1-10 (first session) and M1-14 (analytics) are built.
-- **Next:** skies for the six biomes (M1-13, G3) and music (G3), both through ForgeGUI; removing the pitching machine (M1-0b); checking the hand slots and catch POV against the spec (M1-2, M1-3).
+- **Next:** show the stat icons on the HUD once their IDs are in; music (G3); checking the hand slots and catch POV against the spec (M1-2, M1-3); removing the pitching machine (M1-0b).
 - **Waiting at a gate:** G4, the UI look, first pass (`loop/REVIEW/ui_g4/`). The loop carries on meanwhile.
 - **Waiting for uploads:** 23 sounds and one button image (`loop/IMPORT_QUEUE.md`). The game runs without them.
 - **Waiting for an import:** the griffin's FBX (`loop/REVIEW/creatures/Griffin/IMPORT.md`). Until then the griffin is a stand-in like the rest.
 
 ## Questions for the developer
+
+2. **Skies (G3).** ForgeGUI can't make them: it has no 2:1 panorama image type (its widest is 16:9), and a skybox needs a true panorama. Options: (a) you paint or supply one panorama per biome and the loop turns each into a cubemap; (b) the loop renders them in Blender from the hub sky's source (`MaP/tools/try_sky.py`), recoloured per biome, and brings you 2 options each; (c) keep the hub's sky everywhere for the playtest. The loop recommends (c) for the playtest and (b) after.
 
 1. **The Index completion reward (G5).** The plan says finishing an Index page "pays a permanent boost" but not which. The Index shows counts today and pays nothing. Proposal: each finished biome page gives +5% Cash from every creature, for good (six pages, +30% in all; nothing that touches Power, distance or Luck). Say yes, or name the boost.
 
@@ -41,7 +43,7 @@ Answered Nov 10: the baseline commit was made (`fa99c80`); Meshy runs through th
 
 | Service | Used so far |
 | --- | --- |
-| ForgeGUI | 23 sound effects (one candidate each, 0.5 to 5 seconds). ForgeGUI doesn't report a credit cost per job, so check the balance at forgegui.com |
+| ForgeGUI | 23 sound effects (one candidate each, 0.5 to 5 seconds) and 12 icon images (4 jobs of 3). A style identity, "Lob an Orb", was made (free). ForgeGUI doesn't report a credit cost per job, so check the balance at forgegui.com |
 | Meshy | 0 by the loop |
 
 ## The audit: what is already built

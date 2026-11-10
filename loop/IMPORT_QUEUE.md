@@ -35,3 +35,9 @@ The 23 sounds are first candidates, one each, and nobody has listened to them ye
 | [ ] | `assets/forge/ui/IconPower_<your pick>.png` | Image | `Ui.Icon.Power` | |
 | [ ] | `assets/forge/ui/IconStardust_<your pick>.png` | Image | `Ui.Icon.Stardust` | |
 | [ ] | `assets/forge/ui/IconCash_<your pick>.png` | Image | `Ui.Icon.Cash` | |
+| [ ] | `assets/forge/ui2/IconIndex_<your pick>.png` | Image | `Ui.Button.Index2` | |
+| [ ] | `assets/forge/ui2/IconShop_<your pick>.png` | Image | `Ui.Button.Shop2` | |
+| [ ] | `assets/forge/ui2/IconCreatures_<your pick>.png` | Image | `Ui.Button.Creatures2` | |
+| [ ] | `assets/forge/ui2/IconSettings_<your pick>.png` | Image | `Ui.Button.Settings2` | |
+
+The four rows above replace the earlier Shop button and Creatures button rows (the bright first-pass art is no longer used). Hold the three stat-icon rows too: the loop suggests redoing those quieter.

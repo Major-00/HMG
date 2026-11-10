@@ -2,6 +2,11 @@
 
 Written so it can be pasted into a chat with Claude to update the Game Plan doc. Newest first.
 
+## Nov 10: leaderboards
+
+- **Built: the leaderboard wall** at the front of the hub: Longest Launch (this week, top 3), Luckiest Catch (all time, shown as "1 in X") and the Next Update countdown, to Saturday 16:00 UTC.
+- **Not built:** Most Creatures and Top Cash in the UI.
+
 ## Nov 10: the reveal ladder
 
 - **Built: the ladder by rarity.** Epic: the picture tints purple and wind circles the cloud. Legendary: dusk, and a shaft of light from the orb. Mythic: near night, a beat of silence, the burst, a flight lap around the cloud; everyone in the server sees the sky go dark.

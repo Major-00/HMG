@@ -20,6 +20,7 @@ local Services = script.Parent
 local CashService = require(Services.CashService)
 local DataService = require(Services.DataService)
 local FunnelService = require(Services.FunnelService)
+local LeaderboardService = require(Services.LeaderboardService)
 local LandingService = require(Services.LandingService)
 local PitchService = require(Services.PitchService)
 local StatService = require(Services.StatService)
@@ -87,6 +88,7 @@ onSwing = function(player: Player, id: unknown)
 		lifetime.bestDistance = math.max(lifetime.bestDistance, distance)
 		return lifetime
 	end)
+	LeaderboardService.ReportLob(player, distance)
 	FunnelService.Step(player, "lob")
 	if landing.catch then
 		FunnelService.Step(player, "catch")

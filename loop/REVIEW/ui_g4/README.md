@@ -10,6 +10,7 @@ Screenshots from a play test at phone-landscape size (1322 × 529). Everything h
 | `04_creatures_menu.jpg` | The Creatures menu: best earner first, Lock and Sell on each row, "10 / 10 at home" |
 | `06_open_orb_button.jpg` | The Open Orb button on the Reveal Cloud (our own, in place of Roblox's prompt) |
 | `07_tip_and_hand_slot.jpg` | A first-session tip, and a creature in its hand slot after the reveal |
+| `08_leaderboard_wall.jpg` | The leaderboard wall: Longest Launch (this week), Luckiest Catch, the Next Update countdown |
 | `05_index.jpg` | The Index: a tab per biome and a Hidden tab; revealed creatures in their own two colours, the rest "???" on a frame in the rarity's colour |
 
 ## What follows the rules already
@@ -27,6 +28,8 @@ Screenshots from a play test at phone-landscape size (1322 × 529). Everything h
 4. **The Shop button** is a plain navy tile with the word "Shop" until the red basket art exists.
 
 5. **The Index cards have no pictures.** A revealed creature is its name on its own two colours; an unrevealed one is "???". The plan asks for silhouettes, which need the real models (or icons). Fine as a stand-in?
+
+6. **The leaderboard wall's text is small** from the middle of the hub. Three columns on one board leave little width. Options: keep it (players walk up to it), or give each board its own panel in the map.
 
 ## What the loop does next, unless told otherwise
 

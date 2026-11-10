@@ -23,6 +23,7 @@ local Tuning = require(Shared.Config.Tuning)
 
 local DataService = require(script.Parent.DataService)
 local LandingService = require(script.Parent.LandingService)
+local LeaderboardService = require(script.Parent.LeaderboardService)
 
 local CatchService = {}
 
@@ -56,6 +57,7 @@ local function catcher(ctx: HookTypes.LandingContext): HookTypes.Catch?
 	local lifetime = data.lifetime
 	local first = lifetime.catches == 0
 	local index: number
+	local odds = 1
 	if first then
 		-- The first catch waits for its hit (the first throw just teaches the launch), and it's
 		-- always baseline, so it's yours at once at the Reveal Cloud.
@@ -69,7 +71,14 @@ local function catcher(ctx: HookTypes.LandingContext): HookTypes.Catch?
 			dry[ctx.player] = misses + 1
 			return nil
 		end
-		index = rollRarity(Formulas.rarityWeights(ctx.landedAt, data))
+		local weights = Formulas.rarityWeights(ctx.landedAt, data)
+		index = rollRarity(weights)
+		-- how lucky it was: "1 in X" among catches at this distance with this orb
+		local total = 0
+		for _, w in weights do
+			total += w
+		end
+		odds = math.max(1, math.floor(total / weights[index] + 0.5))
 	end
 	dry[ctx.player] = 0
 	local pity = false
@@ -97,9 +106,13 @@ local function catcher(ctx: HookTypes.LandingContext): HookTypes.Catch?
 			biomeIndex = ctx.biomeIndex,
 			caughtAt = os.time(),
 			pity = if pity then true else nil,
+			odds = if odds > 1 and not pity then odds else nil,
 		})
 		return bag
 	end)
+	if odds > 1 and not pity then
+		LeaderboardService.ReportCatch(ctx.player, odds) -- the luckiest catch feeds its board
+	end
 	return {
 		orbId = orbId,
 		rarity = rarity.id,

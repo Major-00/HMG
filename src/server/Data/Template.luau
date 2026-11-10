@@ -25,6 +25,7 @@ local Template: Types.PlayerData = {
 	index = {},
 	tips = {},
 	funnel = {},
+	week = { key = "", best = 0 },
 	mythicDry = 0,
 	cash = 0,
 	homeCash = 0,
@@ -42,6 +43,7 @@ local Template: Types.PlayerData = {
 		catches = 0,
 		cashEarned = 0,
 		homeCashEarned = 0,
+		luckiest = 0,
 	},
 
 	firstJoin = 0,

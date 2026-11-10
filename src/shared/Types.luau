@@ -10,6 +10,7 @@ export type Orb = {
 	rank: number, -- 1 (Common) to 6 (Mythic)
 	biomeIndex: number, -- where it was caught
 	caughtAt: number, -- os.time()
+	odds: number?, -- how lucky the catch was: the X of "1 in X" (not set for an everyday one)
 	pity: boolean?, -- the Mythic pity gave it: it opens as a Mythic you don't own yet
 }
 
@@ -50,6 +51,7 @@ export type PlayerData = {
 	-- The Index: how many of each creature you've ever revealed, by Config/Creatures id (a Golden
 	-- under "<id>:golden"). It only ever grows: selling or fusing never takes an entry away.
 	index: { [string]: number },
+	week: { key: string, best: number }, -- this week's longest lob, for the weekly board (LeaderboardService)
 	funnel: { [string]: boolean }, -- first-session funnel steps already sent to analytics (FunnelService)
 	tips: { [string]: boolean }, -- first-session tips already shown (shared/Tips), so each shows once
 	mythicDry: number, -- catches since the last Mythic (Catch.MYTHIC_PITY)
@@ -70,7 +72,8 @@ export type PlayerData = {
 		bestDistance: number,
 		catches: number, -- creatures caught, ever (the first catch is guaranteed)
 		cashEarned: number, -- all Cash collected, ever
-		homeCashEarned: number, -- Cash your creatures earned, ever (until it's above 0, lobs pay Cash)
+		homeCashEarned: number,
+		luckiest: number, -- the luckiest catch ever: the X of its "1 in X" -- Cash your creatures earned, ever (until it's above 0, lobs pay Cash)
 	},
 
 	firstJoin: number, -- os.time()

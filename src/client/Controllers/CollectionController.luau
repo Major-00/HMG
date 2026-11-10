@@ -9,7 +9,9 @@
 --     revealed shows its name, in its own colours, with how many you've revealed; one you
 --     haven't is "???" on its rarity's colour. Each card says whether its Golden is found. Each
 --     page shows its count and the book its total. The Index never shrinks: selling keeps it.
--- Both open from the HUD's buttons. Visual only: the server sells and locks.
+--   * Ranks (a button on the Creatures menu): Most Creatures and Top Cash, the top five of each
+--     and where you stand (GetRanks).
+-- The first two open from the HUD's buttons. Visual only: the server sells, locks and ranks.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -44,6 +46,9 @@ local indexCount: TextLabel
 local indexTabs: { TextButton } = {}
 local indexPage = 1 -- 1 to 6: a biome; 7: the hidden page
 local armed: number? = nil -- the creature whose Sell asked "Sure?"
+local ranksPanel: Ui.Panel
+local ranksColumns: { [string]: { rows: { TextLabel }, mine: TextLabel } } = {}
+local refreshRanks: () -> ()
 
 local function rarityOf(rank: number): any
 	return Rarities[math.clamp(rank, 1, #Rarities)]
@@ -199,6 +204,15 @@ local function buildCreatures()
 		TextColor3 = UiTheme.Color.TextDim,
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
+	local ranksButton = Ui.button(creaturesPanel.body.Parent :: Instance, "Ranks", UiTheme.Color.NavyLight)
+	ranksButton.AnchorPoint = Vector2.new(1, 0)
+	ranksButton.Position = UDim2.new(1, -262, 0, 12)
+	ranksButton.Size = UDim2.fromOffset(92, 34)
+	ranksButton.Activated:Connect(function()
+		creaturesPanel.Close()
+		ranksPanel.Open()
+		task.spawn(refreshRanks)
+	end)
 	creaturesList = scroller(creaturesPanel.body)
 	creaturesList.Size = UDim2.fromScale(1, 1)
 	local layout = Instance.new("UIListLayout")
@@ -212,6 +226,59 @@ local function buildCreatures()
 	creaturesPanel.Closed:Connect(function()
 		armed = nil
 	end)
+end
+
+-- ---------------------------------------------------------------- Ranks
+
+refreshRanks = function()
+	local ok, res = pcall(function()
+		return Remotes.Function("GetRanks"):InvokeServer()
+	end)
+	if not ok or type(res) ~= "table" then
+		return
+	end
+	for board, column in ranksColumns do
+		local info = res[board]
+		if type(info) ~= "table" then
+			continue
+		end
+		for i, label in column.rows do
+			local row = info.top[i]
+			local value = if row then (if board == "cash" then `${UiTheme.format(row.value)}` else UiTheme.format(row.value)) else ""
+			label.Text = if row then `{i}.  {row.name}   {value}` else (if i == 1 then "Be the first!" else "")
+		end
+		local own = if board == "cash" then `${UiTheme.format(info.value)}` else UiTheme.format(info.value)
+		column.mine.Text = if info.rank then `You: #{info.rank}  ·  {own}` else `You: {own}  ·  not in the top {info.beyond} yet`
+	end
+end
+
+local function buildRanks()
+	ranksPanel = Ui.panel("RanksMenu", "Ranks")
+	local titles = { { "creatures", "Most Creatures", UiTheme.Color.Power }, { "cash", "Top Cash", UiTheme.Color.Cash } }
+	for i, info in titles do
+		local column = Ui.tile(ranksPanel.body, {
+			Position = UDim2.new((i - 1) * 0.5, if i == 1 then 0 else 6, 0, 0),
+			Size = UDim2.new(0.5, -6, 1, 0),
+			BackgroundColor3 = UiTheme.Color.NavyLight:Lerp(UiTheme.Color.Navy, 0.5),
+		})
+		Ui.text(column, UiTheme.Font.Banner, { Position = UDim2.fromScale(0.05, 0.03), Size = UDim2.fromScale(0.9, 0.14), Text = info[2], TextColor3 = info[3] })
+		local rows = {}
+		for r = 1, 5 do
+			rows[r] = Ui.text(column, UiTheme.Font.Title, {
+				Position = UDim2.fromScale(0.06, 0.2 + (r - 1) * 0.115),
+				Size = UDim2.fromScale(0.88, 0.1),
+				Text = "",
+				TextXAlignment = Enum.TextXAlignment.Left,
+			})
+		end
+		local mine = Ui.text(column, UiTheme.Font.Body, {
+			Position = UDim2.fromScale(0.06, 0.82),
+			Size = UDim2.fromScale(0.88, 0.12),
+			Text = "",
+			TextColor3 = UiTheme.Color.Stardust,
+		})
+		ranksColumns[info[1]] = { rows = rows, mine = mine }
+	end
 end
 
 -- ---------------------------------------------------------------- Index
@@ -356,6 +423,7 @@ function CollectionController.Init() end
 function CollectionController.Start()
 	buildCreatures()
 	buildIndex()
+	buildRanks()
 	HudController.CreaturesPressed:Connect(function()
 		creaturesPanel.Open()
 		refreshCreatures()

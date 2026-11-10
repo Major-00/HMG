@@ -24,6 +24,7 @@ Remotes.Functions = {
 	"PlaceCreature", -- (id, x, z) -> { ok, err? } puts an unplaced creature at (x, z) in your own home; only while you stand in it
 	"SellCreature", -- (id) -> { ok, cash: number?, err? } sells one of your creatures (in hand or at home) for Formulas.sellPrice
 	"LockCreature", -- (id, locked: boolean) -> { ok, err? } locks or unlocks one of your creatures; a locked one can't be sold or fused
+	"GetRanks", -- () -> { creatures = { top = { { name, value } }, rank: number?, value, beyond }, cash = { ... } } the UI boards and where you stand
 	"BuyUpgrade", -- (kind: "launcher" | "orb" | "ring" | "home", tier) -> { ok, tier?, err? } buys that tier with Cash; any affordable tier above your own
 }
 

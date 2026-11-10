@@ -1,7 +1,9 @@
 --!strict
 -- LeaderboardService (Nov 10): the leaderboard wall at the front of the hub (map part
 -- Board_Leaderboard): Longest Launch (this week), Luckiest Catch (all time) and the countdown to
--- the next update. Server-side stats only: nothing here can be bought.
+-- the next update. Server-side stats only: nothing here can be bought. Two more boards live in
+-- the UI (the Ranks menu, CollectionController): Most Creatures and Top Cash, each with your own
+-- rank (GetRanks).
 --   LeaderboardService.ReportLob(player, distance)  -> a lob landed (SwingService)
 --   LeaderboardService.ReportCatch(player, odds)    -> a catch's "1 in X" (CatchService)
 -- Each player's own best is in their save (`week`, `lifetime.luckiest`); the boards are two
@@ -15,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
+local Remotes = require(Shared.Remotes)
 local UiTheme = require(Shared.UiTheme)
 
 local DataService = require(script.Parent.DataService)
@@ -30,7 +33,10 @@ local UPDATE_WEEKDAY, UPDATE_HOUR = 7, 16 -- os.date's wday: 1 is Sunday
 
 local PREFIX = if RunService:IsStudio() then "Studio_" else ""
 
-type Row = { name: string, value: number }
+type Row = { name: string, value: number, userId: number }
+
+local RANKED = 50 -- how deep the UI boards look for your rank
+local tops: { [string]: { Row } } = {} -- the last read of each board
 
 local columns: { [string]: { rows: { TextLabel }, values: { TextLabel } } } = {}
 local countdown: TextLabel? = nil
@@ -43,8 +49,10 @@ local function weekKey(): string
 	return tostring(math.floor((os.time() - (2 * 24 + UPDATE_HOUR) * 3600) / WEEK))
 end
 
+local STORES = { catch = "LuckiestCatch_v1", creatures = "MostCreatures_v1", cash = "TopCash_v1" }
+
 local function store(board: string): OrderedDataStore?
-	local name = if board == "launch" then `{PREFIX}LongestLaunch_{weekKey()}` else `{PREFIX}LuckiestCatch_v1`
+	local name = if board == "launch" then `{PREFIX}LongestLaunch_{weekKey()}` else PREFIX .. STORES[board]
 	local ok, s = pcall(function()
 		return DataStoreService:GetOrderedDataStore(name)
 	end)
@@ -58,6 +66,10 @@ local function valueOf(player: Player, board: string): number
 	end
 	if board == "launch" then
 		return if data.week.key == weekKey() then data.week.best else 0
+	elseif board == "creatures" then
+		return #data.creatures
+	elseif board == "cash" then
+		return data.cash
 	end
 	return data.lifetime.luckiest
 end
@@ -132,21 +144,24 @@ local function nameOf(userId: number): string
 	return names[userId]
 end
 
-local function read(board: string): { Row }?
+local function read(board: string, count: number): { Row }?
 	local s = store(board)
 	if s == nil then
 		return nil
 	end
 	local ok, page = pcall(function()
-		return s:GetSortedAsync(false, TOP):GetCurrentPage()
+		return s:GetSortedAsync(false, count):GetCurrentPage()
 	end)
 	if not ok then
 		return nil
 	end
 	local rows = {}
 	for _, entry in page do
-		table.insert(rows, { name = nameOf(tonumber(entry.key) or 0), value = entry.value })
+		local userId = tonumber(entry.key) or 0
+		-- names only for the rows that are shown (each lookup is a web call)
+		table.insert(rows, { name = if #rows < 5 then nameOf(userId) else "", value = entry.value, userId = userId })
 	end
+	tops[board] = rows
 	return rows
 end
 
@@ -256,7 +271,36 @@ local function tick()
 	end
 end
 
+-- The UI boards: the top five of each and where the caller stands (their own number is always
+-- their live one, even before it's written).
+local function ranks(player: Player): any
+	local out = {}
+	for _, board in { "creatures", "cash" } do
+		local rows = tops[board] or {}
+		local top = {}
+		local rank: number? = nil
+		for i, row in rows do
+			if i <= 5 then
+				table.insert(top, { name = row.name, value = row.value })
+			end
+			if row.userId == player.UserId then
+				rank = i
+			end
+		end
+		out[board] = { top = top, rank = rank, value = valueOf(player, board), beyond = RANKED }
+	end
+	return out
+end
+
 function LeaderboardService.Start()
+	Remotes.Function("GetRanks").OnServerInvoke = ranks
+	DataService.Changed:Connect(function(player, key)
+		if key == "creatures" then
+			mark(player, "creatures")
+		elseif key == "cash" then
+			mark(player, "cash")
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		for board in dirty[player] or {} do
 			write(player, board, true)
@@ -280,10 +324,14 @@ function LeaderboardService.Start()
 				end
 			end
 			for _, board in { "launch", "catch" } do
-				local rows = read(board)
+				local rows = read(board, TOP)
 				if rows then
 					show(board, rows)
 				end
+				task.wait(2)
+			end
+			for _, board in { "creatures", "cash" } do
+				read(board, RANKED)
 				task.wait(2)
 			end
 			task.wait(REFRESH)

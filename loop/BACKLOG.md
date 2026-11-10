@@ -20,7 +20,6 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 | M1-8 | **HUD, toasts and banners.** Index and Shop on the left, Creatures on the right, Lob Power, Stardust and Cash at the bottom left, count-ups, a toast queue at the top right | Labels exist with the old fonts and gold Cash |
 | M1-9 | **Creatures panel** (Sell, Lock) and the **Index** (biome pages, "???" silhouettes, hidden page, Goldens as silhouettes, counts, completion reward) | Both buttons do nothing |
 | M1-10 | **First session.** The six tips, each with its moment, once, skippable, never blocking a swing | First catch on lob 2 is already in |
-| M1-11b | **Most Creatures and Top Cash**, each with your rank, in a menu | Split from M1-11 |
 | M1-13 | **Skies** for the six biomes (G3) and the lighting review | |
 
 ### In progress
@@ -53,6 +52,7 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 | M1-7 | Lob looks, the free part | The base trail grows with Lob Power (longer, wider, brighter with each tenfold step); a short screen shake at contact from the solid tier up; a readout that climbs with the orb ("416 studs · x2.28 Luck"); the landing's distance shown big, with "NEW RECORD!" in gold when it beats your best. The five swing tiers, the swing streak, the pop at contact and the biome banner were already there. Play-tested at Lob Power 6,000 |
 | M1-12b | The three unwired sounds | The flight loop, the landing and the catch ambience are wired by key (silent until uploaded). Music is still to do (G3) |
 | M1-15 | Performance pass and test notes | Measured in Studio: 75 moving stand-in creatures add about 0.9 ms of script time a frame on the build machine. `loop/REVIEW/playtest/TEST_BUILD.md` written: what's in, what's a stand-in, what to tell testers, what to watch, known issues. Not measured: frame rate and memory on a phone, five real players, the MicroProfiler (they need a published build) |
+| M1-11b | Most Creatures and Top Cash | Two more boards (ordered data stores) and a Ranks menu, opened from a button on the Creatures menu: the top five of each and where you stand. The server's answer was play-tested across a rejoin (rank 1 on both, as the only player). **The Ranks menu itself has not been seen**: Studio's window stopped drawing while in the background, so clicks and screenshots hung. Look at it once Studio is in front |
 
 ## The creature pipeline (runs alongside M1)
 

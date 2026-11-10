@@ -6,7 +6,7 @@ Updated: Nov 10, 2026 (preflight)
 
 - **Milestone:** M1, the playtest build.
 - **In progress:** M1-8 (the HUD: icons and button art wait on G4). M1-4 (the reveal ladder), M1-5 (homes), M1-6 (upgrades), M1-9 (menus), M1-10 (first session) and M1-14 (analytics) are built.
-- **Next:** `docs/ARCHITECTURE.md` (M1-D), removing the pitching machine (M1-0b), Most Creatures and Top Cash (M1-11b), then skies (M1-13, G3) and music (G3).
+- **Next:** skies for the six biomes (M1-13, G3) and music (G3), both through ForgeGUI; removing the pitching machine (M1-0b); checking the hand slots and catch POV against the spec (M1-2, M1-3).
 - **Waiting at a gate:** G4, the UI look, first pass (`loop/REVIEW/ui_g4/`). The loop carries on meanwhile.
 - **Waiting for uploads:** 23 sounds and one button image (`loop/IMPORT_QUEUE.md`). The game runs without them.
 - **Waiting for an import:** the griffin's FBX (`loop/REVIEW/creatures/Griffin/IMPORT.md`). Until then the griffin is a stand-in like the rest.
@@ -22,6 +22,8 @@ Answered Nov 10: the baseline commit was made (`fa99c80`); Meshy runs through th
 - **The Open Orb prompt is now the game's own button** at the bottom of the screen (Roblox's prompt hid whenever the cloud's middle was off screen, which could strand a new player). Say so if you'd rather have the world prompt back.
 - **`CLAUDE.md` still describes the Lift machine** in its Training paragraph ("not built yet: the Lob Rings replace this machine"). The Lob Rings are built now; the loop hasn't edited your rules file.
 - **One asset fails to load on every play test:** `rbxassetid://203785492` ("Asset type does not match requested type"). It was there before the loop started; not traced yet.
+
+- **Studio must be in the foreground for screenshots and clicks.** When its window is behind others it stops drawing, and the loop's screenshot, mouse and frame-rate tools hang (scripts still run). Twice today a check had to be skipped for that reason; each is marked "not seen" in the backlog.
 
 ## Tools (checked Nov 10)
 

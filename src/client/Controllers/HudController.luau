@@ -79,7 +79,16 @@ local function set(key: string, value: number)
 	stat.last = value
 end
 
-local function addStat(key: string, order: number, color: Color3, write: (number) -> string, popText: ((number) -> string)?)
+-- A stat row: its icon and its number once the icon's art is uploaded (shared/Assets), else its
+-- name in words and its number.
+local function addStat(key: string, order: number, color: Color3, iconKey: string, word: string, popText: ((number) -> string)?)
+	local hasIcon = Assets.has(iconKey)
+	local function write(v: number): string
+		if hasIcon then
+			return UiTheme.format(v)
+		end
+		return if word == "$" then `${UiTheme.format(v)}` else `{word} {UiTheme.format(v)}`
+	end
 	local label = Ui.text(gui, UiTheme.Font.Number, {
 		Name = key,
 		AnchorPoint = Vector2.new(0, 1),
@@ -92,6 +101,20 @@ local function addStat(key: string, order: number, color: Color3, write: (number
 	})
 	local stroke = label:FindFirstChildOfClass("UIStroke") :: UIStroke
 	stroke.Thickness = 3
+	if hasIcon then
+		-- the icon sits where the row starts; the number moves right to make room
+		local icon = Instance.new("ImageLabel")
+		icon.Name = "Icon"
+		icon.BackgroundTransparency = 1
+		icon.Image = Assets.id(iconKey)
+		icon.ScaleType = Enum.ScaleType.Fit
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		icon.Position = UDim2.new(0, 16, label.Position.Y.Scale - label.Size.Y.Scale / 2, label.Position.Y.Offset)
+		icon.Size = UDim2.fromScale(label.Size.Y.Scale, label.Size.Y.Scale)
+		icon.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		icon.Parent = gui
+		label.Position += UDim2.fromScale(0, 0) + UDim2.new(label.Size.Y.Scale * 0.62, 6, 0, 0)
+	end
 	local shown = Instance.new("NumberValue")
 	shown.Changed:Connect(function(v)
 		label.Text = write(v)
@@ -151,17 +174,11 @@ function HudController.Start()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 20
 
-	addStat("power", 1, UiTheme.Color.Power, function(v)
-		return `Lob Power {UiTheme.format(v)}`
-	end, nil)
-	addStat("stardust", 2, UiTheme.Color.Stardust, function(v)
-		return `Stardust {UiTheme.format(v)}`
-	end, function(gain)
+	addStat("power", 1, UiTheme.Color.Power, "Ui.Icon.Power", "Lob Power", nil)
+	addStat("stardust", 2, UiTheme.Color.Stardust, "Ui.Icon.Stardust", "Stardust", function(gain)
 		return `+{UiTheme.format(gain)}`
 	end)
-	addStat("cash", 3, UiTheme.Color.Cash, function(v)
-		return `${UiTheme.format(v)}`
-	end, function(gain)
+	addStat("cash", 3, UiTheme.Color.Cash, "Ui.Icon.Cash", "$", function(gain)
 		return `+${UiTheme.format(gain)}`
 	end)
 

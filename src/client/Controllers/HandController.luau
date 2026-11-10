@@ -61,10 +61,10 @@ local ORB = Color3.fromRGB(150, 240, 255)
 local ORB_DEEP = Color3.fromRGB(40, 70, 160)
 local INK = Color3.fromRGB(38, 44, 66)
 -- the navy tile every icon sits on (design board, Buttons and controls)
-local TILE_RIM = Color3.fromRGB(23, 34, 79)
-local TILE_FACE = Color3.fromRGB(42, 53, 102)
-local CASH = Color3.fromRGB(107, 235, 106)
-local GREEN = Color3.fromRGB(70, 207, 85)
+local TILE_RIM = UiTheme.Color.Navy
+local TILE_FACE = UiTheme.Color.Row
+local CASH = UiTheme.Color.Text -- (a price is a number: off-white; green is kept for "yes")
+local GREEN = UiTheme.Color.Yes
 local SLOT = 56 -- a slot's side, pixels ...
 local GAP = 8 -- ... the gap between slots ...
 local BOTTOM = 18 -- ... and the row's distance from the bottom of the screen
@@ -734,6 +734,15 @@ local function onHit(result: any)
 	lobToken += 1
 	local token = lobToken
 	refresh()
+	-- A result that came after the camera was already back (a slow connection) would hide the
+	-- row with nothing left to bring it back: once the ball-cam should be away, if it isn't,
+	-- the row returns.
+	task.delay(Tuning.Fungo.CONTACT_AT + Tuning.Fungo.CAMERA_BEAT + 0.6, function()
+		if lobbing and lobToken == token and not CameraController.IsActive() then
+			lobbing = false
+			refresh()
+		end
+	end)
 	task.delay(30, function() -- backup: a camera that never came back
 		if lobbing and lobToken == token then
 			lobbing = false
@@ -897,7 +906,7 @@ local function build()
 	sellButton.Size = UDim2.new(0.5, -15, 0, 36)
 	sellButton.ZIndex = 5
 	local sellRim = sellButton:FindFirstChildOfClass("UIStroke") :: UIStroke
-	sellRim.Color = CASH:Lerp(TILE_RIM, 0.45)
+	sellRim.Color = UiTheme.Color.Rim
 	card.Parent = gui
 	placeButton.Activated:Connect(function()
 		-- your next tap inside your home puts this one there (RevealController)
@@ -950,7 +959,7 @@ local function build()
 	caughtLabel.Text = "CAUGHT!"
 	caughtLabel.Visible = false
 	caughtStroke = Instance.new("UIStroke")
-	caughtStroke.Thickness = 4
+	caughtStroke.Thickness = 2.5
 	caughtStroke.Color = INK
 	caughtStroke.Parent = caughtLabel
 	caughtScale = Instance.new("UIScale")

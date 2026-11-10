@@ -58,8 +58,8 @@ local TipsController = require(script.Parent.TipsController)
 
 local player = Players.LocalPlayer
 
-local INK = Color3.fromRGB(38, 44, 66)
-local ORB = Color3.fromRGB(150, 240, 255)
+local INK = UiTheme.Color.Navy
+local ORB = UiTheme.Color.Rim
 local POP_SOUND = "rbxasset://sounds/electronicpingshort.wav"
 local CHECK = 0.2
 local ORB_Y = 10 -- the orb floats this high over the imprint, clear of the opener's head
@@ -100,8 +100,8 @@ local function label(parent: Instance, props: { [string]: any }): TextLabel
 		(t :: any)[k] = v
 	end
 	local s = Instance.new("UIStroke")
-	s.Thickness = 2
-	s.Color = INK
+	s.Thickness = 1.5
+	s.Color = UiTheme.Color.Stroke
 	s.Parent = t
 	t.Parent = parent
 	return t
@@ -1100,7 +1100,7 @@ local function build()
 	cc.CornerRadius = UDim.new(0.12, 0)
 	cc.Parent = card
 	local cs = Instance.new("UIStroke")
-	cs.Thickness = 3
+	cs.Thickness = 1.5
 	cs.Color = ORB
 	cs.Parent = card
 	cardTitle = label(card, { Size = UDim2.fromScale(0.9, 0.36), Position = UDim2.fromScale(0.05, 0.06), FontFace = UiTheme.Font.Banner, Text = "NEW CREATURE!" })
@@ -1131,11 +1131,12 @@ local function build()
 	flashGui.Parent = player:WaitForChild("PlayerGui")
 
 	-- the Open Orb button: bottom centre, over the hand slots, only while you can open one
-	openButton = Ui.button(gui, "Open Orb", UiTheme.Color.Yes)
+	openButton = Ui.button(gui, "Open Orb", UiTheme.Color.Navy)
+	Ui.stroke(openButton, UiTheme.Color.Accent, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	openButton.Name = "OpenOrb"
 	openButton.AnchorPoint = Vector2.new(0.5, 1)
 	openButton.Position = UDim2.new(0.5, 0, 1, -92)
-	openButton.Size = UDim2.fromOffset(230, 52)
+	openButton.Size = UDim2.fromOffset(200, 44)
 	openButton.Visible = false
 	openButton.Activated:Connect(function()
 		if canOpen() then

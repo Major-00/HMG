@@ -1,11 +1,12 @@
 --!strict
--- HudController (Nov 10): the light HUD (Design, UI rules).
---   * Bottom left, stacked: Lob Power (sky blue), Stardust (soft gold) and Cash (mint), each
---     counting up when it changes, with a "+N" that rises off Stardust and Cash when they grow.
---     One number format everywhere (UiTheme.format).
---   * Left side: the Index (the book), and the Shop under it. Right side: Creatures (the feather).
---     They only say they were pressed (IndexPressed, ShopPressed, CreaturesPressed); the menus
---     listen.
+-- HudController (Nov 10; restyled the same day to sit back): the light HUD (Design, UI rules).
+--   * Bottom left: one small dark pill holding Lob Power, Stardust and Cash. Each row is a small
+--     mark in its job's colour (its icon once uploaded), its number in off-white and its name
+--     in dim type. Only the mark carries colour, so the corner reads as one quiet block. Numbers
+--     count up when they change; a "+N" drifts off Stardust and Cash when they grow.
+--   * Left side: Index and Shop. Right side: Creatures and Settings. Four identical navy tiles
+--     (their icon once uploaded, else their name). They only say they were pressed
+--     (IndexPressed, ShopPressed, CreaturesPressed, SettingsPressed); the menus listen.
 --   * No Lob button, ever: tapping anywhere lobs.
 -- It also tells Ui when the screen is busy (a lob's flight or a scene), so toasts wait.
 -- Visual only: every number comes from the save.
@@ -28,7 +29,8 @@ local StateController = require(script.Parent.StateController)
 
 local player = Players.LocalPlayer
 
-local SIDE_BUTTON = 64
+local SIDE_BUTTON = 54
+local ROW = 26 -- a stat row's height
 local COUNT_TIME = 0.4
 
 local HudController = {}
@@ -36,6 +38,7 @@ local HudController = {}
 HudController.IndexPressed = Signal.new()
 HudController.ShopPressed = Signal.new()
 HudController.CreaturesPressed = Signal.new()
+HudController.SettingsPressed = Signal.new()
 
 type Stat = {
 	label: TextLabel,
@@ -43,24 +46,26 @@ type Stat = {
 	last: number?,
 	write: (number) -> string,
 	pop: ((number) -> string)?,
+	color: Color3,
 }
 
 local gui: ScreenGui
+local pill: Frame
 local stats: { [string]: Stat } = {}
 
 local function pop(stat: Stat, text: string)
 	local label = stat.label
 	-- just after the number, as a child of its label, so it sits right on any screen
 	local t = Ui.text(label, UiTheme.Font.Number, {
-		Position = UDim2.new(0, label.TextBounds.X + 12, 0.1, 0),
-		Size = UDim2.new(0, 160, 0.8, 0),
+		Position = UDim2.new(0, label.TextBounds.X + 10, 0, 0),
+		Size = UDim2.new(0, 120, 1, 0),
 		Text = text,
-		TextColor3 = label.TextColor3,
+		TextColor3 = stat.color,
 		TextXAlignment = Enum.TextXAlignment.Left,
-	})
+	}, true)
 	local stroke = t:FindFirstChildOfClass("UIStroke") :: UIStroke
 	local info = TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	TweenService:Create(t, info, { Position = t.Position + UDim2.fromOffset(46, 0), TextTransparency = 1 }):Play()
+	TweenService:Create(t, info, { Position = t.Position + UDim2.fromOffset(40, 0), TextTransparency = 1 }):Play()
 	TweenService:Create(stroke, info, { Transparency = 1 }):Play()
 	task.delay(0.95, t.Destroy, t)
 end
@@ -79,87 +84,101 @@ local function set(key: string, value: number)
 	stat.last = value
 end
 
--- A stat row: its icon and its number once the icon's art is uploaded (shared/Assets), else its
--- name in words and its number.
-local function addStat(key: string, order: number, color: Color3, iconKey: string, word: string, popText: ((number) -> string)?)
-	local hasIcon = Assets.has(iconKey)
-	local function write(v: number): string
-		if hasIcon then
-			return UiTheme.format(v)
-		end
-		return if word == "$" then `${UiTheme.format(v)}` else `{word} {UiTheme.format(v)}`
-	end
-	local label = Ui.text(gui, UiTheme.Font.Number, {
-		Name = key,
-		AnchorPoint = Vector2.new(0, 1),
-		-- three rows up from the bottom-left corner
-		Position = UDim2.new(0, 16, 1 - 0.07 * (3 - order), -12),
-		Size = UDim2.fromScale(0.34, 0.068),
-		Text = "",
-		TextColor3 = color,
-		TextXAlignment = Enum.TextXAlignment.Left,
-	})
-	local stroke = label:FindFirstChildOfClass("UIStroke") :: UIStroke
-	stroke.Thickness = 3
-	if hasIcon then
-		-- the icon sits where the row starts; the number moves right to make room
+-- A stat row in the pill: a small mark in the job's colour (or its icon), the number, the name.
+local function addStat(key: string, order: number, color: Color3, iconKey: string, name: string, prefix: string, popText: ((number) -> string)?)
+	local y = 8 + (order - 1) * ROW
+	if Assets.has(iconKey) then
 		local icon = Instance.new("ImageLabel")
-		icon.Name = "Icon"
+		icon.Name = key .. "Icon"
 		icon.BackgroundTransparency = 1
 		icon.Image = Assets.id(iconKey)
 		icon.ScaleType = Enum.ScaleType.Fit
-		icon.AnchorPoint = Vector2.new(0, 0.5)
-		icon.Position = UDim2.new(0, 16, label.Position.Y.Scale - label.Size.Y.Scale / 2, label.Position.Y.Offset)
-		icon.Size = UDim2.fromScale(label.Size.Y.Scale, label.Size.Y.Scale)
-		icon.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		icon.Parent = gui
-		label.Position += UDim2.fromScale(0, 0) + UDim2.new(label.Size.Y.Scale * 0.62, 6, 0, 0)
+		icon.Position = UDim2.fromOffset(10, y + 2)
+		icon.Size = UDim2.fromOffset(ROW - 4, ROW - 4)
+		icon.Parent = pill
+	else
+		local dot = Instance.new("Frame")
+		dot.Name = key .. "Dot"
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Position = UDim2.fromOffset(10 + (ROW - 4) / 2, y + ROW / 2)
+		dot.Size = UDim2.fromOffset(10, 10)
+		dot.BackgroundColor3 = color
+		dot.BorderSizePixel = 0
+		Ui.corner(dot, 5)
+		dot.Parent = pill
+	end
+	local label = Ui.text(pill, UiTheme.Font.Number, {
+		Name = key,
+		Position = UDim2.fromOffset(10 + ROW + 2, y + 2),
+		Size = UDim2.new(0, 84, 0, ROW - 4),
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	Ui.text(pill, UiTheme.Font.Body, {
+		Name = key .. "Name",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, y + 6),
+		Size = UDim2.new(0, 72, 0, ROW - 12),
+		Text = name,
+		TextColor3 = UiTheme.Color.TextDim,
+		TextXAlignment = Enum.TextXAlignment.Right,
+	})
+	local function write(v: number): string
+		return prefix .. UiTheme.format(v)
 	end
 	local shown = Instance.new("NumberValue")
 	shown.Changed:Connect(function(v)
 		label.Text = write(v)
 	end)
-	stats[key] = { label = label, shown = shown, write = write, pop = popText }
+	stats[key] = { label = label, shown = shown, write = write, pop = popText, color = color }
 end
 
+-- The four side buttons are one design: a navy tile with its icon, or its name until the art is in.
 local function sideButton(name: string, assetKey: string, word: string, position: UDim2, anchor: Vector2, pressed: any)
-	local button: GuiButton
-	if Assets.has(assetKey) then
-		local image = Instance.new("ImageButton")
-		image.BackgroundTransparency = 1
-		image.Image = Assets.id(assetKey)
-		image.ScaleType = Enum.ScaleType.Fit
-		button = image
-	else
-		-- no art yet: the navy tile with its name
-		local plain = Instance.new("TextButton")
-		plain.BackgroundColor3 = UiTheme.Color.Navy
-		plain.AutoButtonColor = false
-		plain.FontFace = UiTheme.Font.Title
-		plain.Text = word
-		plain.TextScaled = true
-		plain.TextColor3 = UiTheme.Color.Text
-		Ui.corner(plain, 14)
-		Ui.stroke(plain, UiTheme.Color.NavyLight, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		local pad = Instance.new("UIPadding")
-		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6)
-		pad.Parent = plain
-		button = plain
-	end
+	local button = Instance.new("TextButton")
 	button.Name = name
 	button.AnchorPoint = anchor
 	button.Position = position
 	button.Size = UDim2.fromOffset(SIDE_BUTTON, SIDE_BUTTON)
+	button.BackgroundColor3 = UiTheme.Color.Navy
+	button.BackgroundTransparency = 0.12
+	button.AutoButtonColor = false
+	button.Text = ""
+	Ui.corner(button, 14)
+	Ui.stroke(button, UiTheme.Color.Rim, 1.5).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	if Assets.has(assetKey) then
+		local image = Instance.new("ImageLabel")
+		image.BackgroundTransparency = 1
+		image.Image = Assets.id(assetKey)
+		image.ScaleType = Enum.ScaleType.Fit
+		image.AnchorPoint = Vector2.new(0.5, 0.5)
+		image.Position = UDim2.fromScale(0.5, 0.5)
+		image.Size = UDim2.fromScale(0.72, 0.72)
+		image.Parent = button
+	else
+		Ui.text(button, UiTheme.Font.Title, {
+			Position = UDim2.fromScale(0.1, 0.3),
+			Size = UDim2.fromScale(0.8, 0.4),
+			Text = word,
+		})
+	end
 	local scale = Instance.new("UIScale")
 	scale.Parent = button
+	local press = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	button.MouseEnter:Connect(function()
+		button.BackgroundColor3 = UiTheme.Color.RowHover
+	end)
 	button.MouseButton1Down:Connect(function()
-		scale.Scale = 0.92
+		TweenService:Create(scale, press, { Scale = 0.92 }):Play()
 	end)
 	local function up()
-		scale.Scale = 1
+		TweenService:Create(scale, press, { Scale = 1 }):Play()
 	end
 	button.MouseButton1Up:Connect(up)
-	button.MouseLeave:Connect(up)
+	button.MouseLeave:Connect(function()
+		up()
+		button.BackgroundColor3 = UiTheme.Color.Navy
+	end)
 	button.Activated:Connect(function()
 		pressed:Fire()
 	end)
@@ -174,18 +193,26 @@ function HudController.Start()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 20
 
-	addStat("power", 1, UiTheme.Color.Power, "Ui.Icon.Power", "Lob Power", nil)
-	addStat("stardust", 2, UiTheme.Color.Stardust, "Ui.Icon.Stardust", "Stardust", function(gain)
+	pill = Ui.tile(gui, {
+		Name = "Stats",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 14, 1, -14),
+		Size = UDim2.fromOffset(196, 16 + ROW * 3),
+		BackgroundTransparency = 0.18,
+	})
+	addStat("power", 1, UiTheme.Color.Power, "Ui.Icon.Power", "Lob Power", "", nil)
+	addStat("stardust", 2, UiTheme.Color.Stardust, "Ui.Icon.Stardust", "Stardust", "", function(gain)
 		return `+{UiTheme.format(gain)}`
 	end)
-	addStat("cash", 3, UiTheme.Color.Cash, "Ui.Icon.Cash", "$", function(gain)
+	addStat("cash", 3, UiTheme.Color.Cash, "Ui.Icon.Cash", "Cash", "$", function(gain)
 		return `+${UiTheme.format(gain)}`
 	end)
 
-	local gap = SIDE_BUTTON / 2 + 6
-	sideButton("IndexButton", "Ui.Button.Index", "Index", UDim2.new(0, 16, 0.5, -gap), Vector2.new(0, 0.5), HudController.IndexPressed)
-	sideButton("ShopButton", "Ui.Button.Shop", "Shop", UDim2.new(0, 16, 0.5, gap), Vector2.new(0, 0.5), HudController.ShopPressed)
-	sideButton("CreaturesButton", "Ui.Button.Creatures", "Creatures", UDim2.new(1, -16, 0.5, 0), Vector2.new(1, 0.5), HudController.CreaturesPressed)
+	local gap = SIDE_BUTTON / 2 + 5
+	sideButton("IndexButton", "Ui.Button.Index2", "Index", UDim2.new(0, 14, 0.5, -gap), Vector2.new(0, 0.5), HudController.IndexPressed)
+	sideButton("ShopButton", "Ui.Button.Shop2", "Shop", UDim2.new(0, 14, 0.5, gap), Vector2.new(0, 0.5), HudController.ShopPressed)
+	sideButton("CreaturesButton", "Ui.Button.Creatures2", "Creatures", UDim2.new(1, -14, 0.5, -gap), Vector2.new(1, 0.5), HudController.CreaturesPressed)
+	sideButton("SettingsButton", "Ui.Button.Settings2", "Settings", UDim2.new(1, -14, 0.5, gap), Vector2.new(1, 0.5), HudController.SettingsPressed)
 
 	gui.Parent = player:WaitForChild("PlayerGui")
 

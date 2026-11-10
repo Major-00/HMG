@@ -47,7 +47,7 @@ local function label(parent: Instance, props: { [string]: any }, stroke: Color3?
 		(t :: any)[k] = v
 	end
 	local s = Instance.new("UIStroke")
-	s.Thickness = 3
+	s.Thickness = 2
 	s.Color = stroke or INK
 	s.Parent = t
 	t.Parent = parent

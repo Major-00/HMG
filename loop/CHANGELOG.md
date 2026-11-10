@@ -2,6 +2,14 @@
 
 Written so it can be pasted into a chat with Claude to update the Game Plan doc. Newest first.
 
+## Nov 10: the quiet UI
+
+- **Changed: the whole UI was restyled** after the first pass read as too bright and too mixed. One deep navy surface for everything, off-white type with no outlines on menus, one soft sky-blue accent for what is selected or on, job colours only as small marks, green only on what you can buy now.
+- **Changed: the HUD.** The three stats are one small dark pill (a coloured dot, the number, the name). The side buttons are four identical navy tiles: Index and Shop on the left, Creatures and Settings on the right.
+- **Built: a Settings menu**: sound level (0 to 5), sound effects, music (kept for later), fewer effects, hide others' creatures. Saved per player.
+- **Built: menus react**: buttons lighten and press, rows lift, switches slide, Escape or a tap outside closes, one menu at a time.
+- **To paint into Design (UI rules):** "Chunky and blocky panels", "illustrated buttons, not flat" and coloured stat text no longer describe the UI. The new rules are in `loop/REVIEW/ui_quiet/README.md`.
+
 ## Nov 10: Most Creatures and Top Cash
 
 - **Built:** a Ranks menu (a button on the Creatures menu) with Most Creatures and Top Cash, the top five of each and your own rank.

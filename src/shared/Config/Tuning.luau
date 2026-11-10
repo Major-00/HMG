@@ -346,6 +346,9 @@ local Tuning = {
 		-- Reveal Cloud it opens as one you don't own yet (save `mythicDry`).
 		MYTHIC_PITY = 700,
 		FULL_FROM = 3, -- rarity rank that plays the full POV (Rare and up); lower ones get the short one
+		-- Once a save has caught this many, its Common and Uncommon catches play quick
+		-- (Reveal.QUICK): the long look-around earns its time on the rare ones.
+		QUICK_AFTER = 5,
 	},
 
 	-- Hand slots (Nov 9; they replace the Orbag): what you carry. A caught orb takes a slot, stays
@@ -428,6 +431,7 @@ local Tuning = {
 
 	Reveal = {
 		SHORT = 1, -- seconds for a landing with no catch
+		QUICK = 0.6, -- a quick catch plays in this share of the time (Catch.QUICK_AFTER)
 		CATCH = 3, -- seconds for the short POV of a low catch (Common, Uncommon): the same scene, tighter
 		FULL = 5.5, -- (old fixed length; the POV catch is now timed by LOOK, Formulas.catchBeats)
 		-- The POV catch's pace (Nov 7, slowed: the look-around is the suspense). Seconds; the

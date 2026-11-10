@@ -74,6 +74,13 @@ local function muted(): boolean
 	return data ~= nil and data.settings ~= nil and data.settings.sfx == false
 end
 
+-- The player's sound level (Settings): 0 to 5 in the save, 4 by default; 1 here is that default.
+local function level(): number
+	local data = state and state.Get()
+	local v = data and data.settings and data.settings.volume
+	return if type(v) == "number" then math.clamp(v, 0, 5) / 4 else 1
+end
+
 local function make(name: string, volume: number?, speed: number?): Sound?
 	local id, gain = resolve(name)
 	if id == "" or muted() then
@@ -82,7 +89,7 @@ local function make(name: string, volume: number?, speed: number?): Sound?
 	local s = Instance.new("Sound")
 	s.Name = "Sfx_" .. name
 	s.SoundId = id
-	s.Volume = math.min((volume or 0.6) * gain, 10)
+	s.Volume = math.min((volume or 0.6) * gain * level(), 10)
 	s.PlaybackSpeed = speed or 1
 	s.Parent = SoundService
 	return s

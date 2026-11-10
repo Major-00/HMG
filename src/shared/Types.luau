@@ -63,6 +63,7 @@ export type PlayerData = {
 		music: boolean,
 		sfx: boolean,
 		lowGraphics: boolean,
+		volume: number, -- sound level, 0 (silent) to 5
 		hideOthers: boolean, -- don't draw other players' creatures (off by default)
 	},
 

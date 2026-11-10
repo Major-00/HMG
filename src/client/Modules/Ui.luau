@@ -1,9 +1,12 @@
 --!strict
 -- Ui: the few building blocks every screen is made of, so they all look like one game (Design,
 -- UI rules, Nov 9; fonts and colours from shared/UiTheme). Plain faces: no stud texture.
---   Ui.text(parent, font, props)        -> a TextLabel with the dark outline
---   Ui.tile(parent, props)              -> the deep-navy rounded tile
---   Ui.button(parent, label, color)     -> a rounded button that presses in when tapped
+--   Ui.text(parent, font, props, outline?) -> a TextLabel (a thin dark edge only over the world)
+--   Ui.tile(parent, props)              -> the deep-navy rounded tile with its thin rim
+--   Ui.row(parent, props)               -> a row or card on a menu; lifts under the pointer
+--   Ui.button(parent, label, color)     -> a rounded button; lightens under the pointer, presses in
+--   Ui.toggle(parent, on, changed)      -> an on/off switch
+--   Ui.stepper(parent, steps, level, changed) -> minus, a bar of pips, plus (volume)
 --   Ui.panel(name, title)               -> a menu: navy panel, title strip, red Close. Returns
 --        { gui, body, Open(), Close(), IsOpen(), Closed (Signal) }. While it's open a tap
 --        outside closes it, and no tap reaches the game (so nothing lobs behind a menu).
@@ -14,6 +17,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Signal = require(Shared:WaitForChild("Signal"))
@@ -45,7 +49,9 @@ function Ui.stroke(target: Instance, color: Color3, thickness: number): UIStroke
 	return s
 end
 
-function Ui.text(parent: Instance, font: Font, props: { [string]: any }): TextLabel
+-- Text has no outline on a menu (it sits on navy and reads by contrast). Over the world, where
+-- anything can be behind it, pass outline = true for a thin dark edge.
+function Ui.text(parent: Instance, font: Font, props: { [string]: any }, outline: boolean?): TextLabel
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
 	t.FontFace = font
@@ -54,7 +60,9 @@ function Ui.text(parent: Instance, font: Font, props: { [string]: any }): TextLa
 	for k, v in props do
 		(t :: any)[k] = v
 	end
-	Ui.stroke(t, UiTheme.Color.Stroke, 2)
+	if outline then
+		Ui.stroke(t, UiTheme.Color.Stroke, 1.5).Transparency = 0.15
+	end
 	t.Parent = parent
 	return t
 end
@@ -68,13 +76,31 @@ function Ui.tile(parent: Instance, props: { [string]: any }): Frame
 	end
 	Ui.corner(f, 12)
 	local rim = Instance.new("UIStroke")
-	rim.Color = UiTheme.Color.NavyLight
-	rim.Thickness = 3
+	rim.Color = UiTheme.Color.Rim
+	rim.Thickness = 1.5
 	rim.Parent = f
 	f.Parent = parent
 	return f
 end
 
+-- A row or card on a menu: a shade lighter than the menu, and it lifts a little under the pointer.
+function Ui.row(parent: Instance, props: { [string]: any }): Frame
+	local f = Ui.tile(parent, props)
+	f.BackgroundColor3 = UiTheme.Color.Row
+	local rim = f:FindFirstChildOfClass("UIStroke") :: UIStroke
+	rim.Transparency = 0.5
+	f.MouseEnter:Connect(function()
+		f.BackgroundColor3 = UiTheme.Color.RowHover
+	end)
+	f.MouseLeave:Connect(function()
+		f.BackgroundColor3 = UiTheme.Color.Row
+	end)
+	return f
+end
+
+-- A button. Its colour says its job: NavyLight for an everyday one, Yes for the one that spends
+-- or confirms, Close for closing. It lightens under the pointer and presses in when tapped.
+-- Ui.paint(button, color) changes its colour later (hover follows it).
 function Ui.button(parent: Instance, label: string, color: Color3): TextButton
 	local b = Instance.new("TextButton")
 	b.BackgroundColor3 = color
@@ -84,32 +110,143 @@ function Ui.button(parent: Instance, label: string, color: Color3): TextButton
 	b.Text = label
 	b.TextScaled = true
 	b.TextColor3 = UiTheme.Color.Text
+	b:SetAttribute("Base", color)
 	Ui.corner(b, 10)
-	local rim = Instance.new("UIStroke")
-	rim.Color = color:Lerp(Color3.new(0, 0, 0), 0.35)
-	rim.Thickness = 3
-	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	rim.Parent = b
 	local pad = Instance.new("UIPadding")
-	pad.PaddingTop, pad.PaddingBottom = UDim.new(0.16, 0), UDim.new(0.16, 0)
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0.2, 0), UDim.new(0.2, 0)
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
 	pad.Parent = b
 	local scale = Instance.new("UIScale")
 	scale.Parent = b
+	local press = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	b.MouseEnter:Connect(function()
+		if b.Active then
+			b.BackgroundColor3 = (b:GetAttribute("Base") :: Color3):Lerp(Color3.new(1, 1, 1), 0.12)
+		end
+	end)
 	b.MouseButton1Down:Connect(function()
-		scale.Scale = 0.94
+		if b.Active then
+			TweenService:Create(scale, press, { Scale = 0.94 }):Play()
+		end
 	end)
 	local function up()
-		scale.Scale = 1
+		TweenService:Create(scale, press, { Scale = 1 }):Play()
 	end
 	b.MouseButton1Up:Connect(up)
-	b.MouseLeave:Connect(up)
+	b.MouseLeave:Connect(function()
+		up()
+		b.BackgroundColor3 = b:GetAttribute("Base") :: Color3
+	end)
 	b.Activated:Connect(function()
 		Sfx.play("click", 0.5)
 	end)
 	b.Parent = parent
 	return b
 end
+
+function Ui.paint(button: GuiButton, color: Color3)
+	button:SetAttribute("Base", color)
+	button.BackgroundColor3 = color
+end
+
+-- An on/off switch: a pill track with a knob that slides, sky blue when on. `set(on)` moves it;
+-- `changed(on)` fires when the player flips it.
+function Ui.toggle(parent: Instance, on: boolean, changed: (boolean) -> ()): (TextButton, (boolean) -> ())
+	local track = Instance.new("TextButton")
+	track.Name = "Toggle"
+	track.AutoButtonColor = false
+	track.Text = ""
+	track.Size = UDim2.fromOffset(58, 30)
+	track.BorderSizePixel = 0
+	Ui.corner(track, 15)
+	local knob = Instance.new("Frame")
+	knob.Name = "Knob"
+	knob.AnchorPoint = Vector2.new(0.5, 0.5)
+	knob.Size = UDim2.fromOffset(22, 22)
+	knob.BackgroundColor3 = UiTheme.Color.Text
+	knob.BorderSizePixel = 0
+	Ui.corner(knob, 11)
+	knob.Parent = track
+	local state = on
+	local function show(animate: boolean)
+		local color = if state then UiTheme.Color.Accent else UiTheme.Color.NavyLight
+		local at = UDim2.new(if state then 1 else 0, if state then -15 else 15, 0.5, 0)
+		if animate then
+			local info = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			TweenService:Create(track, info, { BackgroundColor3 = color }):Play()
+			TweenService:Create(knob, info, { Position = at }):Play()
+		else
+			track.BackgroundColor3 = color
+			knob.Position = at
+		end
+	end
+	show(false)
+	track.Activated:Connect(function()
+		state = not state
+		show(true)
+		Sfx.play("click", 0.5)
+		changed(state)
+	end)
+	track.Parent = parent
+	return track, function(value: boolean)
+		state = value
+		show(true)
+	end
+end
+
+-- A stepper for a level from 0 to `steps`: a minus button, a bar of pips, a plus button.
+-- `changed(level)` fires when the player steps it; the returned function sets it.
+function Ui.stepper(parent: Instance, steps: number, level: number, changed: (number) -> ()): (Frame, (number) -> ())
+	local holder = Instance.new("Frame")
+	holder.Name = "Stepper"
+	holder.BackgroundTransparency = 1
+	holder.Size = UDim2.fromOffset(34 + 8 + steps * 14 + 8 + 34, 34)
+	local pips: { Frame } = {}
+	local value = math.clamp(level, 0, steps)
+	local function show()
+		for i, pip in pips do
+			pip.BackgroundColor3 = if i <= value then UiTheme.Color.Accent else UiTheme.Color.NavyLight
+		end
+	end
+	local function step(by: number)
+		local nextValue = math.clamp(value + by, 0, steps)
+		if nextValue ~= value then
+			value = nextValue
+			show()
+			changed(value)
+		end
+	end
+	local minus = Ui.button(holder, "-", UiTheme.Color.NavyLight)
+	minus.Size = UDim2.fromOffset(34, 34)
+	minus.Activated:Connect(function()
+		step(-1)
+	end)
+	for i = 1, steps do
+		local pip = Instance.new("Frame")
+		pip.AnchorPoint = Vector2.new(0, 0.5)
+		pip.Position = UDim2.new(0, 34 + 8 + (i - 1) * 14, 0.5, 0)
+		pip.Size = UDim2.fromOffset(10, 8 + i * 1.6) -- the bar climbs, like a volume meter
+		pip.BorderSizePixel = 0
+		Ui.corner(pip, 3)
+		pip.Parent = holder
+		pips[i] = pip
+	end
+	local plus = Ui.button(holder, "+", UiTheme.Color.NavyLight)
+	plus.AnchorPoint = Vector2.new(1, 0)
+	plus.Position = UDim2.fromScale(1, 0)
+	plus.Size = UDim2.fromOffset(34, 34)
+	plus.Activated:Connect(function()
+		step(1)
+	end)
+	show()
+	holder.Parent = parent
+	return holder, function(v: number)
+		value = math.clamp(v, 0, steps)
+		show()
+	end
+end
+
+local openPanel: any = nil -- the menu that's open, if one is
 
 export type Panel = {
 	gui: ScreenGui,
@@ -133,7 +270,7 @@ function Ui.panel(name: string, title: string): Panel
 	backdrop.Name = "Backdrop"
 	backdrop.Size = UDim2.fromScale(1, 1)
 	backdrop.BackgroundColor3 = Color3.new(0, 0, 0)
-	backdrop.BackgroundTransparency = 0.55
+	backdrop.BackgroundTransparency = 0.6
 	backdrop.AutoButtonColor = false
 	backdrop.Text = ""
 	backdrop.Parent = gui
@@ -153,16 +290,26 @@ function Ui.panel(name: string, title: string): Panel
 
 	Ui.text(frame, UiTheme.Font.Title, {
 		Name = "Title",
-		Position = UDim2.new(0, 18, 0, 10),
-		Size = UDim2.new(1, -90, 0, 38),
+		Position = UDim2.new(0, 20, 0, 14),
+		Size = UDim2.new(1, -90, 0, 30),
 		Text = title,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
-	local close = Ui.button(frame, "X", UiTheme.Color.Close)
+	-- Close is a quiet round button; red only when the pointer is on it
+	local close = Ui.button(frame, "X", UiTheme.Color.NavyLight)
 	close.Name = "Close"
+	close.TextColor3 = UiTheme.Color.TextDim
 	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.new(1, -12, 0, 10)
-	close.Size = UDim2.fromOffset(42, 38)
+	close.Position = UDim2.new(1, -14, 0, 12)
+	close.Size = UDim2.fromOffset(34, 34)
+	Ui.corner(close, 17)
+	close.MouseEnter:Connect(function()
+		close.BackgroundColor3 = UiTheme.Color.Close
+		close.TextColor3 = UiTheme.Color.Text
+	end)
+	close.MouseLeave:Connect(function()
+		close.TextColor3 = UiTheme.Color.TextDim
+	end)
 
 	local body = Instance.new("Frame")
 	body.Name = "Body"
@@ -186,6 +333,10 @@ function Ui.panel(name: string, title: string): Panel
 			if gui.Enabled then
 				return
 			end
+			if openPanel then
+				openPanel.Close() -- one menu at a time
+			end
+			openPanel = panel
 			gui.Enabled = true
 			Sfx.play("open", 0.45)
 			scale.Scale = 0.85
@@ -196,6 +347,9 @@ function Ui.panel(name: string, title: string): Panel
 				return
 			end
 			gui.Enabled = false
+			if openPanel == panel then
+				openPanel = nil
+			end
 			Sfx.play("close", 0.45)
 			closed:Fire()
 		end,
@@ -204,6 +358,13 @@ function Ui.panel(name: string, title: string): Panel
 	backdrop.Activated:Connect(panel.Close)
 	return panel
 end
+
+-- Escape (or B on a controller) closes the open menu.
+UserInputService.InputBegan:Connect(function(input)
+	if openPanel and (input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.ButtonB) then
+		openPanel.Close()
+	end
+end)
 
 -- Toasts: a queue in the top-right corner, one at a time, never over a lob or a scene.
 local TOAST_TIME = 4
@@ -234,16 +395,16 @@ local function nextToast()
 		Name = "Toast",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1.4, 0, 0, 12),
-		Size = UDim2.new(0.3, 0, 0, 52),
+		Size = UDim2.new(0.28, 0, 0, 44),
 		Active = true,
 	})
 	local limit = Instance.new("UISizeConstraint")
-	limit.MinSize = Vector2.new(250, 52)
+	limit.MinSize = Vector2.new(240, 44)
 	limit.Parent = tile
 	local hasButton = item.button ~= nil
 	Ui.text(tile, UiTheme.Font.Title, {
-		Position = UDim2.new(0, 12, 0, 8),
-		Size = UDim2.new(1, if hasButton then -112 else -24, 1, -16),
+		Position = UDim2.new(0, 14, 0, 11),
+		Size = UDim2.new(1, if hasButton then -112 else -28, 1, -22),
 		Text = item.text,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	})
@@ -267,7 +428,7 @@ local function nextToast()
 		local b = Ui.button(tile, item.button, UiTheme.Color.Yes)
 		b.AnchorPoint = Vector2.new(1, 0.5)
 		b.Position = UDim2.new(1, -10, 0.5, 0)
-		b.Size = UDim2.fromOffset(86, 36)
+		b.Size = UDim2.fromOffset(80, 30)
 		b.Activated:Connect(function()
 			if item.onPress then
 				item.onPress()

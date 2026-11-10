@@ -61,6 +61,7 @@ export type Catch = {
 	rank: number, -- 1 (Common) to 6 (Mythic)
 	biomeIndex: number, -- where it was caught
 	full: boolean, -- plays the full POV (Formulas.revealTime)
+	quick: boolean, -- a Common or Uncommon once you've seen a few: the POV plays faster
 	first: boolean, -- the player's first catch ever
 	orbId: number, -- the orb it went into, now in a hand slot (save `orbag`)
 }

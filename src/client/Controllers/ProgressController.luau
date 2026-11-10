@@ -27,9 +27,10 @@ local BallController = require(script.Parent.BallController)
 local StateController = require(script.Parent.StateController)
 
 local player = Players.LocalPlayer
-local ORB = Color3.fromRGB(150, 240, 255) -- the orb's glow
-local ORB_DEEP = Color3.fromRGB(40, 70, 160) -- its outline
-local NEW = Color3.fromRGB(120, 255, 170) -- a biome reached for the first time
+-- Banners sit over the world: off-white with a thin dark edge, and the one accent for what's new.
+local ORB = UiTheme.Color.Text
+local ORB_DEEP = UiTheme.Color.Stroke
+local NEW = UiTheme.Color.Accent -- a biome reached for the first time
 
 local ProgressController = {}
 
@@ -53,7 +54,7 @@ local function label(parent: Instance, font: Font, props: { [string]: any }): Te
 		(t :: any)[k] = v
 	end
 	local s = Instance.new("UIStroke")
-	s.Thickness = 3
+	s.Thickness = 2
 	s.Color = UiTheme.Color.Stroke
 	s.Parent = t
 	t.Parent = parent
@@ -217,7 +218,7 @@ local function build()
 		local s = t:FindFirstChildOfClass("UIStroke")
 		if s then
 			s.Color = ORB_DEEP
-			s.Thickness = 4
+			s.Thickness = 2.5
 		end
 		return t
 	end
@@ -225,13 +226,13 @@ local function build()
 		Name = "Flight",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0.2),
-		Size = UDim2.fromScale(0.34, 0.05),
-		TextColor3 = ORB,
+		Size = UDim2.fromScale(0.3, 0.04),
+		TextColor3 = UiTheme.Color.TextDim,
 		Visible = false,
 	})
-	landLabel = banner({ Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromScale(0.4, 0.1), TextColor3 = UiTheme.Color.Power })
+	landLabel = banner({ Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromScale(0.34, 0.08), TextColor3 = UiTheme.Color.Text })
 	landSub = banner({ Position = UDim2.fromScale(0.5, 0.41), Size = UDim2.fromScale(0.3, 0.06), TextColor3 = UiTheme.Color.Gold })
-	biomeLuck = banner({ Position = UDim2.fromScale(0.5, 0.03), Size = UDim2.fromScale(0.28, 0.075), TextColor3 = ORB })
+	biomeLuck = banner({ Position = UDim2.fromScale(0.5, 0.04), Size = UDim2.fromScale(0.24, 0.06), TextColor3 = UiTheme.Color.Accent })
 	biomeName = banner({ Position = UDim2.fromScale(0.5, 0.11), Size = UDim2.fromScale(0.36, 0.055), TextColor3 = Color3.new(1, 1, 1) })
 
 	gui.Parent = player:WaitForChild("PlayerGui")

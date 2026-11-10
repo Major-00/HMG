@@ -35,6 +35,7 @@ local Template: Types.PlayerData = {
 		sfx = true,
 		lowGraphics = false,
 		hideOthers = false,
+		volume = 4, -- sound level, 0 to 5
 	},
 
 	lifetime = {

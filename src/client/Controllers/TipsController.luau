@@ -101,14 +101,15 @@ function TipsController.Start()
 	tile = Ui.tile(gui, {
 		Name = "Tip",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.14),
-		Size = UDim2.fromScale(0.56, 0.085),
+		Position = UDim2.fromScale(0.5, 0.13),
+		Size = UDim2.fromScale(0.42, 0.066),
+		BackgroundTransparency = 0.12,
 		Visible = false,
 	})
 	Instance.new("UIScale").Parent = tile
 	label = Ui.text(tile, UiTheme.Font.Tip, {
-		Position = UDim2.fromScale(0.03, 0.16),
-		Size = UDim2.fromScale(0.94, 0.68),
+		Position = UDim2.fromScale(0.04, 0.22),
+		Size = UDim2.fromScale(0.92, 0.56),
 		Text = "",
 	})
 	gui.Parent = player:WaitForChild("PlayerGui")

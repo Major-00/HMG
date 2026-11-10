@@ -45,6 +45,13 @@ local IDS: { [string]: number } = {
 	["Sfx.Hands.Full"] = 0, -- HandsFull.mp3: hands full
 
 	-- HUD art
+	-- The four side buttons, second pass (Nov 10): one quiet set, an off-white line icon each, on
+	-- the HUD's own navy tile. Until they're uploaded the tiles show their names.
+	["Ui.Button.Index2"] = 0,
+	["Ui.Button.Shop2"] = 0,
+	["Ui.Button.Creatures2"] = 0,
+	["Ui.Button.Settings2"] = 0,
+	-- The first pass's art (the bright book and feather, the red basket): not used by the HUD now.
 	["Ui.Button.Index"] = 135272662806870, -- the book
 	["Ui.Button.Creatures"] = 120374136506592, -- the feather
 	["Ui.Button.Shop"] = 0, -- the red basket

@@ -136,58 +136,58 @@ refreshCreatures = function()
 	end
 	for order, c in list do
 		local r = rarityOf(c.rank)
-		local tile = Ui.tile(creaturesList, {
+		local tile = Ui.row(creaturesList, {
 			LayoutOrder = order,
-			Size = UDim2.new(1, 0, 0, 58),
-			BackgroundColor3 = UiTheme.Color.NavyLight:Lerp(UiTheme.Color.Navy, 0.5),
+			Size = UDim2.new(1, 0, 0, 56),
 		})
 		local chip = Instance.new("Frame")
-		chip.Position = UDim2.new(0, 10, 0.5, -19)
-		chip.Size = UDim2.fromOffset(38, 38)
+		-- the rarity (or gold) as one small mark, not a block
+		chip.Position = UDim2.new(0, 16, 0.5, -7)
+		chip.Size = UDim2.fromOffset(14, 14)
 		chip.BackgroundColor3 = if c.golden then UiTheme.Color.Gold else r.color
 		chip.BorderSizePixel = 0
-		Ui.corner(chip, 9)
+		Ui.corner(chip, 7)
 		chip.Parent = tile
 		Ui.text(tile, UiTheme.Font.Title, {
-			Position = UDim2.new(0, 58, 0, 6),
-			Size = UDim2.new(0.5, -58, 0, 26),
+			Position = UDim2.new(0, 42, 0, 9),
+			Size = UDim2.new(0.5, -42, 0, 22),
 			Text = Creatures.name(c.species, c.golden),
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		local where = if c.x ~= nil then "at home" else "in your hands"
 		local line = `{r.displayName}  ·  +${UiTheme.format(Formulas.creatureCash(c))} a second  ·  {where}`
 		Ui.text(tile, UiTheme.Font.Body, {
-			Position = UDim2.new(0, 58, 0, 32),
-			Size = UDim2.new(0.62, -58, 0, 20),
+			Position = UDim2.new(0, 42, 0, 33),
+			Size = UDim2.new(0.62, -42, 0, 16),
 			Text = if lowest[c.id] then line .. "  ·  lowest earner" else line,
-			TextColor3 = if lowest[c.id] then UiTheme.Color.Stardust else UiTheme.Color.TextDim,
+			TextColor3 = if lowest[c.id] then UiTheme.Color.Text else UiTheme.Color.TextDim,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		local price = if c.locked then 0 else Formulas.sellPrice(c)
 		local sellButton = Ui.button(tile, "", UiTheme.Color.NavyLight)
 		sellButton.AnchorPoint = Vector2.new(1, 0.5)
 		sellButton.Position = UDim2.new(1, -10, 0.5, 0)
-		sellButton.Size = UDim2.fromOffset(118, 40)
+		sellButton.Size = UDim2.fromOffset(108, 36)
 		if price <= 0 then
 			sellButton.Text = if c.locked then "Locked" else "Can't sell"
 			sellButton.TextColor3 = UiTheme.Color.TextDim
 			sellButton.Active = false
 		elseif armed == c.id then
 			sellButton.Text = "Sure?"
-			sellButton.BackgroundColor3 = UiTheme.Color.Close
+			Ui.paint(sellButton, UiTheme.Color.Close)
 		else
 			sellButton.Text = `Sell ${UiTheme.format(price)}`
-			sellButton.TextColor3 = UiTheme.Color.Cash
+			sellButton.TextColor3 = UiTheme.Color.Text
 		end
 		if price > 0 then
 			sellButton.Activated:Connect(function()
 				sell(c.id)
 			end)
 		end
-		local lockButton = Ui.button(tile, if c.locked then "Unlock" else "Lock", if c.locked then UiTheme.Color.Gold else UiTheme.Color.NavyLight)
+		local lockButton = Ui.button(tile, if c.locked then "Unlock" else "Lock", if c.locked then UiTheme.Color.Accent else UiTheme.Color.NavyLight)
 		lockButton.AnchorPoint = Vector2.new(1, 0.5)
-		lockButton.Position = UDim2.new(1, -136, 0.5, 0)
-		lockButton.Size = UDim2.fromOffset(84, 40)
+		lockButton.Position = UDim2.new(1, -126, 0.5, 0)
+		lockButton.Size = UDim2.fromOffset(78, 36)
 		lockButton.Activated:Connect(function()
 			task.spawn(lock, c.id, not c.locked)
 		end)
@@ -254,14 +254,14 @@ end
 
 local function buildRanks()
 	ranksPanel = Ui.panel("RanksMenu", "Ranks")
-	local titles = { { "creatures", "Most Creatures", UiTheme.Color.Power }, { "cash", "Top Cash", UiTheme.Color.Cash } }
+	local titles = { { "creatures", "Most Creatures", UiTheme.Color.Text }, { "cash", "Top Cash", UiTheme.Color.Text } }
 	for i, info in titles do
 		local column = Ui.tile(ranksPanel.body, {
 			Position = UDim2.new((i - 1) * 0.5, if i == 1 then 0 else 6, 0, 0),
 			Size = UDim2.new(0.5, -6, 1, 0),
-			BackgroundColor3 = UiTheme.Color.NavyLight:Lerp(UiTheme.Color.Navy, 0.5),
+			BackgroundColor3 = UiTheme.Color.Row,
 		})
-		Ui.text(column, UiTheme.Font.Banner, { Position = UDim2.fromScale(0.05, 0.03), Size = UDim2.fromScale(0.9, 0.14), Text = info[2], TextColor3 = info[3] })
+		Ui.text(column, UiTheme.Font.Title, { Position = UDim2.fromScale(0.05, 0.05), Size = UDim2.fromScale(0.9, 0.1), Text = info[2], TextColor3 = info[3] })
 		local rows = {}
 		for r = 1, 5 do
 			rows[r] = Ui.text(column, UiTheme.Font.Title, {
@@ -275,7 +275,7 @@ local function buildRanks()
 			Position = UDim2.fromScale(0.06, 0.82),
 			Size = UDim2.fromScale(0.88, 0.12),
 			Text = "",
-			TextColor3 = UiTheme.Color.Stardust,
+			TextColor3 = UiTheme.Color.Accent,
 		})
 		ranksColumns[info[1]] = { rows = rows, mine = mine }
 	end
@@ -311,7 +311,7 @@ local function refreshIndex()
 	local index = data.index or {}
 	for i, tab in indexTabs do
 		local on = i == indexPage
-		tab.BackgroundColor3 = if on then UiTheme.Color.Power else UiTheme.Color.NavyLight
+		Ui.paint(tab, if on then UiTheme.Color.Accent else UiTheme.Color.Row)
 		tab.TextColor3 = if on then UiTheme.Color.Text else UiTheme.Color.TextDim
 	end
 	for _, child in indexGrid:GetChildren() do
@@ -325,41 +325,44 @@ local function refreshIndex()
 	for order, c in list do
 		local r = rarityOf(c.rank)
 		local seen = index[c.id] or 0
-		local card = Ui.tile(indexGrid, {
-			LayoutOrder = order,
-			BackgroundColor3 = if seen > 0 then c.color else UiTheme.Color.Navy,
-		})
+		-- A quiet card: the same dark tile for every creature. Its rarity is the thin rim and one
+		-- word; a revealed creature adds two small swatches of its own colours. No colour blocks.
+		local card = Ui.row(indexGrid, { LayoutOrder = order })
 		local rim = card:FindFirstChildOfClass("UIStroke")
 		if rim then
-			rim.Color = r.color -- the frame is the rarity's colour, revealed or not
-			rim.Thickness = 4
+			rim.Color = r.color
+			rim.Thickness = 2
+			rim.Transparency = if seen > 0 then 0 else 0.55
 		end
 		if seen > 0 then
-			local band = Instance.new("Frame") -- its second colour, as a band along the bottom
-			band.AnchorPoint = Vector2.new(0, 1)
-			band.Position = UDim2.fromScale(0, 1)
-			band.Size = UDim2.fromScale(1, 0.3)
-			band.BackgroundColor3 = c.tip
-			band.BorderSizePixel = 0
-			Ui.corner(band, 12)
-			band.Parent = card
+			for k, color in { c.color, c.tip } do
+				local swatch = Instance.new("Frame")
+				swatch.AnchorPoint = Vector2.new(1, 0)
+				swatch.Position = UDim2.new(1, -10 - (k - 1) * 16, 0, 10)
+				swatch.Size = UDim2.fromOffset(12, 12)
+				swatch.BackgroundColor3 = color
+				swatch.BorderSizePixel = 0
+				Ui.corner(swatch, 6)
+				swatch.Parent = card
+			end
 		end
 		Ui.text(card, UiTheme.Font.Title, {
-			Position = UDim2.fromScale(0.06, 0.12),
-			Size = UDim2.fromScale(0.88, 0.34),
+			Position = UDim2.fromScale(0.08, 0.2),
+			Size = UDim2.fromScale(0.84, 0.26),
 			Text = if seen > 0 then c.name else "???",
+			TextColor3 = if seen > 0 then UiTheme.Color.Text else UiTheme.Color.TextDim,
 		})
 		Ui.text(card, UiTheme.Font.Body, {
-			Position = UDim2.fromScale(0.06, 0.48),
-			Size = UDim2.fromScale(0.88, 0.2),
+			Position = UDim2.fromScale(0.08, 0.5),
+			Size = UDim2.fromScale(0.84, 0.15),
 			Text = if seen > 0 then `{r.displayName}  ·  x{seen}` else r.displayName,
-			TextColor3 = if seen > 0 then UiTheme.Color.Text else r.color,
+			TextColor3 = r.color:Lerp(UiTheme.Color.TextDim, 0.35),
 		})
 		local hasGolden = (index[c.id .. ":golden"] or 0) > 0
 		if c.rank < 6 and not c.hidden then -- Mythics and hidden creatures have no Golden
 			Ui.text(card, UiTheme.Font.Body, {
-				Position = UDim2.fromScale(0.06, 0.74),
-				Size = UDim2.fromScale(0.88, 0.18),
+				Position = UDim2.fromScale(0.08, 0.72),
+				Size = UDim2.fromScale(0.84, 0.14),
 				Text = if hasGolden then "Golden found" else "Golden: ???",
 				TextColor3 = if hasGolden then UiTheme.Color.Gold else UiTheme.Color.TextDim,
 			})
@@ -393,7 +396,7 @@ local function buildIndex()
 	end
 	table.insert(names, "Hidden")
 	for i, name in names do
-		local tab = Ui.button(tabs, name, UiTheme.Color.NavyLight)
+		local tab = Ui.button(tabs, name, UiTheme.Color.Row)
 		tab.LayoutOrder = i
 		tab.Size = UDim2.new(1 / #names, -6, 1, 0)
 		tab.Activated:Connect(function()

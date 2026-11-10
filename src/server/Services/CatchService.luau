@@ -119,6 +119,7 @@ local function catcher(ctx: HookTypes.LandingContext): HookTypes.Catch?
 		rank = rarity.rank,
 		biomeIndex = ctx.biomeIndex,
 		full = first or rarity.rank >= c.FULL_FROM,
+		quick = not first and rarity.rank < c.FULL_FROM and lifetime.catches >= c.QUICK_AFTER,
 		first = first,
 	}
 end

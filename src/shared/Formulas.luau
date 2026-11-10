@@ -179,19 +179,21 @@ function Formulas.catchBeats(catch: any): CatchBeats
 	local go = lock + L.SIZE_UP + L.PER_RANK_SIZE * up
 	local steps = L.STEPS + math.floor(rank / 2)
 	local grab = go + L.STEP_TIME * steps
+	-- A quick catch (a Common or Uncommon once you've seen a few): the same scene, played faster.
+	local k = if catch.quick == true then r.QUICK else 1
 	return {
-		total = grab + L.AFTER,
-		land = land,
-		settle = settle,
-		look1 = look1,
-		hold = hold,
-		look2 = look2,
-		spot = spot,
-		lock = lock,
-		go = go,
+		total = (grab + L.AFTER) * k,
+		land = land * k,
+		settle = settle * k,
+		look1 = look1 * k,
+		hold = hold * k,
+		look2 = look2 * k,
+		spot = spot * k,
+		lock = lock * k,
+		go = go * k,
 		steps = steps,
-		grab = grab,
-		blink = if full then land + 0.45 else nil,
+		grab = grab * k,
+		blink = if full then (land + 0.45) * k else nil,
 	}
 end
 

@@ -56,7 +56,7 @@ local SHELVES: { Shelf } = {
 }
 
 local panel: Ui.Panel
-local buttons: { { shelf: Shelf, tier: number, button: TextButton } } = {}
+local buttons: { { shelf: Shelf, tier: number, button: TextButton, mark: Frame } } = {}
 local homePrompt: ProximityPrompt? = nil
 local toastedLauncher = 1 -- the best launcher a toast has already announced
 
@@ -71,19 +71,19 @@ local function refresh()
 		local can = data.cash >= row.cost
 		local b = entry.button
 		b.Active = not owned
+		-- one quiet rule: green only on what you can buy right now; everything else is neutral
 		if owned then
 			b.Text = "Owned"
-			b.BackgroundColor3 = UiTheme.Color.NavyLight
+			Ui.paint(b, UiTheme.Color.Row)
 			b.TextColor3 = UiTheme.Color.TextDim
 		else
 			b.Text = `${UiTheme.format(row.cost)}`
-			b.BackgroundColor3 = if can then UiTheme.Color.Yes else UiTheme.Color.NavyLight
-			b.TextColor3 = if can then UiTheme.Color.Text else UiTheme.Color.Cash
+			Ui.paint(b, if can then UiTheme.Color.Yes else UiTheme.Color.NavyLight)
+			b.TextColor3 = if can then UiTheme.Color.Text else UiTheme.Color.TextDim
 		end
-		local rim = b:FindFirstChildOfClass("UIStroke")
-		if rim then
-			rim.Color = b.BackgroundColor3:Lerp(Color3.new(0, 0, 0), 0.35)
-		end
+		-- the tier you use now is marked with the accent, the only other colour on the shelf
+		local mark = entry.mark
+		mark.Visible = (data :: any)[entry.shelf.key] == entry.tier
 	end
 	local prompt = homePrompt
 	if prompt then
@@ -135,27 +135,37 @@ local function build()
 		order += 1
 		Ui.text(list, UiTheme.Font.Title, {
 			LayoutOrder = order,
-			Size = UDim2.new(1, 0, 0, 28),
+			Size = UDim2.new(1, 0, 0, 20),
 			Text = shelf.title,
 			TextColor3 = UiTheme.Color.TextDim,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		for tier, row in shelf.ladder do
 			order += 1
-			local tile = Ui.tile(list, {
+			local tile = Ui.row(list, {
 				LayoutOrder = order,
 				Size = UDim2.new(1, 0, 0, ROW),
-				BackgroundColor3 = UiTheme.Color.NavyLight:Lerp(UiTheme.Color.Navy, 0.5),
 			})
+			-- a slim accent bar down the left edge of the tier you're using
+			local mark = Instance.new("Frame")
+			mark.Name = "Using"
+			mark.AnchorPoint = Vector2.new(0, 0.5)
+			mark.Position = UDim2.new(0, 5, 0.5, 0)
+			mark.Size = UDim2.new(0, 4, 0.56, 0)
+			mark.BackgroundColor3 = UiTheme.Color.Accent
+			mark.BorderSizePixel = 0
+			mark.Visible = false
+			Ui.corner(mark, 2)
+			mark.Parent = tile
 			Ui.text(tile, UiTheme.Font.Title, {
-				Position = UDim2.new(0, 14, 0, 6),
-				Size = UDim2.new(0.6, -14, 0, 26),
+				Position = UDim2.new(0, 18, 0, 9),
+				Size = UDim2.new(0.6, -18, 0, 22),
 				Text = row.name,
 				TextXAlignment = Enum.TextXAlignment.Left,
 			})
 			Ui.text(tile, UiTheme.Font.Body, {
-				Position = UDim2.new(0, 14, 0, 32),
-				Size = UDim2.new(0.6, -14, 0, 20),
+				Position = UDim2.new(0, 18, 0, 33),
+				Size = UDim2.new(0.6, -18, 0, 16),
 				Text = shelf.gain(row),
 				TextColor3 = UiTheme.Color.TextDim,
 				TextXAlignment = Enum.TextXAlignment.Left,
@@ -164,11 +174,11 @@ local function build()
 			b.FontFace = UiTheme.Font.Number
 			b.AnchorPoint = Vector2.new(1, 0.5)
 			b.Position = UDim2.new(1, -10, 0.5, 0)
-			b.Size = UDim2.fromOffset(120, 40)
+			b.Size = UDim2.fromOffset(108, 36)
 			b.Activated:Connect(function()
 				task.spawn(buy, shelf.kind, tier, row.name)
 			end)
-			table.insert(buttons, { shelf = shelf, tier = tier, button = b })
+			table.insert(buttons, { shelf = shelf, tier = tier, button = b, mark = mark })
 		end
 	end
 end

@@ -86,7 +86,7 @@ local function text(parent: Instance, font: Font, props: { [string]: any }): Tex
 		(t :: any)[k] = v
 	end
 	local s = Instance.new("UIStroke")
-	s.Thickness = 2
+	s.Thickness = 1.5
 	s.Color = UiTheme.Color.Stroke
 	s.Parent = t
 	t.Parent = parent
@@ -367,7 +367,7 @@ local function buildSign(view: View)
 	board.StudsOffsetWorldSpace = RingZone.centre(view.lane) + Vector3.new(0, 6.6, 0)
 	board.MaxDistance = 110
 	board.ResetOnSpawn = false
-	text(board, UiTheme.Font.Title, { Size = UDim2.fromScale(1, 0.55), Text = "Lob Rings", TextColor3 = UiTheme.Color.Power })
+	text(board, UiTheme.Font.Title, { Size = UDim2.fromScale(1, 0.55), Text = "Lob Rings", TextColor3 = UiTheme.Color.Text })
 	view.signName = text(board, UiTheme.Font.Title, { Size = UDim2.fromScale(1, 0.42), Position = UDim2.fromScale(0, 0.58) })
 	board.Parent = gui
 	setSign(view)

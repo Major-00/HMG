@@ -6,8 +6,8 @@ Updated: Nov 10, 2026 (preflight)
 
 - **Milestone:** M1, the playtest build.
 - **In progress:** M1-8 (the HUD: icons and button art wait on G4). M1-4 (the reveal ladder), M1-5 (homes), M1-6 (upgrades), M1-9 (menus), M1-10 (first session) and M1-14 (analytics) are built.
-- **Next:** show the stat icons on the HUD once their IDs are in; music (G3); checking the hand slots and catch POV against the spec (M1-2, M1-3); removing the pitching machine (M1-0b).
-- **Waiting at a gate:** G4, the UI look, first pass (`loop/REVIEW/ui_g4/`). The loop carries on meanwhile.
+- **Next:** the developer's word on the quiet UI (`loop/REVIEW/ui_quiet/`); then icons into the HUD as they are uploaded, and pictures in the Shop rows and Index cards.
+- **Waiting at a gate:** G4, the UI look, second pass: the quiet UI (`loop/REVIEW/ui_quiet/`). It replaces the first pass.
 - **Waiting for uploads:** 23 sounds and one button image (`loop/IMPORT_QUEUE.md`). The game runs without them.
 - **Waiting for an import:** the griffin's FBX (`loop/REVIEW/creatures/Griffin/IMPORT.md`). Until then the griffin is a stand-in like the rest.
 
@@ -45,7 +45,7 @@ Answered Nov 10: the baseline commit was made (`fa99c80`); Meshy runs through th
 
 | Service | Used so far |
 | --- | --- |
-| ForgeGUI | 23 sound effects (one candidate each, 0.5 to 5 seconds) and 12 icon images (4 jobs of 3). A style identity, "Lob an Orb", was made (free). ForgeGUI doesn't report a credit cost per job, so check the balance at forgegui.com |
+| ForgeGUI | 23 sound effects (one candidate each, 0.5 to 5 seconds) 12 icon images (4 jobs of 3), 18 interface pieces (6 jobs of 3), 8 line icons (4 jobs of 2) and 2 one-minute music loops (made before music was parked; not downloaded). A style identity, "Lob an Orb", was made (free). ForgeGUI doesn't report a credit cost per job, so check the balance at forgegui.com |
 | Meshy | 0 by the loop |
 
 ## The audit: what is already built

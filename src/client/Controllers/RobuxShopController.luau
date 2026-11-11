@@ -82,8 +82,9 @@ local function card(parent: Instance, shelf: Products.Shelf, item: Products.Prod
 	if Assets.has(item.art) then
 		Ui.icon(c, Assets.id(item.art), {
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 12),
-			Size = UDim2.new(0.8, 0, 0, 56),
+			-- under the value tag when the card has one
+			Position = UDim2.new(0.5, 0, 0, if item.tag then 25 else 12),
+			Size = UDim2.new(0.8, 0, 0, if item.tag then 44 else 56),
 		})
 	end
 	if item.tag then

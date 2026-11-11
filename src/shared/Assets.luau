@@ -58,22 +58,22 @@ local IDS: { [string]: number } = {
 	["Ui.Icon.Volume"] = 108755335117515, -- Volume.png: the speaker
 	["Ui.Icon.Music"] = 125874014431493, -- Music.png: the note
 	-- The Robux shop's item pictures (Config/Products). 0 until uploaded: the card shows no picture.
-	["Ui.Shop.PassCash"] = 0, -- PassCash.png
-	["Ui.Shop.PassLuck"] = 0, -- PassLuck.png
+	["Ui.Shop.PassCash"] = 114033616879512, -- PassCash.png
+	["Ui.Shop.PassLuck"] = 135020497247121, -- PassLuck.png
 	["Ui.Shop.PassAuto"] = 0, -- PassAuto.png
-	["Ui.Shop.Cash1"] = 0, -- Cash1.png: a stack
-	["Ui.Shop.Cash2"] = 0, -- Cash2.png
-	["Ui.Shop.Cash3"] = 0, -- Cash3.png
-	["Ui.Shop.Cash4"] = 0, -- Cash4.png: a safe
-	["Ui.Shop.Dust1"] = 0, -- Dust1.png: a handful
-	["Ui.Shop.Dust2"] = 0, -- Dust2.png
-	["Ui.Shop.Dust3"] = 0, -- Dust3.png: a chest
+	["Ui.Shop.Cash1"] = 95564654251811, -- Cash1.png: a stack
+	["Ui.Shop.Cash2"] = 140044621383162, -- Cash2.png
+	["Ui.Shop.Cash3"] = 104713968040155, -- Cash3.png
+	["Ui.Shop.Cash4"] = 82830233357713, -- Cash4.png: a safe
+	["Ui.Shop.Dust1"] = 127334203941026, -- Dust1.png: a handful
+	["Ui.Shop.Dust2"] = 121193439036308, -- Dust2.png
+	["Ui.Shop.Dust3"] = 99682326223787, -- Dust3.png: a chest
 	-- The Index's biome pictures, one little island each. 0 until uploaded (and for the two
 	-- biomes that have no picture yet): the biome's emoji stands in.
-	["Ui.Biome.meadow"] = 0, -- BiomeMeadow.png
-	["Ui.Biome.windy_highlands"] = 0, -- BiomeHighlands.png
-	["Ui.Biome.tundra"] = 0, -- BiomeTundra.png
-	["Ui.Biome.jungle_ruins"] = 0, -- BiomeJungle.png
+	["Ui.Biome.meadow"] = 103040890476681, -- BiomeMeadow.png
+	["Ui.Biome.windy_highlands"] = 106964274082094, -- BiomeHighlands.png
+	["Ui.Biome.tundra"] = 107418801156367, -- BiomeTundra.png
+	["Ui.Biome.jungle_ruins"] = 100734621745030, -- BiomeJungle.png
 	["Ui.Biome.coral_reef"] = 0, -- no picture made yet
 	["Ui.Biome.geyser_flats"] = 0, -- no picture made yet
 	-- Earlier passes' art, no longer used by the game.

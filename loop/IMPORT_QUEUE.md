@@ -65,24 +65,24 @@ The Robux shop's item pictures (the shop works without them; each card just has 
 
 | Done | File | Asset type | Key in `Assets.luau` | Asset ID |
 | --- | --- | --- | --- | --- |
-| [ ] | `assets/ui_final/PassCash.png` | Image | `Ui.Shop.PassCash` | |
-| [ ] | `assets/ui_final/PassLuck.png` | Image | `Ui.Shop.PassLuck` | |
+| [x] | `assets/ui_final/PassCash.png` | Image | `Ui.Shop.PassCash` | 114033616879512 |
+| [x] | `assets/ui_final/PassLuck.png` | Image | `Ui.Shop.PassLuck` | 135020497247121 |
 | [ ] | `assets/ui_final/PassAuto.png` | Image | `Ui.Shop.PassAuto` | |
-| [ ] | `assets/ui_final/Cash1.png` | Image | `Ui.Shop.Cash1` | |
-| [ ] | `assets/ui_final/Cash2.png` | Image | `Ui.Shop.Cash2` | |
-| [ ] | `assets/ui_final/Cash3.png` | Image | `Ui.Shop.Cash3` | |
-| [ ] | `assets/ui_final/Cash4.png` | Image | `Ui.Shop.Cash4` | |
-| [ ] | `assets/ui_final/Dust1.png` | Image | `Ui.Shop.Dust1` | |
-| [ ] | `assets/ui_final/Dust2.png` | Image | `Ui.Shop.Dust2` | |
-| [ ] | `assets/ui_final/Dust3.png` | Image | `Ui.Shop.Dust3` | |
+| [x] | `assets/ui_final/Cash1.png` | Image | `Ui.Shop.Cash1` | 95564654251811 |
+| [x] | `assets/ui_final/Cash2.png` | Image | `Ui.Shop.Cash2` | 140044621383162 |
+| [x] | `assets/ui_final/Cash3.png` | Image | `Ui.Shop.Cash3` | 104713968040155 |
+| [x] | `assets/ui_final/Cash4.png` | Image | `Ui.Shop.Cash4` | 82830233357713 |
+| [x] | `assets/ui_final/Dust1.png` | Image | `Ui.Shop.Dust1` | 127334203941026 |
+| [x] | `assets/ui_final/Dust2.png` | Image | `Ui.Shop.Dust2` | 121193439036308 |
+| [x] | `assets/ui_final/Dust3.png` | Image | `Ui.Shop.Dust3` | 99682326223787 |
 
 The Index's biome pictures (Coral Reef and Geyser Flats have none yet; their emoji stands in):
 
 | Done | File | Asset type | Key in `Assets.luau` | Asset ID |
 | --- | --- | --- | --- | --- |
-| [ ] | `assets/ui_final/BiomeMeadow.png` | Image | `Ui.Biome.meadow` | |
-| [ ] | `assets/ui_final/BiomeHighlands.png` | Image | `Ui.Biome.windy_highlands` | |
-| [ ] | `assets/ui_final/BiomeTundra.png` | Image | `Ui.Biome.tundra` | |
-| [ ] | `assets/ui_final/BiomeJungle.png` | Image | `Ui.Biome.jungle_ruins` | |
+| [x] | `assets/ui_final/BiomeMeadow.png` | Image | `Ui.Biome.meadow` | 103040890476681 |
+| [x] | `assets/ui_final/BiomeHighlands.png` | Image | `Ui.Biome.windy_highlands` | 106964274082094 |
+| [x] | `assets/ui_final/BiomeTundra.png` | Image | `Ui.Biome.tundra` | 107418801156367 |
+| [x] | `assets/ui_final/BiomeJungle.png` | Image | `Ui.Biome.jungle_ruins` | 100734621745030 |
 
 Not queued on purpose: the orb pictures. Orbs are Cash upgrades at the blue stall, never a Robux product, so none belongs in the Shop menu. The five drawn so far also don't fit the stall yet (three have a symbol inside, against "one glowing sphere of one colour", and there are six tiers).

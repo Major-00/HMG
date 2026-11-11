@@ -60,3 +60,18 @@ These replace every UI image row above (those are no longer used by the game). T
 | [x] | `assets/ui_final/Unlock.png` | Image | `Ui.Icon.Unlock` | 133198010389189 |
 | [x] | `assets/ui_final/Volume.png` | Image | `Ui.Icon.Volume` | 108755335117515 |
 | [x] | `assets/ui_final/Music.png` | Image | `Ui.Icon.Music` | 125874014431493 |
+
+The Robux shop's item pictures (the shop works without them; each card just has no picture):
+
+| Done | File | Asset type | Key in `Assets.luau` | Asset ID |
+| --- | --- | --- | --- | --- |
+| [ ] | `assets/ui_final/PassCash.png` | Image | `Ui.Shop.PassCash` | |
+| [ ] | `assets/ui_final/PassLuck.png` | Image | `Ui.Shop.PassLuck` | |
+| [ ] | `assets/ui_final/PassAuto.png` | Image | `Ui.Shop.PassAuto` | |
+| [ ] | `assets/ui_final/Cash1.png` | Image | `Ui.Shop.Cash1` | |
+| [ ] | `assets/ui_final/Cash2.png` | Image | `Ui.Shop.Cash2` | |
+| [ ] | `assets/ui_final/Cash3.png` | Image | `Ui.Shop.Cash3` | |
+| [ ] | `assets/ui_final/Cash4.png` | Image | `Ui.Shop.Cash4` | |
+| [ ] | `assets/ui_final/Dust1.png` | Image | `Ui.Shop.Dust1` | |
+| [ ] | `assets/ui_final/Dust2.png` | Image | `Ui.Shop.Dust2` | |
+| [ ] | `assets/ui_final/Dust3.png` | Image | `Ui.Shop.Dust3` | |

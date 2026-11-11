@@ -9,7 +9,7 @@
 --        it lightens under the pointer and presses in
 --   Ui.toggle(parent, on, changed)      -> an on/off switch
 --   Ui.stepper(parent, steps, level, changed) -> round minus, a slider track with a knob, round plus
---   Ui.panel(name, title)               -> a menu: dark panel, a coloured title bar (UiTheme.Bar,
+--   Ui.panel(name, title, options?)     -> a menu ({ dock = true } docks it narrow at the right, world clear): dark panel, a coloured title bar (UiTheme.Bar,
 --        by name), red Close, the world blurred behind it. Returns
 --        { gui, body, Open(), Close(), IsOpen(), Closed (Signal) }. While it's open a tap
 --        outside closes it, and no tap reaches the game (so nothing lobs behind a menu).
@@ -356,7 +356,12 @@ export type Panel = {
 	Closed: any,
 }
 
-function Ui.panel(name: string, title: string): Panel
+export type PanelOptions = {
+	dock: boolean?, -- sit at the right edge, narrow, with the world left clear (no dim, no blur)
+}
+
+function Ui.panel(name: string, title: string, options: PanelOptions?): Panel
+	local docked = options ~= nil and options.dock == true
 	local gui = Instance.new("ScreenGui")
 	gui.Name = name
 	gui.ResetOnSpawn = false
@@ -369,7 +374,7 @@ function Ui.panel(name: string, title: string): Panel
 	backdrop.Name = "Backdrop"
 	backdrop.Size = UDim2.fromScale(1, 1)
 	backdrop.BackgroundColor3 = Color3.new(0, 0, 0)
-	backdrop.BackgroundTransparency = 0.72
+	backdrop.BackgroundTransparency = if docked then 1 else 0.72
 	backdrop.AutoButtonColor = false
 	backdrop.Text = ""
 	backdrop.Parent = gui
@@ -391,6 +396,13 @@ function Ui.panel(name: string, title: string): Panel
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(760, 560)
 	limit.Parent = frame
+	if docked then
+		frame.AnchorPoint = Vector2.new(1, 0.5)
+		frame.Position = UDim2.new(1, -14, 0.5, 0)
+		frame.Size = UDim2.fromScale(0.36, 0.86)
+		limit.MaxSize = Vector2.new(440, 620)
+		limit.MinSize = Vector2.new(330, 0)
+	end
 	local scale = Instance.new("UIScale")
 	scale.Parent = frame
 
@@ -491,7 +503,7 @@ function Ui.panel(name: string, title: string): Panel
 			end
 			openPanel = panel
 			gui.Enabled = true
-			menuBlur().Enabled = true
+			menuBlur().Enabled = not docked
 			Sfx.play("open", 0.45)
 			scale.Scale = 0.85
 			TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = 1 }):Play()

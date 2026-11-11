@@ -1,10 +1,11 @@
 --!strict
 -- ShopController (Nov 10): the shop, and the upgrades bought where they stand (Upgrades, Nov 9).
---   * The Shop menu: the Launchers shelf (distance) and the Orbs shelf (Luck), each a scrolling
---     list of tiers with its gain and its price in Cash. Any tier you can afford can be bought,
---     skipping the ones between (BuyUpgrade; the server checks everything). It opens from the
---     HUD's Shop button and from the prompt at the blue stall.
---   * "New launcher!" toast, with a Shop button, the moment your Cash covers a better launcher.
+--   * The Shop Stall menu (Cash only): the Launchers shelf (distance) and the Orbs shelf (Luck),
+--     each a scrolling list of tiers with its gain and its price in Cash. Any tier you can
+--     afford can be bought, skipping the ones between (BuyUpgrade; the server checks
+--     everything). It opens only from the prompt at the blue stall; the HUD's Shop button is
+--     the Robux shop (RobuxShopController).
+--   * A "New at the shop stall" toast the moment your Cash covers a better launcher.
 --   * At your own home: an "Upgrade home" prompt that buys the next size you can afford.
 -- (The Lob Rings' own upgrade prompt is LobRingController's.) Trails, packs and passes join the
 -- menu as tabs when they exist. Visual only: the client asks, the server decides.
@@ -22,7 +23,6 @@ local Modules = script.Parent.Parent:WaitForChild("Modules")
 local Sfx = require(Modules:WaitForChild("Sfx"))
 local Ui = require(Modules:WaitForChild("Ui"))
 
-local HudController = require(script.Parent.HudController)
 local StateController = require(script.Parent.StateController)
 
 local player = Players.LocalPlayer
@@ -109,7 +109,7 @@ local function buy(kind: string, tier: number, name: string)
 end
 
 local function build()
-	panel = Ui.panel("Shop", "Shop")
+	panel = Ui.panel("Shop", "Shop Stall")
 	local list = Instance.new("ScrollingFrame")
 	list.Name = "Shelves"
 	list.Size = UDim2.fromScale(1, 1)
@@ -242,10 +242,7 @@ local function checkLauncher()
 	end
 	if best > math.max(data.launcher, toastedLauncher) then
 		toastedLauncher = best
-		Ui.toast(`New launcher: {Tuning.Launchers[best].name}!`, "Shop", function()
-			refresh()
-			panel.Open()
-		end)
+		Ui.toast(`New at the shop stall: {Tuning.Launchers[best].name}!`)
 	end
 end
 
@@ -257,7 +254,6 @@ function ShopController.Start()
 		refresh()
 		panel.Open()
 	end
-	HudController.ShopPressed:Connect(open)
 	local stall = prompt("ShopPrompt", STALL, "Shop", 16, open)
 	stall.ObjectText = "Launchers and orbs"
 

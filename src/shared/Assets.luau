@@ -57,6 +57,17 @@ local IDS: { [string]: number } = {
 	["Ui.Icon.Unlock"] = 133198010389189, -- Unlock.png: the grey padlock, open
 	["Ui.Icon.Volume"] = 108755335117515, -- Volume.png: the speaker
 	["Ui.Icon.Music"] = 125874014431493, -- Music.png: the note
+	-- The Robux shop's item pictures (Config/Products). 0 until uploaded: the card shows no picture.
+	["Ui.Shop.PassCash"] = 0, -- PassCash.png
+	["Ui.Shop.PassLuck"] = 0, -- PassLuck.png
+	["Ui.Shop.PassAuto"] = 0, -- PassAuto.png
+	["Ui.Shop.Cash1"] = 0, -- Cash1.png: a stack
+	["Ui.Shop.Cash2"] = 0, -- Cash2.png
+	["Ui.Shop.Cash3"] = 0, -- Cash3.png
+	["Ui.Shop.Cash4"] = 0, -- Cash4.png: a safe
+	["Ui.Shop.Dust1"] = 0, -- Dust1.png: a handful
+	["Ui.Shop.Dust2"] = 0, -- Dust2.png
+	["Ui.Shop.Dust3"] = 0, -- Dust3.png: a chest
 	-- Earlier passes' art, no longer used by the game.
 	["Ui.Button.Index2"] = 0,
 	["Ui.Button.Shop2"] = 0,

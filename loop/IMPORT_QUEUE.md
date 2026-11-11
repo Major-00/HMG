@@ -90,12 +90,12 @@ Approved Nov 11 (option 1 of each): the last three biome pictures and the blue s
 
 | Done | File | Asset type | Key in `Assets.luau` | Asset ID |
 | --- | --- | --- | --- | --- |
-| [ ] | `assets/ui_final/BiomeCoral.png` | Image | `Ui.Biome.coral_reef` | |
-| [ ] | `assets/ui_final/BiomeGeyser.png` | Image | `Ui.Biome.geyser_flats` | |
-| [ ] | `assets/ui_final/BiomeHidden.png` | Image | `Ui.Biome.hidden` | |
-| [ ] | `assets/ui_final/Orb1.png` | Image | `Ui.Orb.1` | |
-| [ ] | `assets/ui_final/Orb2.png` | Image | `Ui.Orb.2` | |
-| [ ] | `assets/ui_final/Orb3.png` | Image | `Ui.Orb.3` | |
-| [ ] | `assets/ui_final/Orb4.png` | Image | `Ui.Orb.4` | |
-| [ ] | `assets/ui_final/Orb5.png` | Image | `Ui.Orb.5` | |
-| [ ] | `assets/ui_final/Orb6.png` | Image | `Ui.Orb.6` | |
+| [x] | `assets/ui_final/BiomeCoral.png` | Image | `Ui.Biome.coral_reef` | 135253262614607 |
+| [x] | `assets/ui_final/BiomeGeyser.png` | Image | `Ui.Biome.geyser_flats` | 112018375375741 |
+| [x] | `assets/ui_final/BiomeHidden.png` | Image | `Ui.Biome.hidden` | 101335650714478 |
+| [x] | `assets/ui_final/Orb1.png` | Image | `Ui.Orb.1` | 89029245650149 |
+| [x] | `assets/ui_final/Orb2.png` | Image | `Ui.Orb.2` | 133943877215279 |
+| [x] | `assets/ui_final/Orb3.png` | Image | `Ui.Orb.3` | 92756688936457 |
+| [x] | `assets/ui_final/Orb4.png` | Image | `Ui.Orb.4` | 135914865268368 |
+| [x] | `assets/ui_final/Orb5.png` | Image | `Ui.Orb.5` | 91903828651068 |
+| [x] | `assets/ui_final/Orb6.png` | Image | `Ui.Orb.6` | 92850756226577 |

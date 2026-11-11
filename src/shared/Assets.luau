@@ -74,17 +74,17 @@ local IDS: { [string]: number } = {
 	["Ui.Biome.windy_highlands"] = 106964274082094, -- BiomeHighlands.png
 	["Ui.Biome.tundra"] = 107418801156367, -- BiomeTundra.png
 	["Ui.Biome.jungle_ruins"] = 100734621745030, -- BiomeJungle.png
-	["Ui.Biome.coral_reef"] = 0, -- BiomeCoral.png
-	["Ui.Biome.geyser_flats"] = 0, -- BiomeGeyser.png
-	["Ui.Biome.hidden"] = 0, -- BiomeHidden.png: the black island with a question mark
+	["Ui.Biome.coral_reef"] = 135253262614607, -- BiomeCoral.png
+	["Ui.Biome.geyser_flats"] = 112018375375741, -- BiomeGeyser.png
+	["Ui.Biome.hidden"] = 101335650714478, -- BiomeHidden.png: the black island with a question mark
 	-- The blue stall's orbs, one per tier (Tuning.Orbs): a plain sphere of one colour each.
 	-- 0 until uploaded: the row shows no picture.
-	["Ui.Orb.1"] = 0, -- Orb1.png: Plain, pearl
-	["Ui.Orb.2"] = 0, -- Orb2.png: Bright, blue
-	["Ui.Orb.3"] = 0, -- Orb3.png: Lucky, green
-	["Ui.Orb.4"] = 0, -- Orb4.png: Charmed, purple
-	["Ui.Orb.5"] = 0, -- Orb5.png: Wonder, gold
-	["Ui.Orb.6"] = 0, -- Orb6.png: Star, pink
+	["Ui.Orb.1"] = 89029245650149, -- Orb1.png: Plain, pearl
+	["Ui.Orb.2"] = 133943877215279, -- Orb2.png: Bright, blue
+	["Ui.Orb.3"] = 92756688936457, -- Orb3.png: Lucky, green
+	["Ui.Orb.4"] = 135914865268368, -- Orb4.png: Charmed, purple
+	["Ui.Orb.5"] = 91903828651068, -- Orb5.png: Wonder, gold
+	["Ui.Orb.6"] = 92850756226577, -- Orb6.png: Star, pink
 	-- Earlier passes' art, no longer used by the game.
 	["Ui.Button.Index2"] = 0,
 	["Ui.Button.Shop2"] = 0,

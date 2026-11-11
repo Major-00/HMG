@@ -103,34 +103,29 @@ function Ui.row(parent: Instance, props: { [string]: any }): Frame
 	return f
 end
 
--- The bubbly finish on a rounded shape: ONE see-through layer the exact size and corners of the
--- shape, fading from a soft white shine at the top, through nothing, to a soft shadow at the
--- bottom. No inner bars and no hard lines, so the shape reads as a single rounded bubble, and
--- the colour underneath can change freely.
-function Ui.bubble(target: GuiObject, radius: number)
-	local shine = Instance.new("Frame")
-	shine.Name = "Shine"
-	shine.Size = UDim2.fromScale(1, 1)
-	shine.BackgroundColor3 = Color3.new(1, 1, 1)
-	shine.BorderSizePixel = 0
-	shine.ZIndex = target.ZIndex
-	Ui.corner(shine, radius)
-	local g = Instance.new("UIGradient")
-	g.Rotation = 90
-	g.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-		ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)),
-		ColorSequenceKeypoint.new(0.55, Color3.new(0, 0, 0)),
-		ColorSequenceKeypoint.new(1, Color3.new(0, 0, 0)),
-	})
-	g.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.58),
-		NumberSequenceKeypoint.new(0.5, 1),
-		NumberSequenceKeypoint.new(0.55, 1),
-		NumberSequenceKeypoint.new(1, 0.7),
-	})
-	g.Parent = shine
-	shine.Parent = target
+-- The bubbly finish on a plain rounded bar or track (a slider's fill, a progress bar, a switch):
+-- the bar's own colour runs light at the top to deep at the bottom, and a round-ended streak of
+-- shine sits inside its top edge, following its curve. (The bar must not carry text: the shading
+-- is a gradient on the bar itself.)
+function Ui.bubble(target: GuiObject, _radius: number?)
+	local shade = Instance.new("UIGradient")
+	shade.Name = "Shade"
+	shade.Rotation = 90
+	shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(176, 176, 186))
+	shade.Parent = target
+	local streak = Instance.new("Frame")
+	streak.Name = "Streak"
+	streak.AnchorPoint = Vector2.new(0.5, 0)
+	streak.Position = UDim2.new(0.5, 0, 0.14, 0)
+	streak.Size = UDim2.new(1, -10, 0.2, 0)
+	streak.BackgroundColor3 = Color3.new(1, 1, 1)
+	streak.BackgroundTransparency = 0.45
+	streak.BorderSizePixel = 0
+	streak.ZIndex = target.ZIndex
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(1, 0)
+	round.Parent = streak
+	streak.Parent = target
 end
 
 -- A small pop under the pointer: the shape grows a little while the mouse is on it.
@@ -161,66 +156,145 @@ function Ui.scrollbar(list: ScrollingFrame)
 	end)
 end
 
--- A button. Its colour says its job: NavyLight for a quiet one, Accent (blue) for an everyday
--- action, Yes (green) for the one that spends or confirms, Close (red) for closing and "Sure?".
--- Bubbly: a dark outline, one soft shine over the whole shape, white outlined text. Under the
--- pointer it lightens, its outline turns white and it pops up; it dips when pressed.
+-- A button, built like the mock-up's: a real raised key, not a flat tile.
+--   Edge    the dark outline, pill-rounded
+--   Lip     the key's side: a deeper shade of its colour, showing as a band along the bottom
+--   Face    the key's top: its colour running light to deep, sitting above the lip
+--   Streak  a round-ended streak of shine inside the face's top edge, following its curve
+--   Label   the text: white with a dark outline, centred on the face
+-- Under the pointer the face lightens, the outline turns white and the key pops up; pressed,
+-- the face sinks onto its lip. Its colour says its job: NavyLight a quiet one, Accent (blue) an
+-- everyday action, Yes (green) the one that spends or confirms, Close (red) closing and "Sure?".
+-- The button's own Text, TextColor3 and FontFace are still what callers set; the label follows.
 -- Ui.paint(button, color) changes its colour later.
+local LIP = 0.13 -- the lip's share of the button's height
+
+local function shades(button: GuiButton, lighten: number)
+	local base = button:GetAttribute("Base") :: Color3
+	local face = button:FindFirstChild("Face") :: Frame?
+	local lip = button:FindFirstChild("Lip") :: Frame?
+	if face == nil or lip == nil then
+		button.BackgroundColor3 = base
+		return
+	end
+	local white, black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+	local top = base:Lerp(white, 0.28 + lighten)
+	local bottom = base:Lerp(white, lighten)
+	local grad = face:FindFirstChildOfClass("UIGradient") :: UIGradient
+	grad.Color = ColorSequence.new(top, bottom)
+	lip.BackgroundColor3 = base:Lerp(black, 0.42)
+end
+
 function Ui.button(parent: Instance, label: string, color: Color3): TextButton
 	local b = Instance.new("TextButton")
-	b.BackgroundColor3 = color
+	b.BackgroundTransparency = 1
 	b.AutoButtonColor = false
 	b.BorderSizePixel = 0
 	b.FontFace = UiTheme.Font.Title
 	b.Text = label
-	b.TextScaled = true
+	b.TextTransparency = 1 -- the Label child draws it, above the face
 	b.TextColor3 = UiTheme.Color.Text
 	b:SetAttribute("Base", color)
-	Ui.corner(b, 12)
+	local function pill(target: Instance)
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0.38, 0)
+		c.Parent = target
+	end
+	pill(b)
 	local edge = Instance.new("UIStroke")
 	edge.Name = "Edge"
 	edge.Color = UiTheme.Color.Ink
 	edge.Thickness = 2.5
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	edge.Parent = b
+
+	local lip = Instance.new("Frame")
+	lip.Name = "Lip"
+	lip.Size = UDim2.fromScale(1, 1)
+	lip.BorderSizePixel = 0
+	pill(lip)
+	lip.Parent = b
+
+	local face = Instance.new("Frame")
+	face.Name = "Face"
+	face.Size = UDim2.fromScale(1, 1 - LIP)
+	face.BackgroundColor3 = Color3.new(1, 1, 1)
+	face.BorderSizePixel = 0
+	pill(face)
+	local grad = Instance.new("UIGradient")
+	grad.Rotation = 90
+	grad.Parent = face
+	face.Parent = b
+
+	local streak = Instance.new("Frame")
+	streak.Name = "Streak"
+	streak.AnchorPoint = Vector2.new(0.5, 0)
+	streak.Position = UDim2.fromScale(0.5, 0.09)
+	streak.Size = UDim2.fromScale(0.9, 0.34)
+	streak.BackgroundColor3 = Color3.new(1, 1, 1)
+	streak.BorderSizePixel = 0
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(1, 0)
+	round.Parent = streak
+	local fade = Instance.new("UIGradient") -- bright at its top edge, gone by its bottom: no hard line
+	fade.Rotation = 90
+	fade.Transparency = NumberSequence.new(0.42, 1)
+	fade.Parent = streak
+	streak.Parent = face
+
+	local text = Instance.new("TextLabel")
+	text.Name = "Label"
+	text.BackgroundTransparency = 1
+	text.AnchorPoint = Vector2.new(0.5, 0.5)
+	text.Position = UDim2.fromScale(0.5, 0.5)
+	text.Size = UDim2.new(1, -10, 0.76, 0)
+	text.TextScaled = true
+	text.FontFace = b.FontFace
+	text.Text = label
+	text.TextColor3 = b.TextColor3
 	local ink = Instance.new("UIStroke")
-	ink.Name = "TextEdge"
 	ink.Color = UiTheme.Color.Ink
 	ink.Thickness = 2
-	ink.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-	ink.Parent = b
-	Ui.bubble(b, 12)
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop, pad.PaddingBottom = UDim.new(0.1, 0), UDim.new(0.2, 0)
-	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 5), UDim.new(0, 5)
-	pad.Parent = b
+	ink.Parent = text
+	text.Parent = face
+	b:GetPropertyChangedSignal("Text"):Connect(function()
+		text.Text = b.Text
+	end)
+	b:GetPropertyChangedSignal("TextColor3"):Connect(function()
+		text.TextColor3 = b.TextColor3
+	end)
+	b:GetPropertyChangedSignal("FontFace"):Connect(function()
+		text.FontFace = b.FontFace
+	end)
+	shades(b, 0)
+
 	local scale = Instance.new("UIScale")
 	scale.Parent = b
-	-- under the pointer it lightens and pops up a little; pressed, it dips; released, it's back
-	local press = TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	local over = false
-	local function rest()
-		TweenService:Create(scale, press, { Scale = if over and b.Active then 1.06 else 1 }):Play()
+	local quick = TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local over, down = false, false
+	local function show()
+		local live = b.Active
+		TweenService:Create(scale, quick, { Scale = if over and live and not down then 1.06 else 1 }):Play()
+		-- pressed: the face sinks most of the way onto its lip
+		TweenService:Create(face, quick, { Position = UDim2.fromScale(0, if down and live then LIP * 0.8 else 0) }):Play()
+		shades(b, if over and live then 0.16 else 0)
+		edge.Color = if over and live then Color3.new(1, 1, 1) else (b:GetAttribute("EdgeColor") or UiTheme.Color.Ink)
 	end
 	b.MouseEnter:Connect(function()
 		over = true
-		if b.Active then
-			b.BackgroundColor3 = (b:GetAttribute("Base") :: Color3):Lerp(Color3.new(1, 1, 1), 0.18)
-			edge.Color = Color3.new(1, 1, 1)
-		end
-		rest()
+		show()
+	end)
+	b.MouseLeave:Connect(function()
+		over, down = false, false
+		show()
 	end)
 	b.MouseButton1Down:Connect(function()
-		if b.Active then
-			TweenService:Create(scale, press, { Scale = 0.94 }):Play()
-		end
+		down = true
+		show()
 	end)
-	b.MouseButton1Up:Connect(rest)
-	b.MouseLeave:Connect(function()
-		over = false
-		rest()
-		b.BackgroundColor3 = b:GetAttribute("Base") :: Color3
-		edge.Color = b:GetAttribute("EdgeColor") or UiTheme.Color.Ink
+	b.MouseButton1Up:Connect(function()
+		down = false
+		show()
 	end)
 	b.Activated:Connect(function()
 		Sfx.play("click", 0.5)
@@ -231,7 +305,7 @@ end
 
 function Ui.paint(button: GuiButton, color: Color3)
 	button:SetAttribute("Base", color)
-	button.BackgroundColor3 = color
+	shades(button, 0)
 end
 
 -- A glossy white ball: the knob of a switch or a slider.
@@ -285,7 +359,7 @@ function Ui.toggle(parent: Instance, on: boolean, changed: (boolean) -> ()): (Te
 		end
 	end
 	show(false)
-	Ui.bubble(track, 15)
+	Ui.bubble(track)
 	knob.ZIndex = track.ZIndex + 1
 	Ui.pop(track, 1.07)
 	track.Activated:Connect(function()

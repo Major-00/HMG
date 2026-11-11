@@ -75,3 +75,14 @@ The Robux shop's item pictures (the shop works without them; each card just has 
 | [ ] | `assets/ui_final/Dust1.png` | Image | `Ui.Shop.Dust1` | |
 | [ ] | `assets/ui_final/Dust2.png` | Image | `Ui.Shop.Dust2` | |
 | [ ] | `assets/ui_final/Dust3.png` | Image | `Ui.Shop.Dust3` | |
+
+The Index's biome pictures (Coral Reef and Geyser Flats have none yet; their emoji stands in):
+
+| Done | File | Asset type | Key in `Assets.luau` | Asset ID |
+| --- | --- | --- | --- | --- |
+| [ ] | `assets/ui_final/BiomeMeadow.png` | Image | `Ui.Biome.meadow` | |
+| [ ] | `assets/ui_final/BiomeHighlands.png` | Image | `Ui.Biome.windy_highlands` | |
+| [ ] | `assets/ui_final/BiomeTundra.png` | Image | `Ui.Biome.tundra` | |
+| [ ] | `assets/ui_final/BiomeJungle.png` | Image | `Ui.Biome.jungle_ruins` | |
+
+Not queued on purpose: the orb pictures. Orbs are Cash upgrades at the blue stall, never a Robux product, so none belongs in the Shop menu. The five drawn so far also don't fit the stall yet (three have a symbol inside, against "one glowing sphere of one colour", and there are six tiers).

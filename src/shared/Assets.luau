@@ -68,6 +68,14 @@ local IDS: { [string]: number } = {
 	["Ui.Shop.Dust1"] = 0, -- Dust1.png: a handful
 	["Ui.Shop.Dust2"] = 0, -- Dust2.png
 	["Ui.Shop.Dust3"] = 0, -- Dust3.png: a chest
+	-- The Index's biome pictures, one little island each. 0 until uploaded (and for the two
+	-- biomes that have no picture yet): the biome's emoji stands in.
+	["Ui.Biome.meadow"] = 0, -- BiomeMeadow.png
+	["Ui.Biome.windy_highlands"] = 0, -- BiomeHighlands.png
+	["Ui.Biome.tundra"] = 0, -- BiomeTundra.png
+	["Ui.Biome.jungle_ruins"] = 0, -- BiomeJungle.png
+	["Ui.Biome.coral_reef"] = 0, -- no picture made yet
+	["Ui.Biome.geyser_flats"] = 0, -- no picture made yet
 	-- Earlier passes' art, no longer used by the game.
 	["Ui.Button.Index2"] = 0,
 	["Ui.Button.Shop2"] = 0,

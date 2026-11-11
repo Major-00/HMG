@@ -448,14 +448,24 @@ local function refreshIndex()
 		place.Size = UDim2.new(0, PLACE_W, 1, 0)
 		local grad = place:FindFirstChildOfClass("UIGradient") :: UIGradient
 		grad.Color = ColorSequence.new(colors[1], colors[2])
+		-- its little island picture (its emoji until that's uploaded; "?" for the hidden page)
+		local artKey = if hidden then nil else "Ui.Biome." .. Biomes[1][page].id
+		if artKey and Assets.has(artKey) then
+			Ui.icon(place, Assets.id(artKey), {
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 4),
+				Size = UDim2.new(0.92, 0, 0.6, 0),
+			})
+		else
+			Ui.text(place, UiTheme.Font.Title, {
+				Position = UDim2.fromScale(0.1, 0.1),
+				Size = UDim2.fromScale(0.8, 0.44),
+				Text = if hidden then "?" else Biomes[1][page].emoji,
+			}, hidden)
+		end
 		Ui.text(place, UiTheme.Font.Title, {
-			Position = UDim2.fromScale(0.1, 0.1),
-			Size = UDim2.fromScale(0.8, 0.44),
-			Text = if hidden then "?" else Biomes[1][page].emoji,
-		}, hidden)
-		Ui.text(place, UiTheme.Font.Title, {
-			Position = UDim2.fromScale(0.06, 0.58),
-			Size = UDim2.fromScale(0.88, 0.34),
+			Position = UDim2.fromScale(0.06, 0.62),
+			Size = UDim2.fromScale(0.88, 0.32),
 			Text = if hidden then "Hidden" else Biomes[1][page].displayName,
 			TextWrapped = true,
 		}, true)

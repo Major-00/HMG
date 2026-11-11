@@ -165,11 +165,11 @@ Adjust this to what the audit finds: drop what's already working, and add a rewo
 The test build's job comes from the plan: in the first 30 seconds, a new player finds it enticing and wants to play again. Targets: first lob under 10 seconds, first catch and first reveal under 60 seconds, first creature placed under 3 minutes.
 
 1. **Economy to the Math model.** Put the defaults from section 6 in `Tuning.luau` and `Formulas.luau`. That includes switching distance from linear to reach per biome (reach = Power × launcher multiplier, mapped through each biome's reach).
-2. **Hand slots** replacing any Orbag code: a row at the bottom centre showing filled slots only, 3 to start and 7 at most, hidden during a lob. Tapping a slot shows the orb, or the creature with Place, Sell and Fuse. With full hands, landings stop catching but lobbing never stops.
+2. **Hand slots** replacing any Orbag code: a row at the bottom centre showing filled slots only, 3 to start and 7 at most, hidden during a lob. Hand slots are never sold, for Robux or Cash (Nov 10). How a player grows from 3 to 7 is open: build it as a single number in Tuning, keep it at 3 for the playtest build, and take the question to the developer (G5). Tapping a slot shows the orb, or the creature with Place, Sell and Fuse. With full hands, landings stop catching but lobbing never stops.
 3. **Catch POV** to the latest spec (Implementations, "The catch (POV)"): the look-around scales with rarity, then the steps, the flash into the eyes and the rarity colour. Quicker Commons once the player has seen a few.
 4. **Reveal Cloud and the reveal ladder** (Design, "The reveal ladder"): Common and Uncommon stay quick; from Rare up the atmosphere builds step by step; Mythic goes near-night and everyone in the server sees the sky change. The burst is in the creature's own colours, the signature pose plays from Epic up, and the "<name> got a <creature>!" sign shows for others. Stardust pays on every open.
 5. **Homes**: five in a row, spawning at your home once it holds a creature, placing by tapping your home's floor, movement loops (walkers, hybrids with take-off and hover, fliers circling high, the drifter by code), Cash a second, 2 hours offline earning, and the setting that hides other players' creatures.
-6. **Upgrades**: launchers and orbs at the blue stall (scrollable sections), home upgrades at the home, the Lob Rings at the machine (upgrade button, then E). Every ladder lets the player skip ahead to any tier they can afford. Rework the Lift and Altitude code into the Lob Rings if the audit finds it.
+6. **Upgrades and the blue stall** (section 8, the Cash part): launchers and orbs at the blue stall (scrollable sections), home upgrades at the home, the Lob Rings at the machine (upgrade button, then E). Every ladder lets the player skip ahead to any tier they can afford. Rework the Lift and Altitude code into the Lob Rings if the audit finds it.
 7. **Lob looks, the free part**: the base trail that grows with Power, the swing streak, the pop at contact, the five swing tiers (pop, solid, crush, blast, launch), and the biome-crossing banner.
 8. **HUD, toasts and banners**: Index and Shop on the left, Creatures on the right, Power, Stardust and Cash at the bottom left, one number format (K, M, B, T, Qa) with count-ups, and a toast queue at the top right.
 9. **Creatures panel** (with Sell and Lock) and the **Index** (biome by biome, "???" silhouettes, a hidden-creatures page, Goldens as silhouettes, page counts, a completion reward).
@@ -191,13 +191,13 @@ The remaining biomes' creatures, in order, a biome per batch (G1, then G2). Then
 ### M3: the depth layer
 
 1. **Fusing at the Reveal Cloud**: carry three of the same, Put back, the Open Orb / Fuse prompt with odds shown, the dots scene, and a server check that rolls the hidden chance and **saves before the scene plays**. The Isle Turtle recipe.
-2. **Stardust and the trail shelf**: the six-tier ladder, the Epic+ charge (tap to charge, capped at 2 seconds, seen only by the lobber), the boom, and the elemental trails. The trail and impact looks are the developer's painted domain, so the first set goes to G3 with his water, fire and wind designs as the reference.
+2. **Stardust and the trail shelf** (section 8, the Stardust part): the six-tier ladder, the Epic+ charge (tap to charge, capped at 2 seconds, seen only by the lobber), the boom, and the elemental trails. The trail and impact looks are the developer's painted domain, so the first set goes to G3 with his water, fire and wind designs as the reference.
 3. **Lob abilities** earned by reach: Burst, Bounce, Corkscrew, Split, Giant. Looks only.
 4. **A settings menu**: hide other players' creatures, reduce SFX, and the like.
 
 ### M4: monetization (prices go to G5)
 
-Passes (Lucky ×2 Luck, ×2 Cash, More Hand Slots up to 7, Auto-Swing with its 60-minute cap), Cash and Stardust packs at fixed prices, special orbs with odds shown, the Limited Pets tab (direct buy plus the Limited Orb with odds shown, 1–3 stars, gifting friends-only and one-way), and "Can we tempt you?". Build them all with placeholder prices and Developer Product IDs set to `0`, and hide anything that sells a random item wherever paid random items are restricted.
+Everything Robux in section 8. Passes (Lucky ×2 Luck, ×2 Cash), Cash and Stardust packs at fixed prices, special orbs with odds shown, the Limited Pets tab (direct buy plus the Limited Orb with odds shown, 1–3 stars, gifting friends-only and one-way), and "Can we tempt you?". Build them all with placeholder prices and Developer Product IDs set to `0`, and hide anything that sells a random item wherever paid random items are restricted.
 
 ### M5: the store page
 
@@ -226,7 +226,7 @@ These are open in the plan's Checklist. Don't block on them. Build with these de
 - Stardust an orb by rarity: 2, 5, 15, 40, 120, 400. Look prices: 50; 200; 700; 2,500; 8,000; 25,000.
 - Hidden chance a trio: Cloud Puff 1 in 50, Orb Stag 1 in 25, Sky Whale 1 in 12 with a pity after 15 Legendary trios. A Mythic you don't own is guaranteed after 700 catches.
   - **Flag:** Implementations says the Sky Whale is 1 in 10 and doesn't mention the pities. Use the Math numbers and list the conflict.
-- Paid: Lucky pass ×2 Luck, ×2 Cash pass, More Hand Slots to 7.
+- Paid: Lucky pass ×2 Luck, ×2 Cash pass. (The Math model's paying player also has 7 hand slots; that pass is cut, so treat the paying player as having 3, the same as everyone.)
 
 **Others:**
 - Creature sizes as in the launch roster table.
@@ -250,6 +250,105 @@ Only these stop work on a task. Everything else, you decide and log.
 | **G5: Rules and money** | Anything that would change a decided rule, Robux prices, or Math numbers beyond the defaults | The question, the options and your recommendation, in a few lines |
 
 While a gate waits, the stand-in stays in the game and the loop moves on. When the developer answers, record it in DECISIONS (assumed → confirmed) and continue.
+
+---
+
+## 8. What's sold, and where
+
+Everything a player can buy, by currency. The source is Implementations ("Upgrades", "Stardust", "Lob looks", "Monetization", "Shop layout and price benchmarks", "Limited pets", "Can we tempt you?") and the Money rules in `CLAUDE.md`. If anything below seems to clash with those, the rules in section 1 win and the clash goes to G5.
+
+**One line to hold:** Cash buys progress. Stardust buys looks. Robux buys speed and looks, never progress. Robux never buys Power, distance, catches, a home creature, a lob ability or fuse luck. Free players can reach everything; paying players get there faster.
+
+### Two shops, two places
+
+| Shop | Where | Currency | Opens by |
+| --- | --- | --- | --- |
+| **The blue stall** | In the hub, at the front, angled toward the Reveal Cloud, with a shopkeeper | Cash | Walking up to it (a prompt, then the stall's menu) |
+| **The Shop menu** | The UI, from the Shop button (a red basket) on the left of the HUD | Robux and Stardust | Tapping the button |
+
+The second stall across from it, beside the leaderboards, **stays empty**. There's no sell stall: selling lives in the Creatures panel and on a creature's hand-slot card.
+
+### Cash: progress (earned from the creatures in your home)
+
+| What | Where you buy it | Tiers | Notes |
+| --- | --- | --- | --- |
+| **Launchers** (distance) | Blue stall, Launchers section | 7: ×1, 1.25, 1.6, 2, 2.5, 3.2, 4 reach, for 0; 300; 7,000; 85,000; 2.6M; 9.3M; 25M | Each tier is its own look. There are no launcher skins and no Robux cosmetics for them. Names are open: propose short, fun, kid-readable names with no sports words, and log them in DECISIONS. |
+| **Orbs** (Luck, the catch chance) | Blue stall, Orbs section | 6: ×1, 1.15, 1.3, 1.5, 1.75, 2 Luck, for 0; 2,500; 60,000; 530,000; 4.4M; 18M | Each tier is a new orb, still one glowing sphere of one colour. These are upgrades, not consumables. |
+| **Lob Rings** (Power a hit) | At your home's rings: an upgrade button, then E | 6: Leafy, Fluffy, Splashy, Whirly, Sparkly, Starry; +1, +2, +3, +5, +8, +13 a hit; for 0; 2,500; 38,000; 345,000; 3.7M; 16M | Not at the stall. |
+| **Home** (creature slots) | At your home: an upgrade button, then E | 10 → 15 slots, for 0; 10,000; 150,000; 2.6M; 8.5M; 18M | Each step widens the home a little and changes the fence's look. Not at the stall. |
+
+- **Skip ahead:** every ladder lets the player buy any tier they can afford, not only the next.
+- **The blue stall's menu** is one menu with scrollable sections for Launchers and Orbs. Show the next tier's gain in plain words ("+25% distance", "+15% Luck"), and grey out tiers the player can't afford, showing their price.
+- **"New launcher unlocked"** is a top-right toast with a Shop button the moment Cash covers the next launcher. It's the only nudge toward the stall.
+- **Selling:** from the Creatures panel or a hand-slot card, for 2 minutes of that creature's Cash, with two taps. Mythics and locked creatures can't be sold. A full home suggests selling the weakest earners but never sells for the player.
+
+### Stardust: looks (earned by opening orbs)
+
+| What | Where | Prices |
+| --- | --- | --- |
+| **Trail looks** on the trail shelf | Shop menu, Trails tab | By the look's tier, Common → Mythic: 50; 200; 700; 2,500; 8,000; 25,000 Stardust |
+
+- Bought once, owned for good. You see a look, you get that look: nothing random.
+- Stardust buys trail looks **only**: never upgrades, launchers, creatures or abilities.
+- The Trails tab also holds the equip slots: **one look and one lob ability**, equipped separately. Abilities are shown there but earned by reach, never bought, and have no price.
+- Earned: Stardust per opened orb, by rarity 2, 5, 15, 40, 120, 400.
+
+### Robux: speed and looks
+
+The Shop menu's tabs, left to right: **Featured, Limited Pets, Trails, Packs, Passes.** Every item has a **Gift** button.
+
+| Tab | What's in it |
+| --- | --- |
+| **Featured** | The current season's limited pet, the free creature for joining the group (a free action, not a purchase), and the best deal for this player |
+| **Limited Pets** | The season's pets to buy directly, plus the Limited Orb |
+| **Trails** | The trail shelf (Stardust), plus a Stardust top-up link to Packs |
+| **Packs** | Cash packs, Stardust packs, boosts, special orbs, the starter pack |
+| **Passes** | Game passes |
+
+**Game passes (one-time, forever):**
+
+| Pass | What it does | Starting price |
+| --- | --- | --- |
+| 2x Cash | Doubles creature Cash, offline included | 90 Robux |
+| Lucky | ×2 Luck on every lob | Open (G5) |
+| VIP | Not defined in the plan. **Don't build it**; list it in DECISIONS as a question | — |
+
+**Not sold, ever (the developer, Nov 10): hand slots and Auto-Swing.** There's no More Hand Slots pass and no Auto-Swing pass, and Auto-Swing isn't built at all. Hand slots aren't bought with Cash either. Where the plan, the Math page or `CLAUDE.md` still lists them, this wins.
+
+**Not built: the 2x Power pass.** The plan's pass table still lists it, but the Nov 9 Robux line and `CLAUDE.md` say Robux never buys Power, and those win. Leave it out and flag the conflict in DECISIONS.
+
+**Developer products (bought each time):**
+
+| Product | What it does | Starting price |
+| --- | --- | --- |
+| Cash packs, 4 sizes | Cash that scales with the player's Cash a second (e.g. 10 min, 30 min, 1 h, 3 h of their earnings; log the minutes as assumed) | 22 / 54 / 72 / 180 Robux |
+| Stardust packs | Fixed amounts of Stardust, nothing random | Open (G5) |
+| Server Luck | ×2 Luck for everyone in the server for 15 minutes, stacking | 18 Robux |
+| Lucky Swing (a special orb) | ×100 Luck for one lob, with the odds shown before purchase | 9 Robux |
+| Timed boosts | ×2 Cash or ×2 Luck for a set time | Open (G5) |
+| Starter pack | Offered once, after the first reveal: about 10,000 Cash plus a few Lucky Swings (log the mix as assumed) | Open (G5) |
+
+**Limited pets (looks only, out of the Index, never home creatures, never a boost):**
+
+- **Season one:** Pebble (Beside, ★), Dewdrop (Shoulder, ★), Ember (Shoulder, ★), Spark (Shoulder, ★★), Frostling (Beside, ★★), Moonling (Crown, ★★), Little Sun (Crown, ★★★), Aurora Ribbon (Wrap, ★★★), and the Glowing Aurora Ribbon (Wrap, the season's glowing edition, **only** from the orb).
+- **Direct buy:** ★ about 79, ★★ about 249, ★★★ about 899 Robux.
+- **The Limited Orb:** about 49 Robux, odds shown before purchase and always true: ★ 84% (28% each), ★★ 15% (5% each), ★★★ 1% (0.5% each), the glowing edition 0.1%. It never comes up empty. It opens at the Reveal Cloud with the crack scene. **Hide it wherever PolicyService restricts paid random items**, so only the direct buy shows there.
+- **Duplicates:** the card offers keep, turn into Stardust (value shown first) or gift. Nothing happens until the player chooses.
+- **Slots:** four, one pet each (Shoulder, Crown, Wrap, Beside). All move by code, with no rigs, and hide during the catch POV and the reveal.
+- **Gifting:** packs and pets for players in the server or on the friends list; a sealed Limited Orb only to regions that allow paid random items; opened pets to friends only. One-way, never trades. A gifted pet shows "Gifted by …".
+- **Limited by time, not by count:** each season's set leaves when the season ends. No serial numbers.
+
+**"Can we tempt you?"** The only pop-up: a changing Robux bundle (for example a Limited Orb with Stardust) that expires. At most once every 2 days, never in the first session, never over a lob, a catch or a cutscene, one tap closes it. The bundle mix and prices are open (G5).
+
+### Build notes for the shop
+
+- **No shop in the first 3 minutes.** The blue stall works from the start, but nothing pushes it. The Robux shop, the starter pack and the free group creature appear only after the first reveal.
+- **Prices come from Roblox, not from code.** Read every Robux price with `MarketplaceService:GetProductInfo` so Managed Pricing (price tests and regional prices) works. The numbers above are what to set in the Creator Dashboard, and go in IMPORT_QUEUE as products to create.
+- **One product table.** Put every pass and product in one module (key, type, ID, what it grants). IDs stay `0` until the developer creates them. With an ID of `0` the item shows as "Coming soon" and can't be bought.
+- **Purchases are server-side:** `ProcessReceipt` grants each purchase exactly once, saves it before it confirms, and survives a disconnect. A gift goes to the recipient's save, with the giver's name.
+- **Odds screens** for the Limited Orb and Lucky Swing show every outcome before the buy button.
+- **Timed boosts and Server Luck** show their time left as one small chip beside Power, never in the middle of the screen.
+- **Placement in the milestones:** the blue stall and its Cash ladders are M1. Stardust and the Trails tab are M3. Everything Robux is M4.
 
 ---
 

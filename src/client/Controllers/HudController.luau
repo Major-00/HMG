@@ -1,16 +1,18 @@
 --!strict
--- HudController (Nov 10; restyled the same day to sit back): the light HUD (Design, UI rules).
---   * Bottom left: one small dark pill holding Lob Power, Stardust and Cash. Each row is a small
---     mark in its job's colour (its icon once uploaded), its number in off-white and its name
---     in dim type. Only the mark carries colour, so the corner reads as one quiet block. Numbers
---     count up when they change; a "+N" drifts off Stardust and Cash when they grow.
---   * Left side: Index and Shop. Right side: Creatures and Settings. Four identical navy tiles
---     (their icon once uploaded, else their name). They only say they were pressed
---     (IndexPressed, ShopPressed, CreaturesPressed, SettingsPressed); the menus listen.
+-- HudController (Nov 10; the bold look, W16): the HUD (Design, UI rules).
+--   * Bottom left: Lob Power, Stardust and Cash, each a big icon and a big outlined number in
+--     its job's colour, no plate behind them (a coloured dot until the icon is uploaded).
+--     Numbers count up when they change; a "+N" drifts off Stardust and Cash when they grow.
+--   * Left side: Index and Shop. Right side: Creatures. Dark tiles with their picture and their
+--     name under it (the name alone until the art is in).
+--   * Settings is a small round gear in the top bar, beside Roblox's own menus.
+--   * The buttons only say they were pressed (IndexPressed, ShopPressed, CreaturesPressed,
+--     SettingsPressed); the menus listen.
 --   * No Lob button, ever: tapping anywhere lobs.
 -- It also tells Ui when the screen is busy (a lob's flight or a scene), so toasts wait.
 -- Visual only: every number comes from the save.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -29,8 +31,9 @@ local StateController = require(script.Parent.StateController)
 
 local player = Players.LocalPlayer
 
-local SIDE_BUTTON = 54
-local ROW = 26 -- a stat row's height
+local SIDE_BUTTON = 64
+local ROW = 40 -- a stat row's height
+local TOP_BUTTON = 36 -- the Settings gear in the top bar (Roblox's own are 44)
 local COUNT_TIME = 0.4
 
 local HudController = {}
@@ -84,45 +87,40 @@ local function set(key: string, value: number)
 	stat.last = value
 end
 
--- A stat row in the pill: a small mark in the job's colour (or its icon), the number, the name.
-local function addStat(key: string, order: number, color: Color3, iconKey: string, name: string, prefix: string, popText: ((number) -> string)?)
-	local y = 8 + (order - 1) * ROW
+-- A stat row: its icon (or a dot in the job's colour) and a big outlined number in that colour.
+local function addStat(key: string, order: number, color: Color3, iconKey: string, prefix: string, popText: ((number) -> string)?)
+	local y = (order - 1) * ROW
 	if Assets.has(iconKey) then
 		local icon = Instance.new("ImageLabel")
 		icon.Name = key .. "Icon"
 		icon.BackgroundTransparency = 1
 		icon.Image = Assets.id(iconKey)
 		icon.ScaleType = Enum.ScaleType.Fit
-		icon.Position = UDim2.fromOffset(10, y + 2)
-		icon.Size = UDim2.fromOffset(ROW - 4, ROW - 4)
+		icon.Position = UDim2.fromOffset(0, y + 1)
+		icon.Size = UDim2.fromOffset(ROW + 2, ROW - 2)
 		icon.Parent = pill
 	else
 		local dot = Instance.new("Frame")
 		dot.Name = key .. "Dot"
 		dot.AnchorPoint = Vector2.new(0.5, 0.5)
-		dot.Position = UDim2.fromOffset(10 + (ROW - 4) / 2, y + ROW / 2)
-		dot.Size = UDim2.fromOffset(10, 10)
+		dot.Position = UDim2.fromOffset((ROW + 2) / 2, y + ROW / 2)
+		dot.Size = UDim2.fromOffset(20, 20)
 		dot.BackgroundColor3 = color
 		dot.BorderSizePixel = 0
-		Ui.corner(dot, 5)
+		Ui.corner(dot, 10)
+		Ui.stroke(dot, UiTheme.Color.Ink, 2.5)
 		dot.Parent = pill
 	end
 	local label = Ui.text(pill, UiTheme.Font.Number, {
 		Name = key,
-		Position = UDim2.fromOffset(10 + ROW + 2, y + 2),
-		Size = UDim2.new(0, 84, 0, ROW - 4),
+		Position = UDim2.fromOffset(ROW + 10, y + 4),
+		Size = UDim2.new(0, 170, 0, ROW - 8),
 		Text = "",
+		TextColor3 = color,
 		TextXAlignment = Enum.TextXAlignment.Left,
-	})
-	Ui.text(pill, UiTheme.Font.Body, {
-		Name = key .. "Name",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, y + 6),
-		Size = UDim2.new(0, 72, 0, ROW - 12),
-		Text = name,
-		TextColor3 = UiTheme.Color.TextDim,
-		TextXAlignment = Enum.TextXAlignment.Right,
-	})
+	}, true)
+	local edge = label:FindFirstChildOfClass("UIStroke") :: UIStroke
+	edge.Thickness = 3
 	local function write(v: number): string
 		return prefix .. UiTheme.format(v)
 	end
@@ -133,32 +131,42 @@ local function addStat(key: string, order: number, color: Color3, iconKey: strin
 	stats[key] = { label = label, shown = shown, write = write, pop = popText, color = color }
 end
 
--- The four side buttons are one design: a navy tile with its icon, or its name until the art is in.
-local function sideButton(name: string, assetKey: string, word: string, position: UDim2, anchor: Vector2, pressed: any)
+-- A HUD button: a dark tile holding its picture (its name alone until the art is in). It grows
+-- a little under the pointer and presses in. `word` set: the name sits across its bottom edge.
+local function hudButton(name: string, assetKey: string, word: string, wordColor: Color3?, size: number, pressed: any): TextButton
 	local button = Instance.new("TextButton")
 	button.Name = name
-	button.AnchorPoint = anchor
-	button.Position = position
-	button.Size = UDim2.fromOffset(SIDE_BUTTON, SIDE_BUTTON)
+	button.Size = UDim2.fromOffset(size, size)
 	button.BackgroundColor3 = UiTheme.Color.Navy
-	button.BackgroundTransparency = 0.12
 	button.AutoButtonColor = false
 	button.Text = ""
-	Ui.corner(button, 14)
-	Ui.stroke(button, UiTheme.Color.Rim, 1.5).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	if Assets.has(assetKey) then
+	Ui.corner(button, if wordColor then 14 else size / 2)
+	Ui.stroke(button, UiTheme.Color.Ink, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local has = Assets.has(assetKey)
+	if has then
 		local image = Instance.new("ImageLabel")
 		image.BackgroundTransparency = 1
 		image.Image = Assets.id(assetKey)
 		image.ScaleType = Enum.ScaleType.Fit
 		image.AnchorPoint = Vector2.new(0.5, 0.5)
-		image.Position = UDim2.fromScale(0.5, 0.5)
-		image.Size = UDim2.fromScale(0.72, 0.72)
+		image.Position = UDim2.fromScale(0.5, if wordColor then 0.44 else 0.5)
+		image.Size = if wordColor then UDim2.fromScale(0.86, 0.86) else UDim2.fromScale(0.74, 0.74)
 		image.Parent = button
-	else
+	end
+	if wordColor then
+		-- the name: across the bottom edge under the picture, or in the middle while there is none
 		Ui.text(button, UiTheme.Font.Title, {
-			Position = UDim2.fromScale(0.1, 0.3),
-			Size = UDim2.fromScale(0.8, 0.4),
+			Name = "Word",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, if has then 0.98 else 0.5),
+			Size = UDim2.new(1.5, 0, 0, 17),
+			Text = word,
+			TextColor3 = wordColor,
+		}, true)
+	elseif not has then
+		Ui.text(button, UiTheme.Font.Title, {
+			Position = UDim2.fromScale(0.14, 0.14),
+			Size = UDim2.fromScale(0.72, 0.72),
 			Text = word,
 		})
 	end
@@ -166,23 +174,50 @@ local function sideButton(name: string, assetKey: string, word: string, position
 	scale.Parent = button
 	local press = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	button.MouseEnter:Connect(function()
-		button.BackgroundColor3 = UiTheme.Color.RowHover
+		TweenService:Create(scale, press, { Scale = 1.06 }):Play()
+		button.BackgroundColor3 = UiTheme.Color.Row
 	end)
 	button.MouseButton1Down:Connect(function()
 		TweenService:Create(scale, press, { Scale = 0.92 }):Play()
 	end)
-	local function up()
-		TweenService:Create(scale, press, { Scale = 1 }):Play()
-	end
-	button.MouseButton1Up:Connect(up)
+	button.MouseButton1Up:Connect(function()
+		TweenService:Create(scale, press, { Scale = 1.06 }):Play()
+	end)
 	button.MouseLeave:Connect(function()
-		up()
+		TweenService:Create(scale, press, { Scale = 1 }):Play()
 		button.BackgroundColor3 = UiTheme.Color.Navy
 	end)
 	button.Activated:Connect(function()
 		pressed:Fire()
 	end)
+	return button
+end
+
+local function sideButton(name: string, assetKey: string, word: string, wordColor: Color3, position: UDim2, anchor: Vector2, pressed: any)
+	local button = hudButton(name, assetKey, word, wordColor, SIDE_BUTTON, pressed)
+	button.AnchorPoint = anchor
+	button.Position = position
 	button.Parent = gui
+end
+
+-- Settings lives in the top bar, just right of Roblox's own buttons, a little smaller than them.
+local function topBarSettings()
+	local top = Instance.new("ScreenGui")
+	top.Name = "HudTopBar"
+	top.ResetOnSpawn = false
+	top.DisplayOrder = 20
+	top.IgnoreGuiInset = true -- so it can sit in the top bar's own strip
+	local button = hudButton("SettingsButton", "Ui.Button.Settings3", "\u{2699}", nil, TOP_BUTTON, HudController.SettingsPressed)
+	button.AnchorPoint = Vector2.new(0, 0.5)
+	button.Parent = top
+	local function place()
+		local inset = GuiService.TopbarInset -- the free strip between Roblox's left and right buttons
+		local height = if inset.Height > 0 then inset.Height else 58
+		button.Position = UDim2.fromOffset(inset.Min.X + 8, inset.Min.Y + height / 2)
+	end
+	place()
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
+	top.Parent = player:WaitForChild("PlayerGui")
 end
 
 function HudController.Init() end
@@ -193,26 +228,26 @@ function HudController.Start()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 20
 
-	pill = Ui.tile(gui, {
-		Name = "Stats",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 14, 1, -14),
-		Size = UDim2.fromOffset(196, 16 + ROW * 3),
-		BackgroundTransparency = 0.18,
-	})
-	addStat("power", 1, UiTheme.Color.Power, "Ui.Icon.Power", "Lob Power", "", nil)
-	addStat("stardust", 2, UiTheme.Color.Stardust, "Ui.Icon.Stardust", "Stardust", "", function(gain)
+	pill = Instance.new("Frame")
+	pill.Name = "Stats"
+	pill.BackgroundTransparency = 1
+	pill.AnchorPoint = Vector2.new(0, 1)
+	pill.Position = UDim2.new(0, 14, 1, -12)
+	pill.Size = UDim2.fromOffset(230, ROW * 3)
+	pill.Parent = gui
+	addStat("power", 1, UiTheme.Color.Power, "Ui.Icon.Power2", "", nil)
+	addStat("stardust", 2, UiTheme.Color.Stardust, "Ui.Icon.Stardust2", "", function(gain)
 		return `+{UiTheme.format(gain)}`
 	end)
-	addStat("cash", 3, UiTheme.Color.Cash, "Ui.Icon.Cash", "Cash", "$", function(gain)
+	addStat("cash", 3, UiTheme.Color.Cash, "Ui.Icon.Cash2", "$", function(gain)
 		return `+${UiTheme.format(gain)}`
 	end)
 
-	local gap = SIDE_BUTTON / 2 + 5
-	sideButton("IndexButton", "Ui.Button.Index2", "Index", UDim2.new(0, 14, 0.5, -gap), Vector2.new(0, 0.5), HudController.IndexPressed)
-	sideButton("ShopButton", "Ui.Button.Shop2", "Shop", UDim2.new(0, 14, 0.5, gap), Vector2.new(0, 0.5), HudController.ShopPressed)
-	sideButton("CreaturesButton", "Ui.Button.Creatures2", "Creatures", UDim2.new(1, -14, 0.5, -gap), Vector2.new(1, 0.5), HudController.CreaturesPressed)
-	sideButton("SettingsButton", "Ui.Button.Settings2", "Settings", UDim2.new(1, -14, 0.5, gap), Vector2.new(1, 0.5), HudController.SettingsPressed)
+	local gap = SIDE_BUTTON / 2 + 12
+	sideButton("IndexButton", "Ui.Button.Index3", "Index", Color3.fromRGB(143, 224, 255), UDim2.new(0, 14, 0.42, -gap), Vector2.new(0, 0.5), HudController.IndexPressed)
+	sideButton("ShopButton", "Ui.Button.Shop3", "Shop", Color3.fromRGB(255, 224, 99), UDim2.new(0, 14, 0.42, gap), Vector2.new(0, 0.5), HudController.ShopPressed)
+	sideButton("CreaturesButton", "Ui.Button.Creatures3", "Creatures", UiTheme.Color.Text, UDim2.new(1, -18, 0.42, -gap), Vector2.new(1, 0.5), HudController.CreaturesPressed)
+	topBarSettings()
 
 	gui.Parent = player:WaitForChild("PlayerGui")
 

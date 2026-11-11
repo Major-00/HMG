@@ -44,19 +44,30 @@ local IDS: { [string]: number } = {
 	["Sfx.Ring.Pop"] = 0, -- RingPop.mp3: a Lob Ring hit pops
 	["Sfx.Hands.Full"] = 0, -- HandsFull.mp3: hands full
 
-	-- HUD art
-	-- The four side buttons, second pass (Nov 10): one quiet set, an off-white line icon each, on
-	-- the HUD's own navy tile. Until they're uploaded the tiles show their names.
+	-- UI pictures, the bold look (Nov 10, W16; files in assets/ui_final). The frames, bars and
+	-- buttons are drawn by the game; only these pictures are uploaded. 0 until they are: a HUD
+	-- button then shows its name, a stat a coloured dot, a lock the word.
+	["Ui.Button.Index3"] = 0, -- Index.png: the blue book
+	["Ui.Button.Shop3"] = 0, -- Shop.png: the red basket
+	["Ui.Button.Creatures3"] = 0, -- Creatures.png: the wing
+	["Ui.Button.Settings3"] = 0, -- Settings.png: the gear
+	["Ui.Icon.Power2"] = 0, -- Power.png
+	["Ui.Icon.Stardust2"] = 0, -- Stardust.png
+	["Ui.Icon.Cash2"] = 0, -- Cash.png
+	["Ui.Icon.Lock"] = 0, -- Lock.png: the gold padlock, shut
+	["Ui.Icon.Unlock"] = 0, -- Unlock.png: the grey padlock, open
+	["Ui.Icon.Volume"] = 0, -- Volume.png: the speaker
+	["Ui.Icon.Music"] = 0, -- Music.png: the note
+	-- Earlier passes' art, no longer used by the game.
 	["Ui.Button.Index2"] = 0,
 	["Ui.Button.Shop2"] = 0,
 	["Ui.Button.Creatures2"] = 0,
 	["Ui.Button.Settings2"] = 0,
-	-- The first pass's art (the bright book and feather, the red basket): not used by the HUD now.
 	["Ui.Button.Index"] = 135272662806870, -- the book
 	["Ui.Button.Creatures"] = 120374136506592, -- the feather
 	["Ui.Button.Shop"] = 0, -- the red basket
 	["Ui.Icon.Power"] = 0,
-	["Ui.Icon.Stardust"] = 0, -- one soft gold star with two small ones
+	["Ui.Icon.Stardust"] = 0,
 	["Ui.Icon.Cash"] = 0,
 }
 

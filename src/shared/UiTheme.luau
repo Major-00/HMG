@@ -21,31 +21,43 @@ UiTheme.Font = {
 	Body = Font.new(ROUNDED, Enum.FontWeight.Bold), -- menu text
 }
 
--- The quiet palette (Nov 10, after the first pass read as too bright and too mixed): the UI sits
--- back so the game leads. One deep navy family for every surface, off-white for everything read,
--- ONE accent (soft sky blue) for what's selected or switched on, and the job colours kept small:
--- on an icon, a dot or a price, never as a block of colour or a whole line of text.
+-- The bold palette (Nov 10, W16, after the two reference games): near-black frames so the content
+-- is the loud part, one coloured title bar per menu, saturated bubbly buttons, big white type with
+-- a dark outline. Colour always means something: green buys, blue is an everyday action, red is
+-- Close (and "Sure?"), a tile's colour is its rarity.
 UiTheme.Color = {
 	-- surfaces
-	Navy = Color3.fromRGB(17, 22, 40), -- menus, toasts, tips
-	NavyLight = Color3.fromRGB(38, 47, 76), -- neutral buttons, tracks
-	Row = Color3.fromRGB(26, 33, 56), -- a row or card on a menu
-	RowHover = Color3.fromRGB(34, 43, 72),
-	Rim = Color3.fromRGB(58, 70, 106), -- the thin edge of every tile
+	Navy = Color3.fromRGB(23, 27, 48), -- menus, toasts, tips, HUD tiles
+	Well = Color3.fromRGB(14, 17, 34), -- the darker inset a menu's content sits in
+	Ink = Color3.fromRGB(5, 7, 15), -- every outline
+	NavyLight = Color3.fromRGB(64, 74, 118), -- neutral buttons, tracks
+	Row = Color3.fromRGB(30, 36, 66), -- a row or card on a menu
+	RowHover = Color3.fromRGB(39, 50, 94),
+	Rim = Color3.fromRGB(58, 70, 106),
 	-- type
-	Text = Color3.fromRGB(234, 238, 247),
-	TextDim = Color3.fromRGB(146, 158, 188),
-	Stroke = Color3.fromRGB(10, 13, 26),
-	-- the one accent
-	Accent = Color3.fromRGB(104, 172, 236),
-	-- colours by job, all softened
-	Cash = Color3.fromRGB(118, 212, 152), -- mint
-	CashMenu = Color3.fromRGB(118, 212, 152),
-	Yes = Color3.fromRGB(62, 158, 96), -- buttons that say yes
-	Power = Color3.fromRGB(104, 172, 236), -- the accent is Lob Power's colour
-	Stardust = Color3.fromRGB(228, 204, 142),
-	Gold = Color3.fromRGB(238, 190, 84), -- the orb and the big moments only
-	Close = Color3.fromRGB(204, 84, 84), -- Close and the new-item dot
+	Text = Color3.fromRGB(255, 255, 255),
+	TextDim = Color3.fromRGB(170, 182, 214),
+	Stroke = Color3.fromRGB(5, 7, 15),
+	-- everyday action (blue button) and what's selected
+	Accent = Color3.fromRGB(46, 128, 244),
+	-- colours by job
+	Cash = Color3.fromRGB(109, 255, 106),
+	CashMenu = Color3.fromRGB(109, 255, 106),
+	Yes = Color3.fromRGB(58, 206, 38), -- buttons that say yes
+	Power = Color3.fromRGB(111, 210, 255),
+	Stardust = Color3.fromRGB(255, 217, 90),
+	Gold = Color3.fromRGB(255, 196, 36), -- the orb and the big moments only
+	Close = Color3.fromRGB(232, 48, 60), -- Close and the new-item dot
+}
+
+-- Each menu's title bar, left colour to right colour (by the name given to Ui.panel).
+UiTheme.Bar = {
+	Shop = { Color3.fromRGB(79, 227, 106), Color3.fromRGB(18, 165, 90) }, -- the Cash stall: green
+	RobuxShop = { Color3.fromRGB(255, 182, 41), Color3.fromRGB(255, 122, 26) }, -- gold
+	IndexMenu = { Color3.fromRGB(63, 208, 255), Color3.fromRGB(42, 108, 240) }, -- blue
+	CreaturesMenu = { Color3.fromRGB(214, 92, 255), Color3.fromRGB(122, 59, 255) }, -- violet
+	RanksMenu = { Color3.fromRGB(214, 92, 255), Color3.fromRGB(122, 59, 255) },
+	Default = { Color3.fromRGB(143, 163, 200), Color3.fromRGB(85, 104, 143) }, -- slate (Settings)
 }
 
 local SUFFIXES = { "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No" }

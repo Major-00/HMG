@@ -22,6 +22,7 @@ local Biomes = require(Config:WaitForChild("Biomes"))
 local Creatures = require(Config:WaitForChild("Creatures"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local Rarities = require(Config:WaitForChild("Rarities"))
+local Assets = require(Shared:WaitForChild("Assets"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 
@@ -192,24 +193,40 @@ refreshCreatures = function()
 		else
 			sellButton.Text = `Sell ${UiTheme.format(price)}`
 			sellButton.TextColor3 = UiTheme.Color.Text
+			Ui.paint(sellButton, UiTheme.Color.Yes)
 		end
 		if price > 0 then
 			sellButton.Activated:Connect(function()
 				sell(c.id)
 			end)
 		end
-		local lockButton = Ui.button(tile, if c.locked then "Unlock" else "Lock", if c.locked then UiTheme.Color.Accent else UiTheme.Color.NavyLight)
+		-- the lock: a padlock on its own small button (gold and shut when locked, grey and open
+		-- when not); the word until the pictures are uploaded
+		local lockKey = if c.locked then "Ui.Icon.Lock" else "Ui.Icon.Unlock"
+		local lockArt = Assets.has(lockKey)
+		local lockWord = if c.locked then "Unlock" else "Lock"
+		local lockButton = Ui.button(tile, if lockArt then "" else lockWord, if c.locked then UiTheme.Color.Gold else UiTheme.Color.NavyLight)
 		lockButton.AnchorPoint = Vector2.new(1, 0.5)
 		lockButton.Position = UDim2.new(1, -126, 0.5, 0)
-		lockButton.Size = UDim2.fromOffset(78, 36)
+		lockButton.Size = UDim2.fromOffset(if lockArt then 40 else 78, 36)
+		if lockArt then
+			local art = Instance.new("ImageLabel")
+			art.BackgroundTransparency = 1
+			art.Image = Assets.id(lockKey)
+			art.ScaleType = Enum.ScaleType.Fit
+			art.AnchorPoint = Vector2.new(0.5, 0.5)
+			art.Position = UDim2.fromScale(0.5, 0.45)
+			art.Size = UDim2.fromOffset(24, 24)
+			art.Parent = lockButton
+		end
 		lockButton.Activated:Connect(function()
 			task.spawn(lock, c.id, not c.locked)
 		end)
 		-- a creature at home can be picked up into a free hand (to move it, or to make room)
 		if c.x ~= nil then
-			local pickButton = Ui.button(tile, "Pick up", UiTheme.Color.NavyLight)
+			local pickButton = Ui.button(tile, "Pick up", UiTheme.Color.Accent)
 			pickButton.AnchorPoint = Vector2.new(1, 0.5)
-			pickButton.Position = UDim2.new(1, -212, 0.5, 0)
+			pickButton.Position = UDim2.new(1, if lockArt then -174 else -212, 0.5, 0)
 			pickButton.Size = UDim2.fromOffset(88, 36)
 			pickButton.Activated:Connect(function()
 				task.spawn(pickUp, c.id)

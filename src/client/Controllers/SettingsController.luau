@@ -11,6 +11,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Assets = require(Shared:WaitForChild("Assets"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 
@@ -23,9 +24,9 @@ local StateController = require(script.Parent.StateController)
 local SettingsController = {}
 
 local ROWS = {
-	{ key = "volume", name = "Sound level", line = "How loud the game is" },
+	{ key = "volume", name = "Sound level", line = "How loud the game is", icon = "Ui.Icon.Volume" },
 	{ key = "sfx", name = "Sound effects", line = "Lobs, catches, reveals and menus" },
-	{ key = "music", name = "Music", line = "Coming with a later update" },
+	{ key = "music", name = "Music", line = "Coming with a later update", icon = "Ui.Icon.Music" },
 	{ key = "lowGraphics", name = "Fewer effects", line = "Lighter on slower phones" },
 	{ key = "hideOthers", name = "Hide others' creatures", line = "Only draw the ones in your home" },
 }
@@ -64,15 +65,27 @@ local function build()
 	local settings: any = if data and data.settings then data.settings else {}
 	for order, info in ROWS do
 		local row = Ui.row(list, { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 56) })
+		local left = 16
+		local iconKey: string? = (info :: any).icon
+		if iconKey and Assets.has(iconKey) then
+			local art = Instance.new("ImageLabel")
+			art.BackgroundTransparency = 1
+			art.Image = Assets.id(iconKey)
+			art.ScaleType = Enum.ScaleType.Fit
+			art.Position = UDim2.fromOffset(10, 9)
+			art.Size = UDim2.fromOffset(38, 38)
+			art.Parent = row
+			left = 58
+		end
 		Ui.text(row, UiTheme.Font.Title, {
-			Position = UDim2.new(0, 16, 0, 8),
-			Size = UDim2.new(0.6, -16, 0, 22),
+			Position = UDim2.new(0, left, 0, 8),
+			Size = UDim2.new(0.6, -left, 0, 22),
 			Text = info.name,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		})
 		Ui.text(row, UiTheme.Font.Body, {
-			Position = UDim2.new(0, 16, 0, 31),
-			Size = UDim2.new(0.6, -16, 0, 16),
+			Position = UDim2.new(0, left, 0, 31),
+			Size = UDim2.new(0.6, -left, 0, 16),
 			Text = info.line,
 			TextColor3 = UiTheme.Color.TextDim,
 			TextXAlignment = Enum.TextXAlignment.Left,

@@ -71,15 +71,15 @@ local function refresh()
 		local can = data.cash >= row.cost
 		local b = entry.button
 		b.Active = not owned
-		-- one quiet rule: green only on what you can buy right now; everything else is neutral
-		if owned then
+				if owned then
 			b.Text = "Owned"
-			Ui.paint(b, UiTheme.Color.Row)
+			Ui.paint(b, UiTheme.Color.NavyLight)
 			b.TextColor3 = UiTheme.Color.TextDim
 		else
+			-- a green price you can buy now, a red one you can't yet
 			b.Text = `${UiTheme.format(row.cost)}`
-			Ui.paint(b, if can then UiTheme.Color.Yes else UiTheme.Color.NavyLight)
-			b.TextColor3 = if can then UiTheme.Color.Text else UiTheme.Color.TextDim
+			Ui.paint(b, if can then UiTheme.Color.Yes else UiTheme.Color.Close)
+			b.TextColor3 = UiTheme.Color.Text
 		end
 		-- the tier you use now is marked with the accent, the only other colour on the shelf
 		local mark = entry.mark
@@ -152,7 +152,7 @@ local function build()
 			mark.AnchorPoint = Vector2.new(0, 0.5)
 			mark.Position = UDim2.new(0, 5, 0.5, 0)
 			mark.Size = UDim2.new(0, 4, 0.56, 0)
-			mark.BackgroundColor3 = UiTheme.Color.Accent
+			mark.BackgroundColor3 = UiTheme.Color.Gold
 			mark.BorderSizePixel = 0
 			mark.Visible = false
 			Ui.corner(mark, 2)

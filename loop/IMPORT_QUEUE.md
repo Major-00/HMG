@@ -41,3 +41,22 @@ The 23 sounds are first candidates, one each, and nobody has listened to them ye
 | [ ] | `assets/forge/ui2/IconSettings_<your pick>.png` | Image | `Ui.Button.Settings2` | |
 
 The four rows above replace the earlier Shop button and Creatures button rows (the bright first-pass art is no longer used). Hold the three stat-icon rows too: the loop suggests redoing those quieter.
+
+
+## UI pictures, the bold look (Nov 10, approved)
+
+These replace every UI image row above (those are no longer used by the game). The frames, bars and buttons are drawn by the game, so only these 11 pictures need uploading. Until an ID is in, the game shows a name or a coloured dot in its place.
+
+| Done | File | Asset type | Key in `Assets.luau` | Asset ID |
+| --- | --- | --- | --- | --- |
+| [ ] | `assets/ui_final/Index.png` | Image | `Ui.Button.Index3` | |
+| [ ] | `assets/ui_final/Shop.png` | Image | `Ui.Button.Shop3` | |
+| [ ] | `assets/ui_final/Creatures.png` | Image | `Ui.Button.Creatures3` | |
+| [ ] | `assets/ui_final/Settings.png` | Image | `Ui.Button.Settings3` | |
+| [ ] | `assets/ui_final/Power.png` | Image | `Ui.Icon.Power2` | |
+| [ ] | `assets/ui_final/Stardust.png` | Image | `Ui.Icon.Stardust2` | |
+| [ ] | `assets/ui_final/Cash.png` | Image | `Ui.Icon.Cash2` | |
+| [ ] | `assets/ui_final/Lock.png` | Image | `Ui.Icon.Lock` | |
+| [ ] | `assets/ui_final/Unlock.png` | Image | `Ui.Icon.Unlock` | |
+| [ ] | `assets/ui_final/Volume.png` | Image | `Ui.Icon.Volume` | |
+| [ ] | `assets/ui_final/Music.png` | Image | `Ui.Icon.Music` | |

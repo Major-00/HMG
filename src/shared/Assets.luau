@@ -45,19 +45,18 @@ local IDS: { [string]: number } = {
 	["Sfx.Hands.Full"] = 0, -- HandsFull.mp3: hands full
 
 	-- UI pictures, the bold look (Nov 10, W16; files in assets/ui_final). The frames, bars and
-	-- buttons are drawn by the game; only these pictures are uploaded. 0 until they are: a HUD
-	-- button then shows its name, a stat a coloured dot, a lock the word.
-	["Ui.Button.Index3"] = 0, -- Index.png: the blue book
-	["Ui.Button.Shop3"] = 0, -- Shop.png: the red basket
-	["Ui.Button.Creatures3"] = 0, -- Creatures.png: the wing
-	["Ui.Button.Settings3"] = 0, -- Settings.png: the gear
-	["Ui.Icon.Power2"] = 0, -- Power.png
-	["Ui.Icon.Stardust2"] = 0, -- Stardust.png
-	["Ui.Icon.Cash2"] = 0, -- Cash.png
-	["Ui.Icon.Lock"] = 0, -- Lock.png: the gold padlock, shut
-	["Ui.Icon.Unlock"] = 0, -- Unlock.png: the grey padlock, open
-	["Ui.Icon.Volume"] = 0, -- Volume.png: the speaker
-	["Ui.Icon.Music"] = 0, -- Music.png: the note
+	-- buttons are drawn by the game; only these pictures are uploaded. Uploaded Nov 10.
+	["Ui.Button.Index3"] = 85505858868828, -- Index.png: the blue book
+	["Ui.Button.Shop3"] = 85922423398915, -- Shop.png: the red basket
+	["Ui.Button.Creatures3"] = 92698925842427, -- Creatures.png: the wing
+	["Ui.Button.Settings3"] = 85147776107835, -- Settings.png: the gear
+	["Ui.Icon.Power2"] = 121310333266436, -- Power.png
+	["Ui.Icon.Stardust2"] = 87007093397768, -- Stardust.png
+	["Ui.Icon.Cash2"] = 110889314527263, -- Cash.png
+	["Ui.Icon.Lock"] = 107472710293908, -- Lock.png: the gold padlock, shut
+	["Ui.Icon.Unlock"] = 133198010389189, -- Unlock.png: the grey padlock, open
+	["Ui.Icon.Volume"] = 108755335117515, -- Volume.png: the speaker
+	["Ui.Icon.Music"] = 125874014431493, -- Music.png: the note
 	-- Earlier passes' art, no longer used by the game.
 	["Ui.Button.Index2"] = 0,
 	["Ui.Button.Shop2"] = 0,

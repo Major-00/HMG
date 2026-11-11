@@ -49,14 +49,14 @@ These replace every UI image row above (those are no longer used by the game). T
 
 | Done | File | Asset type | Key in `Assets.luau` | Asset ID |
 | --- | --- | --- | --- | --- |
-| [ ] | `assets/ui_final/Index.png` | Image | `Ui.Button.Index3` | |
-| [ ] | `assets/ui_final/Shop.png` | Image | `Ui.Button.Shop3` | |
-| [ ] | `assets/ui_final/Creatures.png` | Image | `Ui.Button.Creatures3` | |
-| [ ] | `assets/ui_final/Settings.png` | Image | `Ui.Button.Settings3` | |
-| [ ] | `assets/ui_final/Power.png` | Image | `Ui.Icon.Power2` | |
-| [ ] | `assets/ui_final/Stardust.png` | Image | `Ui.Icon.Stardust2` | |
-| [ ] | `assets/ui_final/Cash.png` | Image | `Ui.Icon.Cash2` | |
-| [ ] | `assets/ui_final/Lock.png` | Image | `Ui.Icon.Lock` | |
-| [ ] | `assets/ui_final/Unlock.png` | Image | `Ui.Icon.Unlock` | |
-| [ ] | `assets/ui_final/Volume.png` | Image | `Ui.Icon.Volume` | |
-| [ ] | `assets/ui_final/Music.png` | Image | `Ui.Icon.Music` | |
+| [x] | `assets/ui_final/Index.png` | Image | `Ui.Button.Index3` | 85505858868828 |
+| [x] | `assets/ui_final/Shop.png` | Image | `Ui.Button.Shop3` | 85922423398915 |
+| [x] | `assets/ui_final/Creatures.png` | Image | `Ui.Button.Creatures3` | 92698925842427 |
+| [x] | `assets/ui_final/Settings.png` | Image | `Ui.Button.Settings3` | 85147776107835 |
+| [x] | `assets/ui_final/Power.png` | Image | `Ui.Icon.Power2` | 121310333266436 |
+| [x] | `assets/ui_final/Stardust.png` | Image | `Ui.Icon.Stardust2` | 87007093397768 |
+| [x] | `assets/ui_final/Cash.png` | Image | `Ui.Icon.Cash2` | 110889314527263 |
+| [x] | `assets/ui_final/Lock.png` | Image | `Ui.Icon.Lock` | 107472710293908 |
+| [x] | `assets/ui_final/Unlock.png` | Image | `Ui.Icon.Unlock` | 133198010389189 |
+| [x] | `assets/ui_final/Volume.png` | Image | `Ui.Icon.Volume` | 108755335117515 |
+| [x] | `assets/ui_final/Music.png` | Image | `Ui.Icon.Music` | 125874014431493 |

@@ -1,12 +1,13 @@
 --!strict
--- RobuxShopController (Nov 10, first pass): the Shop the HUD's Shop button opens. Robux only;
--- the Cash shop (launchers and orbs) is at the blue stall (ShopController). One scroll of
--- headed shelves (Config/Products): Passes, Cash, Stardust. Each item is a card in its shelf's
--- colour with its picture, its name and its buy button.
--- Nothing can be bought yet: every product id is 0, so every button reads "Soon" and does
--- nothing. No price is shown until prices are set (gate G5). Buying itself (the prompt, the
--- server's receipt and what it grants) comes with M4; until the server can grant a purchase,
--- this menu must never open a purchase prompt.
+-- RobuxShopController (Nov 10; tabs Nov 11, LOOP.md section 8): the Shop menu the HUD's Shop
+-- button opens. Robux and (later) Stardust; the Cash shop (launchers and orbs) is at the blue
+-- stall (ShopController). Five tabs, left to right: Featured, Limited Pets, Trails, Packs,
+-- Passes (Config/Products). A tab is a scroll of headed shelves; each item is a card in its
+-- shelf's colour with its picture, its name, its buy button and a Gift button.
+-- Nothing can be bought or gifted yet: every product id is 0, so every card reads "Coming
+-- soon" and its buttons do nothing. No price is shown: prices will be read from Roblox once the
+-- products exist. Buying itself (the prompt, the server's receipt and what it grants) comes
+-- with M4; until the server can grant a purchase, this menu must never open a purchase prompt.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -28,10 +29,16 @@ local CARD = {
 	pass = { Color3.fromRGB(108, 196, 255), Color3.fromRGB(42, 90, 230) },
 	cash = { Color3.fromRGB(125, 255, 122), Color3.fromRGB(31, 174, 60) },
 	stardust = { Color3.fromRGB(255, 232, 115), Color3.fromRGB(240, 138, 18) },
+	boost = { Color3.fromRGB(201, 139, 255), Color3.fromRGB(106, 43, 224) },
+	featured = { Color3.fromRGB(255, 150, 220), Color3.fromRGB(190, 60, 200) },
 }
-local CARD_H = 132
+local CARD_H = 136
+local TAB_H = 36
 
 local panel: Ui.Panel
+local list: ScrollingFrame
+local tabButtons: { TextButton } = {}
+local current = 1
 
 local function header(parent: Instance, order: number, title: string)
 	local row = Instance.new("Frame")
@@ -79,7 +86,7 @@ local function card(parent: Instance, shelf: Products.Shelf, item: Products.Prod
 	Ui.rim(c, 12)
 	c.Parent = parent
 	Ui.pop(c, 1.03)
-	if Assets.has(item.art) then
+	if item.art and Assets.has(item.art) then
 		Ui.icon(c, Assets.id(item.art), {
 			AnchorPoint = Vector2.new(0.5, 0),
 			-- under the value tag when the card has one
@@ -107,21 +114,87 @@ local function card(parent: Instance, shelf: Products.Shelf, item: Products.Prod
 		Size = UDim2.new(1, -12, 0, 20),
 		Text = item.name,
 	}, true)
-	-- no product yet: the button says so and does nothing (see the note at the top)
-	local buy = Ui.button(c, "Soon", UiTheme.Color.NavyLight)
+	-- no product yet: the buttons say so and do nothing (see the note at the top)
+	local buy = Ui.button(c, "Coming soon", UiTheme.Color.NavyLight)
 	buy.Name = "Buy"
-	buy.AnchorPoint = Vector2.new(0.5, 1)
-	buy.Position = UDim2.new(0.5, 0, 1, -8)
-	buy.Size = UDim2.new(1, -16, 0, 30)
+	buy.AnchorPoint = Vector2.new(0, 1)
+	buy.Position = UDim2.new(0, 8, 1, -8)
+	buy.Size = UDim2.new(1, -16 - 54, 0, 30) -- a gap before Gift
 	buy.TextColor3 = UiTheme.Color.TextDim
 	buy.Active = false
+	local gift = Ui.button(c, "Gift", UiTheme.Color.NavyLight)
+	gift.Name = "Gift"
+	gift.AnchorPoint = Vector2.new(1, 1)
+	gift.Position = UDim2.new(1, -8, 1, -8)
+	gift.Size = UDim2.fromOffset(46, 30)
+	gift.TextColor3 = UiTheme.Color.TextDim
+	gift.Active = false
+end
+
+-- Fills the list with one tab's shelves (or its note while it has nothing to list).
+local function show(index: number)
+	current = index
+	for i, tab in tabButtons do
+		Ui.paint(tab, if i == index then UiTheme.Color.Gold else UiTheme.Color.NavyLight)
+	end
+	for _, child in list:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	list.CanvasPosition = Vector2.zero
+	local tab = Products[index]
+	for s, shelf in tab.shelves do
+		header(list, s * 2 - 1, shelf.title)
+		local row = Instance.new("Frame")
+		row.Name = shelf.title .. "Cards"
+		row.LayoutOrder = s * 2
+		row.BackgroundTransparency = 1
+		row.Size = UDim2.new(1, 8, 0, CARD_H)
+		row.Parent = list
+		-- a short shelf keeps its cards card-sized instead of stretching them across the menu
+		local columns = math.max(#shelf.items, 3)
+		for i, item in shelf.items do
+			card(row, shelf, item, i, columns)
+		end
+	end
+	if tab.note then
+		Ui.text(list, UiTheme.Font.Title, {
+			Name = "Note",
+			LayoutOrder = 99,
+			Size = UDim2.new(1, 0, 0, 60),
+			Text = tab.note,
+			TextColor3 = UiTheme.Color.TextDim,
+			TextScaled = false,
+			TextSize = 20,
+			TextWrapped = true,
+		})
+	end
 end
 
 local function build()
 	panel = Ui.panel("RobuxShop", "Shop")
-	local list = Instance.new("ScrollingFrame")
+	-- the tabs, left to right
+	local tabs = Instance.new("Frame")
+	tabs.Name = "Tabs"
+	tabs.BackgroundTransparency = 1
+	tabs.Position = UDim2.fromOffset(6, 2)
+	tabs.Size = UDim2.new(1, -12, 0, TAB_H)
+	tabs.Parent = panel.body
+	for i, tab in Products do
+		local b = Ui.button(tabs, tab.title, UiTheme.Color.NavyLight)
+		b.Name = tab.title
+		b.Position = UDim2.fromScale((i - 1) / #Products, 0)
+		b.Size = UDim2.new(1 / #Products, -6, 1, -4)
+		b.Activated:Connect(function()
+			show(i)
+		end)
+		tabButtons[i] = b
+	end
+	list = Instance.new("ScrollingFrame")
 	list.Name = "Shelves"
-	list.Size = UDim2.fromScale(1, 1)
+	list.Position = UDim2.fromOffset(0, TAB_H + 8)
+	list.Size = UDim2.new(1, 0, 1, -(TAB_H + 8))
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
 	Ui.scrollbar(list)
@@ -136,18 +209,7 @@ local function build()
 	pad.PaddingLeft, pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 6), UDim.new(0, 6) -- room for what pops under the pointer
 	pad.PaddingRight = UDim.new(0, 10)
 	pad.Parent = list
-	for s, shelf in Products do
-		header(list, s * 2 - 1, shelf.title)
-		local row = Instance.new("Frame")
-		row.Name = shelf.title .. "Cards"
-		row.LayoutOrder = s * 2
-		row.BackgroundTransparency = 1
-		row.Size = UDim2.new(1, 8, 0, CARD_H)
-		row.Parent = list
-		for i, item in shelf.items do
-			card(row, shelf, item, i, #shelf.items)
-		end
-	end
+	show(current)
 end
 
 function RobuxShopController.Init() end

@@ -3,9 +3,10 @@
 --   * The Shop Stall menu (Cash only): the Launchers shelf (distance) and the Orbs shelf (Luck),
 --     each a scrolling list of tiers with its gain and its price in Cash. Any tier you can
 --     afford can be bought, skipping the ones between (BuyUpgrade; the server checks
---     everything). It opens only from the prompt at the blue stall; the HUD's Shop button is
---     the Robux shop (RobuxShopController).
---   * A "New at the shop stall" toast the moment your Cash covers a better launcher.
+--     everything). It opens from the prompt at the blue stall; the HUD's Shop button is the
+--     Robux shop (RobuxShopController).
+--   * A "New launcher" toast with a Shop button the moment your Cash covers a better launcher:
+--     the one nudge toward the stall (LOOP.md section 8). Its button opens this menu.
 --   * At your own home: an "Upgrade home" prompt that buys the next size you can afford.
 -- (The Lob Rings' own upgrade prompt is LobRingController's.) Trails, packs and passes join the
 -- menu as tabs when they exist. Visual only: the client asks, the server decides.
@@ -241,7 +242,10 @@ local function checkLauncher()
 	end
 	if best > math.max(data.launcher, toastedLauncher) then
 		toastedLauncher = best
-		Ui.toast(`New at the shop stall: {Tuning.Launchers[best].name}!`)
+		Ui.toast(`New launcher: {Tuning.Launchers[best].name}!`, "Shop", function()
+			refresh()
+			panel.Open()
+		end)
 	end
 end
 

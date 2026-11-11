@@ -176,13 +176,47 @@ h2{font-family:var(--num);font-style:italic;font-weight:600;font-size:22px;margi
 .opt .tile{width:96px;height:96px;border-radius:20px;background:#171b30;border:4px solid #05070f;box-shadow:0 0 0 2px rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;aspect-ratio:auto}
 .opt .tile img{position:static;transform:none;height:80px;width:auto;max-width:86px;object-fit:contain}
 .opt.pick .tile{border-color:#ffe063}
+.strip{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;background:#20263f;border-radius:10px;padding:16px}
+.strip figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;color:#dfe5f7;font-size:14px;text-align:center}
+.ptile{width:112px;height:128px;border-radius:14px;border:4px solid #05070f;box-shadow:inset 0 0 0 2px rgba(255,255,255,.45),0 4px 0 rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 4px 6px;font-weight:900;color:#fff;font-size:15px;-webkit-text-stroke:4px #05070f;paint-order:stroke fill;line-height:1.05}
+.ptile img{height:74px;width:auto}
+.orbrow{display:flex;gap:10px;align-items:center;background:#1e2442;border:3px solid #05070f;border-radius:12px;padding:8px 12px}
+.orbrow img{height:52px;width:auto}
+.strip h4{flex-basis:100%;margin:0;color:#aab6d6;font-size:14px;font-weight:800}
 </style>
 
 <div class="wrap">
 <header>
-  <h1>Ninth pass: a red basket for the Shop, a blue book for the Index</h1>
-  <p>Still pictures, nothing uploaded or wired in. Only the Index and Shop icons changed; everything else is as you approved it.</p>
+  <h1>For approval: the last biome pictures and the stall's orbs</h1>
+  <p>New this time: island pictures for Coral Reef, Geyser Flats and the Hidden page, and a clean set of six plain orbs for the blue stall. Nothing here is uploaded or in the game yet. The rest of the page is the earlier mock-ups.</p>
 </header>
+
+<section>
+  <h2>For approval: three biome pictures and six plain orbs</h2>
+  <div class="strip">
+    <h4>Option 1</h4>
+    <figure><div class="ptile" style="background:linear-gradient(#ffaa96,#e6546e)"><img src="art/b_coral.png" alt=""><span>Coral Reef</span></div></figure>
+    <figure><div class="ptile" style="background:linear-gradient(#ffd68c,#d67830)"><img src="art/b_geyser.png" alt=""><span>Geyser Flats</span></div></figure>
+    <figure><div class="ptile" style="background:linear-gradient(#9682dc,#403082)"><img src="art/b_hidden.png" alt=""><span>Hidden</span></div></figure>
+    <h4>Option 2</h4>
+    <figure><div class="ptile" style="background:linear-gradient(#ffaa96,#e6546e)"><img src="art/b_coral_2.png" alt=""><span>Coral Reef</span></div></figure>
+    <figure><div class="ptile" style="background:linear-gradient(#ffd68c,#d67830)"><img src="art/b_geyser_2.png" alt=""><span>Geyser Flats</span></div></figure>
+    <figure><div class="ptile" style="background:linear-gradient(#9682dc,#403082)"><img src="art/b_hidden_2.png" alt=""><span>Hidden</span></div></figure>
+    <h4>For comparison, the four already in the game</h4>
+    <figure><div class="ptile" style="background:linear-gradient(#9cf578,#2fae3a)"><img src="art/b_meadow.png" alt=""><span>Meadow</span></div></figure>
+    <figure><div class="ptile" style="background:linear-gradient(#d4f0ff,#6aaee6)"><img src="art/b_highlands.png" alt=""><span>Highlands</span></div></figure>
+    <figure><div class="ptile" style="background:linear-gradient(#f4fcff,#8cc4e8)"><img src="art/b_tundra.png" alt=""><span>Tundra</span></div></figure>
+    <figure><div class="ptile" style="background:linear-gradient(#78dc96,#1c7854)"><img src="art/b_jungle.png" alt=""><span>Jungle Ruins</span></div></figure>
+  </div>
+  <p class="cap">Made with ForgeGUI, with the four existing islands given to it as the style to match. The Hidden one is a black island with a white question mark. Each is shown on the tile colour it has in the Index.</p>
+  <div class="strip">
+    <h4>Orbs for the blue stall, option 1: Plain, Bright, Lucky, Charmed, Wonder, Star</h4>
+    <div class="orbrow"><img src="art/n1.png" alt="Plain Orb"><img src="art/n2.png" alt="Bright Orb"><img src="art/n3.png" alt="Lucky Orb"><img src="art/n4.png" alt="Charmed Orb"><img src="art/n5.png" alt="Wonder Orb"><img src="art/n6.png" alt="Star Orb"></div>
+    <h4>Option 2</h4>
+    <div class="orbrow"><img src="art/n1_2.png" alt=""><img src="art/n2_2.png" alt=""><img src="art/n3_2.png" alt=""><img src="art/n4_2.png" alt=""><img src="art/n5_2.png" alt=""><img src="art/n6_2.png" alt=""></div>
+  </div>
+  <p class="cap">Six orbs for the six tiers, each one plain sphere of a single colour with nothing inside, as the orb rule asks. They replace the earlier set, where three had a symbol inside. The two options differ only slightly. The Shop Stall mock-up below uses option 1.</p>
+</section>
 
 <section>
   <h2>Index and Shop: a blue book and a red basket</h2>
@@ -280,11 +314,11 @@ h2{font-family:var(--num);font-style:italic;font-weight:600;font-size:22px;margi
       <div class="well"><div class="scroll"></div>
         <div class="tabs"><div class="btn dark" style="--bh:3.3cqw;--bw:11cqw"><span class="t">Launchers</span></div><div class="btn gold" style="--bh:3.3cqw;--bw:11cqw"><span class="t">Orbs</span></div></div>
         <div class="list">
-          <div class="row"><div class="ic"><img src="art/o1.png" alt=""></div><div class="tx"><div class="nm t">Plain Orb</div><div class="ds">x1 Luck</div></div><div class="btn grey" style="--bw:10cqw"><span class="t">Owned</span></div></div>
-          <div class="row use"><div class="ic"><img src="art/o2.png" alt=""></div><div class="tx"><div class="nm t">Bright Orb</div><div class="ds">x1.15 Luck</div></div><span class="use-t t">In use</span><div class="btn grey" style="--bw:10cqw"><span class="t">Owned</span></div></div>
-          <div class="row"><div class="ic"><img src="art/o3.png" alt=""></div><div class="tx"><div class="nm t">Lucky Orb</div><div class="ds">x1.3 Luck</div></div><div class="btn" style="--bw:10cqw"><span class="n t">$60K</span></div></div>
-          <div class="row"><div class="ic"><img src="art/o4.png" alt=""></div><div class="tx"><div class="nm t">Charmed Orb</div><div class="ds">x1.5 Luck</div></div><div class="btn red" style="--bw:10cqw"><span class="n t">$530K</span></div></div>
-          <div class="row"><div class="ic"><img src="art/o5.png" alt=""></div><div class="tx"><div class="nm t">Wonder Orb</div><div class="ds">x1.75 Luck</div></div><div class="btn red" style="--bw:10cqw"><span class="n t">$4.4M</span></div></div>
+          <div class="row"><div class="ic"><img src="art/n1.png" alt=""></div><div class="tx"><div class="nm t">Plain Orb</div><div class="ds">x1 Luck</div></div><div class="btn grey" style="--bw:10cqw"><span class="t">Owned</span></div></div>
+          <div class="row use"><div class="ic"><img src="art/n2.png" alt=""></div><div class="tx"><div class="nm t">Bright Orb</div><div class="ds">x1.15 Luck</div></div><span class="use-t t">In use</span><div class="btn grey" style="--bw:10cqw"><span class="t">Owned</span></div></div>
+          <div class="row"><div class="ic"><img src="art/n3.png" alt=""></div><div class="tx"><div class="nm t">Lucky Orb</div><div class="ds">x1.3 Luck</div></div><div class="btn" style="--bw:10cqw"><span class="n t">$60K</span></div></div>
+          <div class="row"><div class="ic"><img src="art/n4.png" alt=""></div><div class="tx"><div class="nm t">Charmed Orb</div><div class="ds">x1.5 Luck</div></div><div class="btn red" style="--bw:10cqw"><span class="n t">$530K</span></div></div>
+          <div class="row"><div class="ic"><img src="art/n5.png" alt=""></div><div class="tx"><div class="nm t">Wonder Orb</div><div class="ds">x1.75 Luck</div></div><div class="btn red" style="--bw:10cqw"><span class="n t">$4.4M</span></div></div>
         </div>
       </div>
     </div>

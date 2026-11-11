@@ -72,6 +72,76 @@ function Ui.text(parent: Instance, font: Font, props: { [string]: any }, outline
 	return t
 end
 
+-- The mock-up's finishing touches, as shapes (Roblox has no shadows of its own):
+--   Ui.drop(target, radius, depth?)  a soft dark shadow just under a rounded shape, so it sits
+--                                    on the screen instead of being pasted on it
+--   Ui.rim(target, radius)           a thin light line just inside a coloured tile's outline
+--   Ui.icon(parent, image, props)    a picture with its own soft shadow under it
+function Ui.drop(target: GuiObject, radius: number | UDim, depth: number?): Frame
+	-- a sibling just behind the target (a child would be drawn over the target's own face), so
+	-- the target must already have its parent, its place and its size
+	local d = Instance.new("Frame")
+	d.Name = target.Name .. "Drop"
+	d.AnchorPoint = target.AnchorPoint
+	d.Position = target.Position + UDim2.fromOffset(0, depth or 4)
+	d.Size = target.Size
+	d.BackgroundColor3 = Color3.new(0, 0, 0)
+	d.BackgroundTransparency = 0.62
+	d.BorderSizePixel = 0
+	d.ZIndex = target.ZIndex - 1
+	local c = Instance.new("UICorner")
+	c.CornerRadius = if typeof(radius) == "UDim" then radius else UDim.new(0, radius)
+	c.Parent = d
+	for _, child in target:GetChildren() do
+		if child:IsA("UISizeConstraint") then
+			child:Clone().Parent = d
+		end
+	end
+	d.Parent = target.Parent
+	return d
+end
+
+function Ui.rim(target: GuiObject, radius: number)
+	local inner = Instance.new("Frame")
+	inner.Name = "Rim"
+	inner.BackgroundTransparency = 1
+	inner.Position = UDim2.fromOffset(3, 3)
+	inner.Size = UDim2.new(1, -6, 1, -6)
+	inner.ZIndex = target.ZIndex
+	Ui.corner(inner, math.max(radius - 3, 2))
+	local line = Instance.new("UIStroke")
+	line.Color = Color3.new(1, 1, 1)
+	line.Transparency = 0.55
+	line.Thickness = 1.5
+	line.Parent = inner
+	inner.Parent = target
+end
+
+function Ui.icon(parent: Instance, image: string, props: { [string]: any }): ImageLabel
+	local icon = Instance.new("ImageLabel")
+	icon.BackgroundTransparency = 1
+	icon.Image = image
+	icon.ScaleType = Enum.ScaleType.Fit
+	for k, v in props do
+		(icon :: any)[k] = v
+	end
+	-- its shadow: the same picture in black, a little lower, behind it
+	local shadow = Instance.new("ImageLabel")
+	shadow.Name = "Shadow"
+	shadow.BackgroundTransparency = 1
+	shadow.Image = image
+	shadow.ImageColor3 = Color3.new(0, 0, 0)
+	shadow.ImageTransparency = 0.68
+	shadow.ScaleType = Enum.ScaleType.Fit
+	shadow.AnchorPoint = icon.AnchorPoint
+	shadow.Position = icon.Position + UDim2.fromOffset(0, 4)
+	shadow.Size = icon.Size
+	shadow.ZIndex = icon.ZIndex
+	shadow.Parent = parent
+	icon.Parent = parent
+	return icon
+end
+
 function Ui.tile(parent: Instance, props: { [string]: any }): Frame
 	local f = Instance.new("Frame")
 	f.BackgroundColor3 = UiTheme.Color.Navy
@@ -162,7 +232,7 @@ end
 --   Face    the key's top: its colour running light to deep, sitting above the lip
 --   Streak  a round-ended streak of shine inside the face's top edge, following its curve
 --   Label   the text: white with a dark outline, centred on the face
--- Under the pointer the face lightens, the outline turns white and the key pops up; pressed,
+-- Under the pointer the key springs up (bigger, brighter, a deeper shadow under it); pressed,
 -- the face sinks onto its lip. Its colour says its job: NavyLight a quiet one, Accent (blue) an
 -- everyday action, Yes (green) the one that spends or confirms, Close (red) closing and "Sure?".
 -- The button's own Text, TextColor3 and FontFace are still what callers set; the label follows.
@@ -207,6 +277,18 @@ function Ui.button(parent: Instance, label: string, color: Color3): TextButton
 	edge.Thickness = 2.5
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	edge.Parent = b
+
+	-- its shadow on whatever it sits on (deeper while the key is lifted under the pointer)
+	-- (the button itself is see-through, so this shadow can be its first child)
+	local drop = Instance.new("Frame")
+	drop.Name = "Drop"
+	drop.Position = UDim2.fromOffset(0, 3)
+	drop.Size = UDim2.fromScale(1, 1)
+	drop.BackgroundColor3 = Color3.new(0, 0, 0)
+	drop.BackgroundTransparency = 0.62
+	drop.BorderSizePixel = 0
+	pill(drop)
+	drop.Parent = b
 
 	local lip = Instance.new("Frame")
 	lip.Name = "Lip"
@@ -271,14 +353,20 @@ function Ui.button(parent: Instance, label: string, color: Color3): TextButton
 	local scale = Instance.new("UIScale")
 	scale.Parent = b
 	local quick = TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local spring = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	local over, down = false, false
 	local function show()
 		local live = b.Active
-		TweenService:Create(scale, quick, { Scale = if over and live and not down then 1.06 else 1 }):Play()
+		local lifted = over and live and not down
+		-- under the pointer the key springs up off the screen: bigger, brighter, a deeper shadow
+		TweenService:Create(scale, if lifted then spring else quick, { Scale = if lifted then 1.09 elseif down and live then 0.97 else 1 }):Play()
+		TweenService:Create(drop, quick, {
+			Position = UDim2.fromOffset(0, if lifted then 6 elseif down and live then 1 else 3),
+			BackgroundTransparency = if lifted then 0.5 else 0.62,
+		}):Play()
 		-- pressed: the face sinks most of the way onto its lip
 		TweenService:Create(face, quick, { Position = UDim2.fromScale(0, if down and live then LIP * 0.8 else 0) }):Play()
-		shades(b, if over and live then 0.16 else 0)
-		edge.Color = if over and live then Color3.new(1, 1, 1) else (b:GetAttribute("EdgeColor") or UiTheme.Color.Ink)
+		shades(b, if lifted then 0.2 elseif over and live then 0.08 else 0)
 	end
 	b.MouseEnter:Connect(function()
 		over = true
@@ -527,6 +615,7 @@ function Ui.panel(name: string, title: string, options: PanelOptions?): Panel
 	backdrop.BackgroundTransparency = if docked then 1 else 0.72
 	backdrop.AutoButtonColor = false
 	backdrop.Text = ""
+	backdrop.ZIndex = -1 -- under the menu's shadow
 	backdrop.Parent = gui
 
 	local bar = UiTheme.Bar[name] or UiTheme.Bar.Default
@@ -553,6 +642,7 @@ function Ui.panel(name: string, title: string, options: PanelOptions?): Panel
 		limit.MaxSize = Vector2.new(440, 620)
 		limit.MinSize = Vector2.new(330, 0)
 	end
+	Ui.drop(frame, 14, 9)
 	local scale = Instance.new("UIScale")
 	scale.Parent = frame
 

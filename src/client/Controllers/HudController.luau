@@ -91,14 +91,11 @@ end
 local function addStat(key: string, order: number, color: Color3, iconKey: string, prefix: string, popText: ((number) -> string)?)
 	local y = (order - 1) * ROW
 	if Assets.has(iconKey) then
-		local icon = Instance.new("ImageLabel")
-		icon.Name = key .. "Icon"
-		icon.BackgroundTransparency = 1
-		icon.Image = Assets.id(iconKey)
-		icon.ScaleType = Enum.ScaleType.Fit
-		icon.Position = UDim2.fromOffset(0, y + 1)
-		icon.Size = UDim2.fromOffset(ROW + 2, ROW - 2)
-		icon.Parent = pill
+		Ui.icon(pill, Assets.id(iconKey), {
+			Name = key .. "Icon",
+			Position = UDim2.fromOffset(0, y + 1),
+			Size = UDim2.fromOffset(ROW + 2, ROW - 2),
+		})
 	else
 		local dot = Instance.new("Frame")
 		dot.Name = key .. "Dot"
@@ -143,15 +140,26 @@ local function hudButton(name: string, assetKey: string, word: string, wordColor
 	Ui.corner(button, if wordColor then 14 else size / 2)
 	Ui.stroke(button, UiTheme.Color.Ink, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	local has = Assets.has(assetKey)
+	-- a faint light ring inside the dark outline, and a shadow under the tile (as in the mock-up)
+	local ring = Instance.new("Frame")
+	ring.Name = "Ring"
+	ring.BackgroundTransparency = 1
+	ring.Position = UDim2.fromOffset(2, 2)
+	ring.Size = UDim2.new(1, -4, 1, -4)
+	Ui.corner(ring, if wordColor then 12 else size / 2)
+	local ringLine = Instance.new("UIStroke")
+	ringLine.Color = Color3.new(1, 1, 1)
+	ringLine.Transparency = 0.8
+	ringLine.Thickness = 1.5
+	ringLine.Parent = ring
+	ring.Parent = button
+	local image: ImageLabel? = nil
 	if has then
-		local image = Instance.new("ImageLabel")
-		image.BackgroundTransparency = 1
-		image.Image = Assets.id(assetKey)
-		image.ScaleType = Enum.ScaleType.Fit
-		image.AnchorPoint = Vector2.new(0.5, 0.5)
-		image.Position = UDim2.fromScale(0.5, if wordColor then 0.44 else 0.5)
-		image.Size = if wordColor then UDim2.fromScale(0.86, 0.86) else UDim2.fromScale(0.74, 0.74)
-		image.Parent = button
+		image = Ui.icon(button, Assets.id(assetKey), {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, if wordColor then 0.43 else 0.5),
+			Size = if wordColor then UDim2.fromScale(0.94, 0.94) else UDim2.fromScale(0.78, 0.78),
+		})
 	end
 	if wordColor then
 		-- the name: across the bottom edge under the picture, or in the middle while there is none
@@ -172,20 +180,27 @@ local function hudButton(name: string, assetKey: string, word: string, wordColor
 	end
 	local scale = Instance.new("UIScale")
 	scale.Parent = button
+	-- under the pointer the tile springs up and its picture tips and grows; pressed, it dips
 	local press = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local spring = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	local function lift(on: boolean)
+		TweenService:Create(scale, if on then spring else press, { Scale = if on then 1.1 else 1 }):Play()
+		button.BackgroundColor3 = if on then UiTheme.Color.Row else UiTheme.Color.Navy
+		if image then
+			TweenService:Create(image, if on then spring else press, { Rotation = if on then -7 else 0 }):Play()
+		end
+	end
 	button.MouseEnter:Connect(function()
-		TweenService:Create(scale, press, { Scale = 1.06 }):Play()
-		button.BackgroundColor3 = UiTheme.Color.Row
+		lift(true)
 	end)
 	button.MouseButton1Down:Connect(function()
 		TweenService:Create(scale, press, { Scale = 0.92 }):Play()
 	end)
 	button.MouseButton1Up:Connect(function()
-		TweenService:Create(scale, press, { Scale = 1.06 }):Play()
+		lift(true)
 	end)
 	button.MouseLeave:Connect(function()
-		TweenService:Create(scale, press, { Scale = 1 }):Play()
-		button.BackgroundColor3 = UiTheme.Color.Navy
+		lift(false)
 	end)
 	button.Activated:Connect(function()
 		pressed:Fire()
@@ -198,6 +213,7 @@ local function sideButton(name: string, assetKey: string, word: string, wordColo
 	button.AnchorPoint = anchor
 	button.Position = position
 	button.Parent = gui
+	Ui.drop(button, 14, 4)
 end
 
 -- Settings lives in the top bar, just right of Roblox's own buttons, a little smaller than them.

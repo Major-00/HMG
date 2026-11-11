@@ -68,13 +68,10 @@ local function build()
 		local left = 16
 		local iconKey: string? = (info :: any).icon
 		if iconKey and Assets.has(iconKey) then
-			local art = Instance.new("ImageLabel")
-			art.BackgroundTransparency = 1
-			art.Image = Assets.id(iconKey)
-			art.ScaleType = Enum.ScaleType.Fit
-			art.Position = UDim2.fromOffset(10, 9)
-			art.Size = UDim2.fromOffset(38, 38)
-			art.Parent = row
+			Ui.icon(row, Assets.id(iconKey), {
+				Position = UDim2.fromOffset(10, 8),
+				Size = UDim2.fromOffset(38, 38),
+			})
 			left = 58
 		end
 		Ui.text(row, UiTheme.Font.Title, {

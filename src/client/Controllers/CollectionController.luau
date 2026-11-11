@@ -77,6 +77,7 @@ local function rarityTile(parent: Instance, color: Color3): Frame
 	shade.Rotation = 90
 	shade.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 165))
 	shade.Parent = t
+	Ui.rim(t, 10)
 	t.Parent = parent
 	return t
 end
@@ -260,18 +261,20 @@ refreshCreatures = function()
 		lockButton.Position = UDim2.new(1, -116, 0.5, 0)
 		lockButton.Size = UDim2.fromOffset(38, 40)
 		if c.locked then
-			lockButton:SetAttribute("EdgeColor", UiTheme.Color.Gold);
 			(lockButton:FindFirstChild("Edge") :: UIStroke).Color = UiTheme.Color.Gold
 		end
 		if lockArt then
-			local art = Instance.new("ImageLabel")
-			art.BackgroundTransparency = 1
-			art.Image = Assets.id(lockKey)
-			art.ScaleType = Enum.ScaleType.Fit
-			art.AnchorPoint = Vector2.new(0.5, 0.5)
-			art.Position = UDim2.fromScale(0.5, 0.42)
-			art.Size = UDim2.fromOffset(24, 26)
-			art.Parent = lockButton
+			-- the padlock is the picture here, so the key under it stays plain: no shine across it
+			local face = lockButton:FindFirstChild("Face")
+			local streak = face and face:FindFirstChild("Streak")
+			if streak and streak:IsA("GuiObject") then
+				streak.Visible = false
+			end
+			Ui.icon(face or lockButton, Assets.id(lockKey), {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(25, 27),
+			})
 		end
 		lockButton.Activated:Connect(function()
 			task.spawn(lock, c.id, not c.locked)

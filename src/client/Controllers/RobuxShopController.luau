@@ -76,17 +76,15 @@ local function card(parent: Instance, shelf: Products.Shelf, item: Products.Prod
 	shade.Rotation = 90
 	shade.Color = ColorSequence.new(colors[1], colors[2])
 	shade.Parent = c
+	Ui.rim(c, 12)
 	c.Parent = parent
 	Ui.pop(c, 1.03)
 	if Assets.has(item.art) then
-		local art = Instance.new("ImageLabel")
-		art.BackgroundTransparency = 1
-		art.Image = Assets.id(item.art)
-		art.ScaleType = Enum.ScaleType.Fit
-		art.AnchorPoint = Vector2.new(0.5, 0)
-		art.Position = UDim2.new(0.5, 0, 0, 12)
-		art.Size = UDim2.new(0.8, 0, 0, 56)
-		art.Parent = c
+		Ui.icon(c, Assets.id(item.art), {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 12),
+			Size = UDim2.new(0.8, 0, 0, 56),
+		})
 	end
 	if item.tag then
 		local tag = Ui.tile(c, {

@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
+local Assets = require(Shared:WaitForChild("Assets"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Tuning = require(Config:WaitForChild("Tuning"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
@@ -33,7 +34,7 @@ local ROW = 58
 
 local ShopController = {}
 
-type Shelf = { kind: string, key: string, title: string, ladder: { any }, gain: (any) -> string }
+type Shelf = { kind: string, key: string, title: string, ladder: { any }, gain: (any) -> string, art: string? }
 
 local SHELVES: { Shelf } = {
 	{
@@ -48,6 +49,7 @@ local SHELVES: { Shelf } = {
 	{
 		kind = "orb",
 		key = "orb",
+		art = "Ui.Orb.", -- its tiers' pictures: Ui.Orb.1 to Ui.Orb.6
 		title = "Orbs  ·  luckier catches",
 		ladder = Tuning.Orbs,
 		gain = function(row)
@@ -157,15 +159,25 @@ local function build()
 			mark.Visible = false
 			Ui.corner(mark, 2)
 			mark.Parent = tile
+			-- the tier's picture, when it has one (the orbs), between the mark and its name
+			local left = 18
+			local artKey = if shelf.art then shelf.art .. tier else nil
+			if artKey and Assets.has(artKey) then
+				Ui.icon(tile, Assets.id(artKey), {
+					Position = UDim2.fromOffset(16, 7),
+					Size = UDim2.fromOffset(ROW - 16, ROW - 16),
+				})
+				left = ROW + 8
+			end
 			Ui.text(tile, UiTheme.Font.Title, {
-				Position = UDim2.new(0, 18, 0, 9),
-				Size = UDim2.new(0.6, -18, 0, 22),
+				Position = UDim2.new(0, left, 0, 9),
+				Size = UDim2.new(0.6, -left, 0, 22),
 				Text = row.name,
 				TextXAlignment = Enum.TextXAlignment.Left,
 			})
 			Ui.text(tile, UiTheme.Font.Body, {
-				Position = UDim2.new(0, 18, 0, 33),
-				Size = UDim2.new(0.6, -18, 0, 16),
+				Position = UDim2.new(0, left, 0, 33),
+				Size = UDim2.new(0.6, -left, 0, 16),
 				Text = shelf.gain(row),
 				TextColor3 = UiTheme.Color.TextDim,
 				TextXAlignment = Enum.TextXAlignment.Left,

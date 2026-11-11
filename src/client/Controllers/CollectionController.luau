@@ -449,8 +449,8 @@ local function refreshIndex()
 		local grad = place:FindFirstChildOfClass("UIGradient") :: UIGradient
 		grad.Color = ColorSequence.new(colors[1], colors[2])
 		-- its little island picture (its emoji until that's uploaded; "?" for the hidden page)
-		local artKey = if hidden then nil else "Ui.Biome." .. Biomes[1][page].id
-		if artKey and Assets.has(artKey) then
+		local artKey = "Ui.Biome." .. (if hidden then "hidden" else Biomes[1][page].id)
+		if Assets.has(artKey) then
 			Ui.icon(place, Assets.id(artKey), {
 				AnchorPoint = Vector2.new(0.5, 0),
 				Position = UDim2.new(0.5, 0, 0, 4),

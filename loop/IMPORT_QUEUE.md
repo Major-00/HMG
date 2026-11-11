@@ -76,7 +76,7 @@ The Robux shop's item pictures (the shop works without them; each card just has 
 | [x] | `assets/ui_final/Dust2.png` | Image | `Ui.Shop.Dust2` | 121193439036308 |
 | [x] | `assets/ui_final/Dust3.png` | Image | `Ui.Shop.Dust3` | 99682326223787 |
 
-The Index's biome pictures (Coral Reef and Geyser Flats have none yet; their emoji stands in):
+The Index's biome pictures:
 
 | Done | File | Asset type | Key in `Assets.luau` | Asset ID |
 | --- | --- | --- | --- | --- |
@@ -85,4 +85,17 @@ The Index's biome pictures (Coral Reef and Geyser Flats have none yet; their emo
 | [x] | `assets/ui_final/BiomeTundra.png` | Image | `Ui.Biome.tundra` | 107418801156367 |
 | [x] | `assets/ui_final/BiomeJungle.png` | Image | `Ui.Biome.jungle_ruins` | 100734621745030 |
 
-Not queued on purpose: the orb pictures. Orbs are Cash upgrades at the blue stall, never a Robux product, so none belongs in the Shop menu. The five drawn so far also don't fit the stall yet (three have a symbol inside, against "one glowing sphere of one colour", and there are six tiers).
+
+Approved Nov 11 (option 1 of each): the last three biome pictures and the blue stall's six plain orbs.
+
+| Done | File | Asset type | Key in `Assets.luau` | Asset ID |
+| --- | --- | --- | --- | --- |
+| [ ] | `assets/ui_final/BiomeCoral.png` | Image | `Ui.Biome.coral_reef` | |
+| [ ] | `assets/ui_final/BiomeGeyser.png` | Image | `Ui.Biome.geyser_flats` | |
+| [ ] | `assets/ui_final/BiomeHidden.png` | Image | `Ui.Biome.hidden` | |
+| [ ] | `assets/ui_final/Orb1.png` | Image | `Ui.Orb.1` | |
+| [ ] | `assets/ui_final/Orb2.png` | Image | `Ui.Orb.2` | |
+| [ ] | `assets/ui_final/Orb3.png` | Image | `Ui.Orb.3` | |
+| [ ] | `assets/ui_final/Orb4.png` | Image | `Ui.Orb.4` | |
+| [ ] | `assets/ui_final/Orb5.png` | Image | `Ui.Orb.5` | |
+| [ ] | `assets/ui_final/Orb6.png` | Image | `Ui.Orb.6` | |

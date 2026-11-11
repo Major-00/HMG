@@ -266,7 +266,7 @@ Everything a player can buy, by currency. The source is Implementations ("Upgrad
 | **The blue stall** | In the hub, at the front, angled toward the Reveal Cloud, with a shopkeeper | Cash | Walking up to it (a prompt, then the stall's menu) |
 | **The Shop menu** | The UI, from the Shop button (a red basket) on the left of the HUD | Robux and Stardust | Tapping the button |
 
-The second stall across from it, beside the leaderboards, **stays empty**. There's no sell stall: selling lives in the Creatures panel and on a creature's hand-slot card.
+The second stall across from it, beside the leaderboards, **stays empty**. There's no sell stall: selling lives in the Creatures panel only (hand slots only hold; nothing is sold from them).
 
 ### Cash: progress (earned from the creatures in your home)
 
@@ -280,7 +280,7 @@ The second stall across from it, beside the leaderboards, **stays empty**. There
 - **Skip ahead:** every ladder lets the player buy any tier they can afford, not only the next.
 - **The blue stall's menu** is one menu with scrollable sections for Launchers and Orbs. Show the next tier's gain in plain words ("+25% distance", "+15% Luck"), and grey out tiers the player can't afford, showing their price.
 - **"New launcher unlocked"** is a top-right toast with a Shop button the moment Cash covers the next launcher. It's the only nudge toward the stall.
-- **Selling:** from the Creatures panel or a hand-slot card, for 2 minutes of that creature's Cash, with two taps. Mythics and locked creatures can't be sold. A full home suggests selling the weakest earners but never sells for the player.
+- **Selling:** from the Creatures panel only, for 2 minutes of that creature's Cash, with two taps. Mythics and locked creatures can't be sold. A full home suggests selling the weakest earners but never sells for the player.
 
 ### Stardust: looks (earned by opening orbs)
 

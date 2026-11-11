@@ -198,6 +198,16 @@ function Ui.bubble(target: GuiObject, _radius: number?)
 	streak.Parent = target
 end
 
+-- How much a shape may grow under the pointer: `amount` (1.09 = 9%) for a small one, but never
+-- more than GROW pixels on its longer side, so a long bar swells by the same few pixels as a
+-- small key instead of pushing out of its frame.
+local GROW = 8
+function Ui.lift(target: GuiObject, amount: number): number
+	local size = target.AbsoluteSize
+	local long = math.max(size.X, size.Y, 1)
+	return 1 + math.min(amount - 1, GROW / long)
+end
+
 -- A small pop under the pointer: the shape grows a little while the mouse is on it.
 function Ui.pop(target: GuiObject, amount: number?)
 	local scale = Instance.new("UIScale")
@@ -205,7 +215,8 @@ function Ui.pop(target: GuiObject, amount: number?)
 	scale.Parent = target
 	local info = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	target.MouseEnter:Connect(function()
-		TweenService:Create(scale, info, { Scale = amount or 1.04 }):Play()
+		scale.Scale = 1 -- measure it at rest
+		TweenService:Create(scale, info, { Scale = Ui.lift(target, amount or 1.04) }):Play()
 	end)
 	target.MouseLeave:Connect(function()
 		TweenService:Create(scale, info, { Scale = 1 }):Play()
@@ -355,11 +366,12 @@ function Ui.button(parent: Instance, label: string, color: Color3): TextButton
 	local quick = TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	local spring = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	local over, down = false, false
+	local grown = 1.09 -- measured each time the pointer arrives (Ui.lift): long keys grow less
 	local function show()
 		local live = b.Active
 		local lifted = over and live and not down
 		-- under the pointer the key springs up off the screen: bigger, brighter, a deeper shadow
-		TweenService:Create(scale, if lifted then spring else quick, { Scale = if lifted then 1.09 elseif down and live then 0.97 else 1 }):Play()
+		TweenService:Create(scale, if lifted then spring else quick, { Scale = if lifted then grown elseif down and live then 2 - grown else 1 }):Play()
 		TweenService:Create(drop, quick, {
 			Position = UDim2.fromOffset(0, if lifted then 6 elseif down and live then 1 else 3),
 			BackgroundTransparency = if lifted then 0.5 else 0.62,
@@ -369,6 +381,12 @@ function Ui.button(parent: Instance, label: string, color: Color3): TextButton
 		shades(b, if lifted then 0.2 elseif over and live then 0.08 else 0)
 	end
 	b.MouseEnter:Connect(function()
+		if not over then
+			local was = scale.Scale
+			scale.Scale = 1 -- measure it at rest
+			grown = Ui.lift(b, 1.09)
+			scale.Scale = was
+		end
 		over = true
 		show()
 	end)

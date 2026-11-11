@@ -132,7 +132,7 @@ local function build()
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft, pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3), UDim.new(0, 3)
+	pad.PaddingLeft, pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 6), UDim.new(0, 6) -- room for what pops under the pointer
 	pad.PaddingRight = UDim.new(0, 10)
 	pad.Parent = list
 	for s, shelf in Products do

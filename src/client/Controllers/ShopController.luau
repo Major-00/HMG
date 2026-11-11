@@ -126,7 +126,7 @@ local function build()
 	local pad = Instance.new("UIPadding")
 	pad.PaddingRight = UDim.new(0, 10)
 	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3)
-	pad.PaddingLeft = UDim.new(0, 3)
+	pad.PaddingLeft = UDim.new(0, 8)
 	pad.Parent = list
 
 	local order = 0

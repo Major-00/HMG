@@ -184,7 +184,7 @@ local function hudButton(name: string, assetKey: string, word: string, wordColor
 	local press = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	local spring = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	local function lift(on: boolean)
-		TweenService:Create(scale, if on then spring else press, { Scale = if on then 1.1 else 1 }):Play()
+		TweenService:Create(scale, if on then spring else press, { Scale = if on then 1 + math.min(0.1, 8 / size) else 1 }):Play()
 		button.BackgroundColor3 = if on then UiTheme.Color.Row else UiTheme.Color.Navy
 		if image then
 			TweenService:Create(image, if on then spring else press, { Rotation = if on then -7 else 0 }):Play()

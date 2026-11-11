@@ -305,7 +305,7 @@ local function buildCreatures()
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = creaturesList
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft, pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3), UDim.new(0, 3)
+	pad.PaddingLeft, pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 6), UDim.new(0, 6) -- room for what pops under the pointer
 	pad.PaddingRight = UDim.new(0, 10)
 	pad.Parent = creaturesList
 	local ranksButton = Ui.button(creaturesPanel.body, "Ranks", UiTheme.Color.Accent)
@@ -564,7 +564,7 @@ local function buildIndex()
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = indexList
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft, pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3), UDim.new(0, 3)
+	pad.PaddingLeft, pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 6), UDim.new(0, 6) -- room for what pops under the pointer
 	pad.PaddingRight = UDim.new(0, 10)
 	pad.Parent = indexList
 end

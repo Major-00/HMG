@@ -58,8 +58,7 @@ local function scroller(parent: Instance): ScrollingFrame
 	local list = Instance.new("ScrollingFrame")
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
-	list.ScrollBarThickness = 6
-	list.ScrollBarImageColor3 = UiTheme.Color.TextDim
+	Ui.scrollbar(list)
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.CanvasSize = UDim2.new()
 	list.Parent = parent
@@ -261,6 +260,7 @@ refreshCreatures = function()
 		lockButton.Position = UDim2.new(1, -116, 0.5, 0)
 		lockButton.Size = UDim2.fromOffset(38, 40)
 		if c.locked then
+			lockButton:SetAttribute("EdgeColor", UiTheme.Color.Gold);
 			(lockButton:FindFirstChild("Edge") :: UIStroke).Color = UiTheme.Color.Gold
 		end
 		if lockArt then
@@ -470,6 +470,7 @@ local function refreshIndex()
 			local tile = rarityTile(tiles, r.color)
 			tile.Position = UDim2.new((i - 1) / columns, 0, 0, 0)
 			tile.Size = UDim2.new(1 / columns, -6, 1, 0)
+			Ui.pop(tile, 1.05)
 			Ui.text(tile, UiTheme.Font.Title, {
 				Position = UDim2.new(0, 3, 0, 5),
 				Size = UDim2.new(1, -6, 0, 17),

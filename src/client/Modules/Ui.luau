@@ -8,7 +8,9 @@
 --   Ui.button(parent, label, color)     -> a bubbly button: gloss on top, a dark lip underneath;
 --        it lightens under the pointer and presses in
 --   Ui.toggle(parent, on, changed)      -> an on/off switch
---   Ui.stepper(parent, steps, level, changed) -> round minus, a slider track with a knob, round plus
+--   Ui.stepper(parent, steps, level, changed) -> minus, a slider track with a knob (press or drag it), plus
+--   Ui.pop(target, amount?)             -> the target grows a little under the pointer
+--   Ui.scrollbar(list)                  -> a list's scroll bar: slim at rest, wider and bright under the pointer
 --   Ui.panel(name, title, options?)     -> a menu ({ dock = true } docks it narrow at the right, world clear): dark panel, a coloured title bar (UiTheme.Bar,
 --        by name), red Close, the world blurred behind it. Returns
 --        { gui, body, Open(), Close(), IsOpen(), Closed (Signal) }. While it's open a tap
@@ -101,46 +103,69 @@ function Ui.row(parent: Instance, props: { [string]: any }): Frame
 	return f
 end
 
--- The bubbly finish on a rounded shape: a gloss streak across the top and a dark lip along the
--- bottom, both following the shape's corners. Two see-through frames, so the colour underneath
--- can change freely.
+-- The bubbly finish on a rounded shape: ONE see-through layer the exact size and corners of the
+-- shape, fading from a soft white shine at the top, through nothing, to a soft shadow at the
+-- bottom. No inner bars and no hard lines, so the shape reads as a single rounded bubble, and
+-- the colour underneath can change freely.
 function Ui.bubble(target: GuiObject, radius: number)
-	local lip = Instance.new("Frame")
-	lip.Name = "Lip"
-	lip.Size = UDim2.fromScale(1, 1)
-	lip.BackgroundColor3 = Color3.new(0, 0, 0)
-	lip.BorderSizePixel = 0
-	lip.ZIndex = target.ZIndex
-	Ui.corner(lip, radius)
-	local lg = Instance.new("UIGradient")
-	lg.Rotation = 90
-	lg.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.84, 1),
-		NumberSequenceKeypoint.new(0.86, 0.68),
-		NumberSequenceKeypoint.new(1, 0.68),
+	local shine = Instance.new("Frame")
+	shine.Name = "Shine"
+	shine.Size = UDim2.fromScale(1, 1)
+	shine.BackgroundColor3 = Color3.new(1, 1, 1)
+	shine.BorderSizePixel = 0
+	shine.ZIndex = target.ZIndex
+	Ui.corner(shine, radius)
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(0.55, Color3.new(0, 0, 0)),
+		ColorSequenceKeypoint.new(1, Color3.new(0, 0, 0)),
 	})
-	lg.Parent = lip
-	lip.Parent = target
-	local gloss = Instance.new("Frame")
-	gloss.Name = "Gloss"
-	gloss.Position = UDim2.fromOffset(4, 3)
-	gloss.Size = UDim2.new(1, -8, 0.34, 0)
-	gloss.BackgroundColor3 = Color3.new(1, 1, 1)
-	gloss.BorderSizePixel = 0
-	gloss.ZIndex = target.ZIndex
-	Ui.corner(gloss, math.max(radius - 3, 2))
-	local gg = Instance.new("UIGradient")
-	gg.Rotation = 90
-	gg.Transparency = NumberSequence.new(0.5, 0.9)
-	gg.Parent = gloss
-	gloss.Parent = target
+	g.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.58),
+		NumberSequenceKeypoint.new(0.5, 1),
+		NumberSequenceKeypoint.new(0.55, 1),
+		NumberSequenceKeypoint.new(1, 0.7),
+	})
+	g.Parent = shine
+	shine.Parent = target
+end
+
+-- A small pop under the pointer: the shape grows a little while the mouse is on it.
+function Ui.pop(target: GuiObject, amount: number?)
+	local scale = Instance.new("UIScale")
+	scale.Name = "Pop"
+	scale.Parent = target
+	local info = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	target.MouseEnter:Connect(function()
+		TweenService:Create(scale, info, { Scale = amount or 1.04 }):Play()
+	end)
+	target.MouseLeave:Connect(function()
+		TweenService:Create(scale, info, { Scale = 1 }):Play()
+	end)
+end
+
+-- A list's scroll bar: slim and dim at rest, wider and bright while the pointer is on the list.
+function Ui.scrollbar(list: ScrollingFrame)
+	list.ScrollBarThickness = 6
+	list.ScrollBarImageColor3 = UiTheme.Color.TextDim
+	list.ScrollBarImageTransparency = 0.35
+	local info = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	list.MouseEnter:Connect(function()
+		TweenService:Create(list, info, { ScrollBarThickness = 9, ScrollBarImageTransparency = 0, ScrollBarImageColor3 = UiTheme.Color.Text }):Play()
+	end)
+	list.MouseLeave:Connect(function()
+		TweenService:Create(list, info, { ScrollBarThickness = 6, ScrollBarImageTransparency = 0.35, ScrollBarImageColor3 = UiTheme.Color.TextDim }):Play()
+	end)
 end
 
 -- A button. Its colour says its job: NavyLight for a quiet one, Accent (blue) for an everyday
 -- action, Yes (green) for the one that spends or confirms, Close (red) for closing and "Sure?".
--- Bubbly: a dark outline, gloss on top, a lip underneath, white outlined text. It lightens under
--- the pointer and presses in when tapped. Ui.paint(button, color) changes its colour later.
+-- Bubbly: a dark outline, one soft shine over the whole shape, white outlined text. Under the
+-- pointer it lightens, its outline turns white and it pops up; it dips when pressed.
+-- Ui.paint(button, color) changes its colour later.
 function Ui.button(parent: Instance, label: string, color: Color3): TextButton
 	local b = Instance.new("TextButton")
 	b.BackgroundColor3 = color
@@ -171,24 +196,31 @@ function Ui.button(parent: Instance, label: string, color: Color3): TextButton
 	pad.Parent = b
 	local scale = Instance.new("UIScale")
 	scale.Parent = b
-	local press = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	-- under the pointer it lightens and pops up a little; pressed, it dips; released, it's back
+	local press = TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local over = false
+	local function rest()
+		TweenService:Create(scale, press, { Scale = if over and b.Active then 1.06 else 1 }):Play()
+	end
 	b.MouseEnter:Connect(function()
+		over = true
 		if b.Active then
-			b.BackgroundColor3 = (b:GetAttribute("Base") :: Color3):Lerp(Color3.new(1, 1, 1), 0.16)
+			b.BackgroundColor3 = (b:GetAttribute("Base") :: Color3):Lerp(Color3.new(1, 1, 1), 0.18)
+			edge.Color = Color3.new(1, 1, 1)
 		end
+		rest()
 	end)
 	b.MouseButton1Down:Connect(function()
 		if b.Active then
 			TweenService:Create(scale, press, { Scale = 0.94 }):Play()
 		end
 	end)
-	local function up()
-		TweenService:Create(scale, press, { Scale = 1 }):Play()
-	end
-	b.MouseButton1Up:Connect(up)
+	b.MouseButton1Up:Connect(rest)
 	b.MouseLeave:Connect(function()
-		up()
+		over = false
+		rest()
 		b.BackgroundColor3 = b:GetAttribute("Base") :: Color3
+		edge.Color = b:GetAttribute("EdgeColor") or UiTheme.Color.Ink
 	end)
 	b.Activated:Connect(function()
 		Sfx.play("click", 0.5)
@@ -253,6 +285,9 @@ function Ui.toggle(parent: Instance, on: boolean, changed: (boolean) -> ()): (Te
 		end
 	end
 	show(false)
+	Ui.bubble(track, 15)
+	knob.ZIndex = track.ZIndex + 1
+	Ui.pop(track, 1.07)
 	track.Activated:Connect(function()
 		state = not state
 		show(true)
@@ -297,6 +332,8 @@ function Ui.stepper(parent: Instance, steps: number, level: number, changed: (nu
 	Ui.bubble(fill, 8)
 	track.Parent = holder
 	local knob = knobBall(track, 28)
+	local knobScale = Instance.new("UIScale")
+	knobScale.Parent = knob
 	local function show(animate: boolean)
 		local t = value / steps
 		local info = TweenInfo.new(if animate then 0.12 else 0, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -322,6 +359,45 @@ function Ui.stepper(parent: Instance, steps: number, level: number, changed: (nu
 	plus.Size = UDim2.fromOffset(BUTTON, BUTTON)
 	plus.Activated:Connect(function()
 		step(1)
+	end)
+	-- the track itself: the knob swells under the pointer, and pressing or dragging along the
+	-- track sets the level to the nearest step
+	track.Active = true
+	local swell = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local dragging = false
+	local function to(x: number)
+		local t = math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+		local nextValue = math.floor(t * steps + 0.5)
+		if nextValue ~= value then
+			value = nextValue
+			show(true)
+			changed(value)
+		end
+	end
+	track.MouseEnter:Connect(function()
+		TweenService:Create(knobScale, swell, { Scale = 1.18 }):Play()
+	end)
+	track.MouseLeave:Connect(function()
+		if not dragging then
+			TweenService:Create(knobScale, swell, { Scale = 1 }):Play()
+		end
+	end)
+	track.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			to(input.Position.X)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			to(input.Position.X)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+			dragging = false
+			TweenService:Create(knobScale, swell, { Scale = 1 }):Play()
+		end
 	end)
 	show(false)
 	holder.Parent = parent

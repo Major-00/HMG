@@ -77,6 +77,7 @@ local function card(parent: Instance, shelf: Products.Shelf, item: Products.Prod
 	shade.Color = ColorSequence.new(colors[1], colors[2])
 	shade.Parent = c
 	c.Parent = parent
+	Ui.pop(c, 1.03)
 	if Assets.has(item.art) then
 		local art = Instance.new("ImageLabel")
 		art.BackgroundTransparency = 1
@@ -124,8 +125,7 @@ local function build()
 	list.Size = UDim2.fromScale(1, 1)
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
-	list.ScrollBarThickness = 6
-	list.ScrollBarImageColor3 = UiTheme.Color.TextDim
+	Ui.scrollbar(list)
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.CanvasSize = UDim2.new()
 	list.Parent = panel.body

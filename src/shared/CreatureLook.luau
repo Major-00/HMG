@@ -27,19 +27,20 @@ local GOLD_DEEP = Color3.fromRGB(214, 150, 30)
 -- The creature's real model, if it has been imported: a copy, sized and set on its feet.
 local function real(creature: Creatures.Creature, golden: boolean?): Model?
 	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("CreatureModels")
-	local template = folder and folder:FindFirstChild(creature.name)
+	local template = folder and folder:FindFirstChild(creature.key)
 	if template == nil or not template:IsA("Model") then
 		return nil
 	end
 	local model = template:Clone()
-	model.Name = creature.name
+	model.Name = creature.key -- its animation data goes by the same name
 	local at, size = model:GetBoundingBox()
-	if size.Z <= 0 then
+	if size.Z <= 0 or size.Y <= 0 then
 		return nil
 	end
 	-- its pivot under its middle, on the floor it stands on, then to its size on the ladder
 	model.WorldPivot = CFrame.new(at.Position - Vector3.new(0, size.Y / 2, 0))
-	model:ScaleTo(creature.size / size.Z)
+	-- ScaleTo sets the model's scale outright, so start from the scale the template already has
+	model:ScaleTo(model:GetScale() * creature.size / (if creature.tall then size.Y else size.Z))
 	model:PivotTo(CFrame.identity)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then

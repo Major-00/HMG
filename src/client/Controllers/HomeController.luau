@@ -164,9 +164,12 @@ local function step()
 		if animator then
 			-- a real model: its own clip (TakeOff and Land play once; the rest loop). Far ones
 			-- snap to the nearest sample at the slower rate.
+			if clip == "Hover" and entry.creature.moves == "flier" and animator.clips.Flight then
+				clip = "Flight" -- a flier circling its home glides, where it has the clip for it
+			end
 			local known = animator.clips[clip]
 			if known == nil then
-				clip, clipTime = "Idle", t
+				clip, clipTime = if animator.clips.Idle then "Idle" else "Hover", t
 			elseif clip == "TakeOff" or clip == "Land" then
 				clipTime = math.min(clipTime, known.time - 0.001)
 			end
@@ -205,7 +208,7 @@ local function add(model: Instance)
 	-- a real model (CreatureLook marks it): play its bones from its own keyframe data
 	local animator: CreatureAnimator.Animator? = nil
 	local anims = Shared:FindFirstChild("CreatureAnims")
-	local data = anims and anims:FindFirstChild(creature.name)
+	local data = anims and anims:FindFirstChild(creature.key)
 	if model:GetAttribute("Skinned") and data and data:IsA("ModuleScript") then
 		local ok, loaded = pcall(require, data)
 		if ok then

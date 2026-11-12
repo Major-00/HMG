@@ -114,16 +114,16 @@ check("a Mythic can't be sold", Formulas.sellPrice({ rarity = "mythic" }), 0)
 do
 	local home = { { rarity = "rare", x = 1, z = 1 }, { rarity = "rare" } } -- one placed, one in hand
 	check("only placed creatures earn", Formulas.cashRate({ creatures = home, index = {} }), 10)
-	local meadow = { rooster = 1, duck = 2, peacock = 1, swan = 1, pegasus = 1 }
-	check("five of six is not a page", Formulas.pagesDone({ index = meadow }), 0)
+	local meadow = { rooster = 1, duck = 2, peacock = 1, swan = 1, pegasus = 1, quail = 1, hoopoe = 1, magpie = 1, golden_pheasant = 1 }
+	check("nine of ten is not a page", Formulas.pagesDone({ index = meadow }), 0)
 	meadow.bloom_dragon = 1
-	check("all six is a page", Formulas.pagesDone({ index = meadow }), 1)
+	check("all ten is a page", Formulas.pagesDone({ index = meadow }), 1)
 	check("a finished page adds 5%", Formulas.cashRate({ creatures = home, index = meadow }), 10.5)
 end
 
 -- The roster
-check("40 creatures", #Creatures.list, 40)
-local pyramid = { 8, 8, 7, 6, 4, 3 }
+check("64 creatures", #Creatures.list, 64)
+local pyramid = { 17, 15, 13, 8, 4, 3 }
 for rank, want in pyramid do
 	check(`catchable at rank {rank}`, #Creatures.catchable(rank), want)
 end
@@ -138,7 +138,7 @@ for _, c in Creatures.list do
 	end
 end
 for biome = 1, 6 do
-	check(`six creatures in biome {biome}`, perBiome[biome], 6)
+	check(`ten creatures in biome {biome}`, perBiome[biome], 10)
 end
 check("four hidden", perBiome[0], 4)
 check("name", Creatures.name("griffin"), "Griffin")
@@ -146,6 +146,8 @@ check("Golden name", Creatures.name("penguin", true), "Golden Penguin")
 check("unknown name", Creatures.name(nil), "Creature")
 check("an Eagle", Creatures.withArticle("eagle"), "an Eagle")
 check("a Griffin", Creatures.withArticle("griffin"), "a Griffin")
+check("a cut creature still resolves", (Creatures.get("puffin") :: any).id, "flying_squid")
+check("a key is one word", (Creatures.get("bird_of_paradise") :: any).key, "BirdOfParadise")
 
 -- The number format
 for _, pair in { { 0, "0" }, { 950, "950" }, { 1000, "1K" }, { 1234, "1.23K" }, { 34567, "34.5K" }, { 120000, "120K" },

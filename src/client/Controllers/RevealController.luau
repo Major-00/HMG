@@ -408,7 +408,7 @@ local function pose(model: Model, base: CFrame, until_: () -> boolean, signature
 			end
 		end
 	end
-	-- a real model plays its own clip: its Signature from Epic up, else its Idle
+	-- a real model plays its own clip: its Signature from Epic up, else its Greet
 	local animator: CreatureAnimator.Animator? = nil
 	local anims = Shared:FindFirstChild("CreatureAnims")
 	local data = anims and anims:FindFirstChild(model.Name)
@@ -427,9 +427,11 @@ local function pose(model: Model, base: CFrame, until_: () -> boolean, signature
 		end
 		local t = os.clock() - t0
 		if animator then
-			local clip = if signature and animator.clips.Signature then "Signature" else "Idle"
+			-- Epic and up strike their Signature once; the rest play their Greet, their own move
+			local clips = animator.clips
+			local clip = if signature and clips.Signature then "Signature" elseif clips.Greet then "Greet" elseif clips.Idle then "Idle" else "Hover"
 			model:PivotTo(base)
-			animator:Pose(clip, if clip == "Signature" then math.min(t, animator.clips.Signature.time - 0.001) else t, true)
+			animator:Pose(clip, if clip == "Signature" then math.min(t, clips.Signature.time - 0.001) else t, true)
 			return
 		end
 		local hop = if t < 0.45 then math.sin(t / 0.45 * math.pi) * 1.4 else math.abs(math.sin(t * 3)) * 0.3

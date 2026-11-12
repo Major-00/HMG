@@ -58,9 +58,7 @@ M1 is done when a new player can go spawn → lob → catch → reveal → place
 
 | ID | Task | State |
 | --- | --- | --- |
-| CR-1 | **The griffin into the game.** | Waiting on the developer's import (`loop/REVIEW/creatures/Griffin/IMPORT.md`). Done: `MaP/tools/creature_export.py` (any creature: FBX, keyframe data, test vectors), the griffin's FBX and its six clips as data, `CreatureAnimator` (bones posed from data, no animation uploads; checked against Blender to under 0.001 studs), and the game using a real model wherever one is in `ReplicatedStorage.CreatureModels` (homes: Idle, Walk, TakeOff, Hover, Land; the reveal: Signature) |
-| CR-2 | **`creature_rig.py`**: generalize `griffin_rig.py` to the bird, the beast and the drifter | To do |
-| CR-3 | **Windy Highlands**: Goose, Ostrich, Crane, Eagle, Thunderbird | Briefs written (`loop/REVIEW/creatures/<Name>/brief.md`), each with its Meshy prompt. Designs wait for the developer's word on who runs Meshy (G1 follows) |
+| CR-1 | **Creatures: on hold (Nov 11).** The Meshy pipeline and the griffin were withdrawn; a new design direction is coming from the developer | On hold |
 | CR-4 | **Meadow**: Rooster, Duck, Peacock, Swan, Pegasus, Bloom Dragon | To do |
 
 ## M2: the full roster

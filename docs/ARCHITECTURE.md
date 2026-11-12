@@ -68,7 +68,7 @@ HMG/
    │  ├─ Modules/           Ui, Cutscene, Sfx, HeadLook, OrbLook, SwingAnimator, SwingData (generated), BatSwing
    │  └─ PitcherVisuals/    how the retired "throw" pitcher looks when it throws
    └─ shared/   → ReplicatedStorage.Shared (Folder)
-      ├─ Remotes, Types, HookTypes, Formulas, Signal, Assets, UiTheme, Tips
+      ├─ Remotes, Types, HookTypes, Formulas, Fusing, Signal, Assets, UiTheme, Tips
       ├─ HitZone, HomeZone, RingZone, BatPose, BatBack (generated)
       ├─ CreatureLook, CreatureAnimator, CreatureAnims/Griffin (generated)
       └─ Config/            Tuning, Biomes, Rarities, Creatures
@@ -85,10 +85,7 @@ number format and the save migration. From the repo root:
 rojo build default.project.json -o build/test.rbxl && lune run tools/tests/run.luau
 ```
 
-**Creature export.** `blender -b MaP/creatures/<Name>_game.blend --python
-MaP/tools/creature_export.py -- <Name>` writes `MaP/creatures/export/<Name>.fbx` (the skinned mesh
-and its armature, no animation, for Studio's 3D Importer) and
-`src/shared/CreatureAnims/<Name>.luau` (every action as keyframe data, sampled at 15 a second).
+**Creature export (Nov 11, toy style).** In Blender's creature stage scene, `toy_export.export(spec, Name)` (`MaP/tools/toy_export.py`) writes `MaP/creatures/export/<Name>.fbx` (the skinned mesh and its armature, colour on the vertices, a second `<Name>_Glow` mesh for what glows) and `src/shared/CreatureAnims/<Name>.luau` (every clip as keyframe data, sampled at 15 a second). The FBX goes to the group through Open Cloud as a Model asset (ids in `MaP/creatures/export/_assets.json`) and into `ReplicatedStorage.CreatureModels`, named by `Creatures.key`. `creature_export.py` is the earlier exporter, for the first griffin.
 
 ## 2. The loop
 

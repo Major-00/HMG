@@ -1,4 +1,4 @@
-# Design (exported from the Game Plan, Nov 10 2026; plain text)
+# Design (exported from the Game Plan, Nov 10 2026, creature sections updated Nov 11; plain text)
 
 Everything about how Lob an Orb! looks: the world, the animals, the effects and the UI. Implementations says how things work; this tab says how they look. If a look rule here and a line elsewhere disagree, this tab wins and the other line gets fixed.
 Identity (Nov 10)
@@ -9,24 +9,7 @@ One tone per owner. Creatures are awe: majestic, powerful, a little impressive. 
 
 No main reference game. Steal An Egg stopped being the main reference on Nov 10. Kept from it, as structure: the five homes in a row, the lane leaving from the middle of the front wall, and spawning at your home once it holds a creature (Throw Food for Animals shares all three). Throw Food for Animals fits our way of working, and like every reference it gives structure only, never its look (Borrow structure, never the look).
 
-Three materials. The ground is studded blocks, creatures are faceted (flat-shaded planes, no studs), and the magic is smooth (orbs, rings, effects). A creature is a different material from the world it stands on, which is what makes it feel special when it appears.
-
-The hero creature is the griffin (Epic, Windy Highlands, a hybrid). It sets the bar for every creature, and a new player can meet it within the first minute. Its reference: heraldic in pose, elegant in line, faceted in build (below).
-
-The griffin reference
-
-What every creature takes from it:
-Pose: heraldic and proud. Head high, chest out, one forepaw raised, wing lifted. Never slouched.
-
-Line: elegant, not heavy. An S-curve neck to a small head with a swept-back crest, long legs, the body angled upward. Elegance comes from the angle, not from size.
-
-Build: faceted. Feathers as layered pointed shards, flat shading, no studs. Reads sharp from far away and stays cheap in triangles.
-
-Silhouette: recognisable as a solid black shape (crest, raised wing fanning into points, long feathered tail tip).
-
-Colour: two-tone with hot tips. A light head and chest, a warm body, a saturated gradient toward the wing and tail tips. Each creature keeps its own palette; rarity never recolours it.
-
-Eye: small and sharp, never big and cute. Big eyes are the pets' signature.
+Creatures: toy style, all built (Nov 11). The faceted look, the griffin reference and the Meshy pipeline are withdrawn: Meshy files imported at hundreds of thousands of triangles, and about 30 minutes a creature was too slow. A new design direction is coming from the developer, judged first on triangle weight and on how cheap and easy it is to repeat across the whole roster. Faceted is rejected for good (Nov 11, the developer and his co-founders: too far from how Roblox creatures look). The creature look stays blank until further notice. Built since (Nov 11): all 60 roster creatures and the four hidden ones, each inside the budget (under 3,000 triangles, 200 blocks, 30 bones). What the builds taught: shape first (a clear build from a few big blocks, colour in two or three places; more blocks never fixed a missing shape, and the Pegasus took four tries); the diamond eye is for Rare and up, while Common and Uncommon get a plain eye under the same brow; every creature below Epic has a Greet built on its main feature, and Epic and up have a Signature; each creature is coloured against its biome's floor; and no two may share an outline (the check is in Implementations, under Told apart by outline).
 
 Size: creatures fit the plot (Nov 10)
 Every creature is clearly bigger than the player and always fits inside its own home. Awe comes from presentation, pose, silhouette and finish, not from sheer size. This replaces the Nov 9 ladder (Mythics 25 to 40 times the player) and its rule that the biggest creatures stand behind the hub wall on their own cloud bank.
@@ -58,9 +41,9 @@ Mythic
 5 to 6
 25 to 30
 
-The player is about 5 studs tall; a home is 52 by 40 studs, so a Mythic fills a little over half its width. A creature's home biome still sets its place in its rarity's range, Meadow at the bottom, Geyser Flats at the top. Length is head to tail for walkers and hybrids, wingtip to wingtip or nose to tail (whichever is longer) for fliers.
+The player is about 5 studs tall; a home is 52 by 40 studs, so a Mythic fills a little over half its width. A creature's home biome still sets its place in its rarity's range, Meadow at the bottom, Geyser Flats at the top. Length is nose to tail for every creature, fliers included, so a flier's body is never smaller than the player; wingspan is extra and kept near 30 studs so it fits the home. Tall upright creatures (ostrich, crane, flamingo, penguin, owl) are sized by standing height instead (Nov 11).
 The reveal ladder (Nov 10)
-The build-up is in the rarity's colour, because that is the suspense (this one's big). The burst is in the creature's own colours, because that is the payoff (it's a griffin). Each step up the ladder adds to the one below.
+The build-up is in the rarity's colour, because that is the suspense (this one's big). The burst is in the creature's own colours, because that is the payoff (who it is). Each step up the ladder adds to the one below.
 Rarity
 Build-up
 Burst and entrance
@@ -85,51 +68,17 @@ Mythic
 Near night: only the orb is lit, then a beat of silence
 The burst, one flight lap around the cloud, then the pose; everyone in the server sees the sky change
 
-The signature pose. From Epic up, every creature has one entrance pose that shows off its silhouette; the griffin's is its reference. One animation per creature, and it is where the awe lands.
+The signature pose. From Epic up, every creature has one entrance pose that shows off its silhouette. One animation per creature, and it is where the awe lands.
 
 Then to your hand, never home on its own. After its show the creature comes to the player and goes into its hand slot (the same slot its orb had). It does not fly home by itself. Tapping the slot shows its card; the player walks into their home and places it there themselves. Placing is part of the experience: it is never automated, skipped or sped up.
 
-Making a creature: the Meshy pipeline (Nov 10)
-Every creature is made this way, one at a time, with the developer approving each step. It replaces the Nov 9 autonomous creature loop, which had a rubric but no target look. The griffin was the first through it, at 5,199 triangles from an 888,000-triangle original.
-The design (developer). The developer makes or picks the reference image and runs it through Meshy image-to-3D on the paid plan, which carries commercial rights. The design is checked against Identity first: faceted, its own palette, a small sharp eye, no studs, a strong silhouette.
-
-Game-ready (Claude). A copy goes into MaP/creatures/; the original is never edited. Scaled to its size on the ladder, facing -Y in Blender. Reduced to about 5,000 triangles, given new UVs, and its colour rebaked from the original at 1024 px. Flat (faceted) shading. The original stays hidden in the file for future rebakes. A before-and-after sheet goes to the developer for approval.
-
-The rig (Claude). One of the three body plans: the bird, the beast or the drifter. Automatic weights, at most 4 bones per vertex, then test poses (its signature pose and a bend test) for approval.
-
-The animations (Claude). By movement type, each shown as a short clip and approved before the next:
-walkers: idle, walk;
-
-hybrids: idle, walk, take-off, hover and land (over their own home), signature;
-
-fliers: hover idle, flight loop, signature. The signature is played on the reveal from Epic up.
-
-
-Into the game. Exported as a skinned mesh and checked in Studio on a home plot, next to an avatar.
-
-Budget, per creature
-Limit
-
-Triangles
-About 5,000; never over 6,000 (Roblox allows 20,000 per mesh, but up to 75 creatures can be on screen)
-
-Texture
-One colour map, 1024 px (Roblox's maximum)
-
-Bones
-About 30
-
-Bone influences
-At most 4 per vertex
-
-Files per creature, in MaP/creatures/: &lt;Name&gt;_meshy_source.blend (an untouched copy of the Meshy file), &lt;Name&gt;_game.blend (the working file), &lt;Name&gt;_Color.png (the baked texture). The scripts that do the work (review_render.py, griffin_rig.py) are reused for each one.
 Art rules
 Decided, and they apply to every screen, model and effect.
 Touch = studs, see = paint. Anything you stand on or touch is studs (the Nov 3 vote). The sky, trails, impacts and glow are painted, and they stay the developer's call.
 
 The orb is ours. One glowing sphere of a single color, made of glass or light, with the catch glowing inside. No split two-color halves, no band, no button. The trail is the one cosmetic; orb skins were cut Nov 7.
 
-Creatures are winged, original and true to life (Nov 9). Faceted low-poly in flat colour with painted patterns (stripes, swirls, markings), built like the real animal, proud and elegant after the griffin reference (Identity): no big heads, no big cartoon eyes. The eyes and the face carry the mood (a glow, a snarl, a sleepy blink), and they doze with Zs when idle. Sized by rarity, always bigger than the player and always fitting inside its home (Identity, Nov 10), moving as walkers, hybrids or fliers. Rarity shows in what a creature wears and gives off: richer patterns, glowing eyes, then glowing wings, an aura, a crown on the very top tiers. Faceted, no studs, and each creature keeps its own palette. Birds first, plus dragons, griffins and the winged horse (Nov 5, both co-founders). Every bird is told apart by its outline (crest, tail, beak, size), never by colour alone, and plain brown birds stay out. The blocky, big-headed look belonged to the ability era, when creatures had to act; our reference games validate the change, and we take only the approach from them, never their creatures, colours or the crown-and-chains look.
+Creatures are winged and original (Nov 5, both co-founders). Birds first, plus dragons, griffins and the winged horse. Sized by rarity, always bigger than the player and always fitting inside its home (Identity, Nov 10), moving as walkers, hybrids or fliers. Their look is on hold (Nov 11, Identity).
 
 Limited pets have their own look (Nov 9). Small, stylized and big-headed, with big eyes that show how they feel: the opposite of the true-to-life creatures, so a pet never reads as a creature and a creature never reads as a pet.
 
@@ -139,7 +88,7 @@ Mythic moments stay personal. The slow-mo and sky tint play on the thrower's scr
 
 Borrow structure, never the look. From any reference we take layouts and flows, never its colors, frames, icons or fonts. Pulling from several games makes the mix ours.
 
-The ground is blocks, the magic is smooth (Nov 9). Terrain and anything that stands on it (floors, walls, a machine's foot, pool or plinth) is studded blocks on the stud grid. Creatures are faceted (Nov 10: flat-shaded planes, no studs). Anything elemental (orbs, effects and the Lob Rings) is smooth. Studs never wrap a curved shape: they would stretch and break the one stud grid. The Lob Rings show it best: a smooth ring of leaves, cloud, water, wind, crystal or moon on a studded block foot (Implementations, Lob training).
+The ground is blocks, the magic is smooth (Nov 9). Terrain and anything that stands on it (floors, walls, a machine's foot, pool or plinth) is studded blocks on the stud grid. Anything elemental (orbs, effects and the Lob Rings) is smooth. Studs never wrap a curved shape: they would stretch and break the one stud grid. The Lob Rings show it best: a smooth ring of leaves, cloud, water, wind, crystal or moon on a studded block foot (Implementations, Lob training).
 
 Nothing human-made in the world. Biomes are natural, mythical, historic or space. No cities, farms, boardwalks, sweets or buildings; the Jungle Ruins, a historic place, are the exception. This holds for every hero item too: a building reads as a place people made, which pulls players out of the natural-places identity, so on Nov 6 the Meadow's windmill became a giant sunflower and the Tundra's igloo an ice-crystal spire.
 

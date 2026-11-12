@@ -1,0 +1,1969 @@
+{
+"Rooster": {
+"name": "Rooster",
+"triangles": 1037,
+"bones": 12,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+206,
+124,
+69
+],
+[
+48,
+149,
+139
+]
+],
+"data_kb": 20,
+"fbx_kb": 85,
+"length": 6.0,
+"height": 5.2,
+"span": 2.1,
+"key": "rooster",
+"spec": "rooster"
+},
+"Duck": {
+"name": "Duck",
+"triangles": 749,
+"bones": 11,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+223,
+221,
+215
+],
+[
+173,
+121,
+93
+]
+],
+"data_kb": 18,
+"fbx_kb": 74,
+"length": 6.0,
+"height": 4.5,
+"span": 2.7,
+"key": "duck",
+"spec": "duck"
+},
+"Peacock": {
+"name": "Peacock",
+"triangles": 1853,
+"bones": 19,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+56,
+188,
+129
+],
+[
+48,
+124,
+229
+]
+],
+"data_kb": 41,
+"fbx_kb": 128,
+"length": 9.0,
+"height": 6.8,
+"span": 3.1,
+"key": "peacock",
+"spec": "peacock"
+},
+"Swan": {
+"name": "Swan",
+"triangles": 1517,
+"bones": 16,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+252,
+252,
+249
+],
+[
+236,
+241,
+247
+]
+],
+"data_kb": 52,
+"fbx_kb": 108,
+"length": 11.0,
+"height": 12.0,
+"span": 23.8,
+"key": "swan",
+"spec": "swan"
+},
+"Pegasus": {
+"name": "Pegasus",
+"triangles": 1553,
+"bones": 29,
+"clips": [
+"Hover",
+"Idle",
+"Land",
+"Signature",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+234,
+243,
+255
+],
+[
+231,
+218,
+229
+]
+],
+"data_kb": 86,
+"fbx_kb": 146,
+"length": 15.0,
+"height": 13.5,
+"span": 28.2,
+"key": "pegasus",
+"spec": "pegasus"
+},
+"BloomDragon": {
+"name": "BloomDragon",
+"triangles": 2057,
+"bones": 30,
+"clips": [
+"Hover",
+"Idle",
+"Land",
+"Signature",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+255,
+212,
+231
+],
+[
+56,
+162,
+139
+]
+],
+"data_kb": 83,
+"fbx_kb": 158,
+"length": 20.0,
+"height": 19.4,
+"span": 22.8,
+"key": "bloomdragon",
+"spec": "bloomdragon"
+},
+"Quail": {
+"name": "Quail",
+"triangles": 869,
+"bones": 11,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+162,
+181,
+209
+],
+[
+191,
+149,
+108
+]
+],
+"data_kb": 20,
+"fbx_kb": 76,
+"length": 6.0,
+"height": 6.0,
+"span": 3.3,
+"key": "quail",
+"spec": "quail"
+},
+"Hoopoe": {
+"name": "Hoopoe",
+"triangles": 1433,
+"bones": 18,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+63,
+63,
+75
+],
+[
+252,
+203,
+155
+]
+],
+"data_kb": 51,
+"fbx_kb": 109,
+"length": 9.0,
+"height": 6.2,
+"span": 15.5,
+"key": "hoopoe",
+"spec": "hoopoe"
+},
+"Magpie": {
+"name": "Magpie",
+"triangles": 1349,
+"bones": 13,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+56,
+56,
+75
+],
+[
+80,
+144,
+246
+]
+],
+"data_kb": 38,
+"fbx_kb": 93,
+"length": 9.0,
+"height": 5.4,
+"span": 11.6,
+"key": "magpie",
+"spec": "magpie"
+},
+"GoldenPheasant": {
+"name": "GoldenPheasant",
+"triangles": 1685,
+"bones": 15,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+80,
+134,
+234
+],
+[
+247,
+89,
+75
+]
+],
+"data_kb": 44,
+"fbx_kb": 109,
+"length": 11.0,
+"height": 6.2,
+"span": 15.0,
+"key": "goldenpheasant",
+"spec": "goldenpheasant"
+},
+"Goose": {
+"name": "Goose",
+"triangles": 773,
+"bones": 12,
+"clips": [
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+158,
+132,
+101
+],
+[
+200,
+173,
+134
+]
+],
+"data_kb": 14,
+"fbx_kb": 77,
+"length": 7.0,
+"height": 6.0,
+"span": 2.7,
+"key": "goose",
+"spec": "goose"
+},
+"Ostrich": {
+"name": "Ostrich",
+"triangles": 977,
+"bones": 15,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+63,
+63,
+72
+],
+[
+243,
+203,
+196
+]
+],
+"data_kb": 26,
+"fbx_kb": 91,
+"length": 4.9,
+"height": 7.0,
+"span": 2.3,
+"key": "ostrich",
+"spec": "ostrich"
+},
+"Crane": {
+"name": "Crane",
+"triangles": 1337,
+"bones": 17,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+250,
+250,
+248
+],
+[
+56,
+56,
+66
+]
+],
+"data_kb": 49,
+"fbx_kb": 105,
+"length": 7.1,
+"height": 9.0,
+"span": 14.4,
+"key": "crane",
+"spec": "crane"
+},
+"Griffin": {
+"name": "Griffin",
+"triangles": 2357,
+"bones": 25,
+"clips": [
+"Hover",
+"Idle",
+"Land",
+"Signature",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+231,
+188,
+105
+],
+[
+249,
+243,
+229
+]
+],
+"data_kb": 67,
+"fbx_kb": 154,
+"length": 15.92,
+"height": 11.71,
+"span": 22.11,
+"key": "griffin",
+"spec": "griffin"
+},
+"Thunderbird": {
+"name": "Thunderbird",
+"triangles": 1997,
+"bones": 14,
+"clips": [
+"Flight",
+"Hover",
+"Signature"
+],
+"glow": true,
+"palette": [
+[
+89,
+101,
+181
+],
+[
+53,
+60,
+124
+]
+],
+"data_kb": 26,
+"fbx_kb": 115,
+"length": 26.0,
+"height": 14.9,
+"span": 35.3,
+"key": "thunderbird",
+"spec": "thunderbird"
+},
+"Skylark": {
+"name": "Skylark",
+"triangles": 941,
+"bones": 12,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+209,
+181,
+137
+],
+[
+158,
+129,
+97
+]
+],
+"data_kb": 20,
+"fbx_kb": 80,
+"length": 7.0,
+"height": 6.2,
+"span": 2.6,
+"key": "skylark",
+"spec": "skylark"
+},
+"Capercaillie": {
+"name": "Capercaillie",
+"triangles": 1134,
+"bones": 16,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+89,
+97,
+118
+],
+[
+56,
+56,
+69
+]
+],
+"data_kb": 29,
+"fbx_kb": 97,
+"length": 9.0,
+"height": 6.2,
+"span": 3.4,
+"key": "capercaillie",
+"spec": "capercaillie"
+},
+"Peregrine": {
+"name": "Peregrine",
+"triangles": 1265,
+"bones": 12,
+"clips": [
+"Flight",
+"Greet",
+"Hover"
+],
+"glow": true,
+"palette": [
+[
+144,
+162,
+194
+],
+[
+101,
+115,
+149
+]
+],
+"data_kb": 22,
+"fbx_kb": 89,
+"length": 12.0,
+"height": 9.2,
+"span": 22.7,
+"key": "peregrine",
+"spec": "peregrine"
+},
+"Huma": {
+"name": "Huma",
+"triangles": 1721,
+"bones": 20,
+"clips": [
+"Flight",
+"Hover",
+"Signature"
+],
+"glow": true,
+"palette": [
+[
+215,
+173,
+253
+],
+[
+173,
+105,
+236
+]
+],
+"data_kb": 40,
+"fbx_kb": 126,
+"length": 16.0,
+"height": 8.9,
+"span": 20.6,
+"key": "huma",
+"spec": "huma"
+},
+"Penguin": {
+"name": "Penguin",
+"triangles": 437,
+"bones": 9,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+63,
+80,
+134
+],
+[
+253,
+253,
+250
+]
+],
+"data_kb": 17,
+"fbx_kb": 60,
+"length": 4.5,
+"height": 7.0,
+"span": 4.2,
+"key": "penguin",
+"spec": "penguin"
+},
+"SnowyOwl": {
+"name": "SnowyOwl",
+"triangles": 1349,
+"bones": 11,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+101,
+129,
+173
+],
+[
+253,
+253,
+250
+]
+],
+"data_kb": 32,
+"fbx_kb": 89,
+"length": 6.8,
+"height": 9.0,
+"span": 20.9,
+"key": "snowyowl",
+"spec": "snowyowl"
+},
+"Raven": {
+"name": "Raven",
+"triangles": 1373,
+"bones": 14,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+60,
+60,
+82
+],
+[
+101,
+89,
+184
+]
+],
+"data_kb": 39,
+"fbx_kb": 98,
+"length": 10.0,
+"height": 6.3,
+"span": 19.8,
+"key": "raven",
+"spec": "raven"
+},
+"IceWyvern": {
+"name": "IceWyvern",
+"triangles": 1313,
+"bones": 20,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+105,
+89,
+177
+],
+[
+149,
+236,
+255
+]
+],
+"data_kb": 60,
+"fbx_kb": 112,
+"length": 13.0,
+"height": 6.1,
+"span": 19.4,
+"key": "icewyvern",
+"spec": "icewyvern"
+},
+"FrostRoc": {
+"name": "FrostRoc",
+"triangles": 2117,
+"bones": 17,
+"clips": [
+"Hover",
+"Idle",
+"Land",
+"Signature",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+39,
+134,
+153
+],
+[
+25,
+93,
+115
+]
+],
+"data_kb": 48,
+"fbx_kb": 125,
+"length": 13.4,
+"height": 13.0,
+"span": 28.3,
+"key": "frostroc",
+"spec": "frostroc"
+},
+"FrostDragon": {
+"name": "FrostDragon",
+"triangles": 2081,
+"bones": 25,
+"clips": [
+"Hover",
+"Idle",
+"Land",
+"Signature",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+69,
+166,
+246
+],
+[
+249,
+252,
+255
+]
+],
+"data_kb": 74,
+"fbx_kb": 143,
+"length": 22.0,
+"height": 14.1,
+"span": 34.1,
+"key": "frostdragon",
+"spec": "frostdragon"
+},
+"ArcticBumblebee": {
+"name": "ArcticBumblebee",
+"triangles": 713,
+"bones": 13,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+255,
+229,
+80
+],
+[
+69,
+63,
+69
+]
+],
+"data_kb": 25,
+"fbx_kb": 79,
+"length": 7.0,
+"height": 3.7,
+"span": 4.1,
+"key": "arcticbumblebee",
+"spec": "arcticbumblebee"
+},
+"Loon": {
+"name": "Loon",
+"triangles": 917,
+"bones": 11,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+63,
+69,
+85
+],
+[
+253,
+253,
+250
+]
+],
+"data_kb": 20,
+"fbx_kb": 76,
+"length": 7.0,
+"height": 3.6,
+"span": 2.4,
+"key": "loon",
+"spec": "loon"
+},
+"Waxwing": {
+"name": "Waxwing",
+"triangles": 1397,
+"bones": 15,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+226,
+194,
+188
+],
+[
+173,
+173,
+188
+]
+],
+"data_kb": 41,
+"fbx_kb": 99,
+"length": 10.0,
+"height": 9.0,
+"span": 20.3,
+"key": "waxwing",
+"spec": "waxwing"
+},
+"PinkProminent": {
+"name": "PinkProminent",
+"triangles": 1121,
+"bones": 11,
+"clips": [
+"Flight",
+"Greet",
+"Hover"
+],
+"glow": true,
+"palette": [
+[
+255,
+170,
+212
+],
+[
+255,
+236,
+124
+]
+],
+"data_kb": 24,
+"fbx_kb": 82,
+"length": 13.0,
+"height": 9.4,
+"span": 22.5,
+"key": "pinkprominent",
+"spec": "pinkprominent"
+},
+"Dodo": {
+"name": "Dodo",
+"triangles": 617,
+"bones": 11,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+158,
+173,
+197
+],
+[
+249,
+243,
+223
+]
+],
+"data_kb": 21,
+"fbx_kb": 70,
+"length": 8.0,
+"height": 6.8,
+"span": 3.8,
+"key": "dodo",
+"spec": "dodo"
+},
+"Toucan": {
+"name": "Toucan",
+"triangles": 1229,
+"bones": 12,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+60,
+60,
+75
+],
+[
+69,
+89,
+162
+]
+],
+"data_kb": 35,
+"fbx_kb": 88,
+"length": 10.0,
+"height": 5.7,
+"span": 16.5,
+"key": "toucan",
+"spec": "toucan"
+},
+"Macaw": {
+"name": "Macaw",
+"triangles": 1385,
+"bones": 12,
+"clips": [
+"Flight",
+"Greet",
+"Hover"
+],
+"glow": true,
+"palette": [
+[
+48,
+162,
+249
+],
+[
+255,
+226,
+69
+]
+],
+"data_kb": 23,
+"fbx_kb": 93,
+"length": 14.0,
+"height": 6.5,
+"span": 19.5,
+"key": "macaw",
+"spec": "macaw"
+},
+"Hummingbird": {
+"name": "Hummingbird",
+"triangles": 1013,
+"bones": 8,
+"clips": [
+"Flight",
+"Greet",
+"Hover"
+],
+"glow": true,
+"palette": [
+[
+162,
+105,
+241
+],
+[
+223,
+206,
+255
+]
+],
+"data_kb": 17,
+"fbx_kb": 75,
+"length": 14.0,
+"height": 11.2,
+"span": 20.9,
+"key": "hummingbird",
+"spec": "hummingbird"
+},
+"RuinGargoyle": {
+"name": "RuinGargoyle",
+"triangles": 1361,
+"bones": 20,
+"clips": [
+"Hover",
+"Idle",
+"Land",
+"Signature",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+223,
+203,
+166
+],
+[
+173,
+151,
+118
+]
+],
+"data_kb": 55,
+"fbx_kb": 114,
+"length": 18.0,
+"height": 10.8,
+"span": 29.0,
+"key": "ruingargoyle",
+"spec": "ruingargoyle"
+},
+"FeatheredSerpent": {
+"name": "FeatheredSerpent",
+"triangles": 2153,
+"bones": 17,
+"clips": [
+"Flight",
+"Hover",
+"Signature"
+],
+"glow": true,
+"palette": [
+[
+248,
+89,
+97
+],
+[
+255,
+221,
+80
+]
+],
+"data_kb": 39,
+"fbx_kb": 127,
+"length": 23.0,
+"height": 8.5,
+"span": 20.5,
+"key": "featheredserpent",
+"spec": "featheredserpent"
+},
+"Hoatzin": {
+"name": "Hoatzin",
+"triangles": 989,
+"bones": 12,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+191,
+121,
+101
+],
+[
+134,
+93,
+85
+]
+],
+"data_kb": 22,
+"fbx_kb": 83,
+"length": 8.0,
+"height": 7.1,
+"span": 2.9,
+"key": "hoatzin",
+"spec": "hoatzin"
+},
+"Cassowary": {
+"name": "Cassowary",
+"triangles": 809,
+"bones": 15,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+63,
+63,
+80
+],
+[
+80,
+158,
+250
+]
+],
+"data_kb": 24,
+"fbx_kb": 86,
+"length": 5.8,
+"height": 8.0,
+"span": 2.6,
+"key": "cassowary",
+"spec": "cassowary"
+},
+"Shoebill": {
+"name": "Shoebill",
+"triangles": 833,
+"bones": 13,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+177,
+196,
+218
+],
+[
+137,
+155,
+182
+]
+],
+"data_kb": 19,
+"fbx_kb": 81,
+"length": 9.6,
+"height": 10.0,
+"span": 3.4,
+"key": "shoebill",
+"spec": "shoebill"
+},
+"BirdOfParadise": {
+"name": "BirdOfParadise",
+"triangles": 1553,
+"bones": 20,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+48,
+48,
+63
+],
+[
+63,
+134,
+229
+]
+],
+"data_kb": 64,
+"fbx_kb": 122,
+"length": 14.0,
+"height": 7.2,
+"span": 18.7,
+"key": "birdofparadise",
+"spec": "birdofparadise"
+},
+"Seagull": {
+"name": "Seagull",
+"triangles": 725,
+"bones": 11,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+253,
+253,
+250
+],
+[
+162,
+170,
+188
+]
+],
+"data_kb": 19,
+"fbx_kb": 73,
+"length": 8.0,
+"height": 5.9,
+"span": 2.9,
+"key": "seagull",
+"spec": "seagull"
+},
+"FlyingSquid": {
+"name": "FlyingSquid",
+"triangles": 665,
+"bones": 14,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+248,
+124,
+105
+],
+[
+206,
+75,
+89
+]
+],
+"data_kb": 29,
+"fbx_kb": 79,
+"length": 7.0,
+"height": 10.0,
+"span": 6.5,
+"key": "flyingsquid",
+"spec": "flyingsquid"
+},
+"Pelican": {
+"name": "Pelican",
+"triangles": 773,
+"bones": 12,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+255,
+241,
+236
+],
+[
+254,
+252,
+249
+]
+],
+"data_kb": 21,
+"fbx_kb": 77,
+"length": 11.0,
+"height": 7.9,
+"span": 3.6,
+"key": "pelican",
+"spec": "pelican"
+},
+"Flamingo": {
+"name": "Flamingo",
+"triangles": 1289,
+"bones": 18,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+255,
+158,
+188
+],
+[
+248,
+105,
+158
+]
+],
+"data_kb": 55,
+"fbx_kb": 107,
+"length": 8.3,
+"height": 14.0,
+"span": 18.6,
+"key": "flamingo",
+"spec": "flamingo"
+},
+"SkyManta": {
+"name": "SkyManta",
+"triangles": 689,
+"bones": 15,
+"clips": [
+"Flight",
+"Hover",
+"Signature"
+],
+"glow": true,
+"palette": [
+[
+255,
+158,
+124
+],
+[
+255,
+248,
+231
+]
+],
+"data_kb": 32,
+"fbx_kb": 83,
+"length": 19.0,
+"height": 6.9,
+"span": 24.3,
+"key": "skymanta",
+"spec": "skymanta"
+},
+"TideDragon": {
+"name": "TideDragon",
+"triangles": 1937,
+"bones": 20,
+"clips": [
+"Flight",
+"Hover",
+"Signature"
+],
+"glow": true,
+"palette": [
+[
+255,
+218,
+153
+],
+[
+218,
+101,
+56
+]
+],
+"data_kb": 47,
+"fbx_kb": 135,
+"length": 29.0,
+"height": 10.4,
+"span": 28.7,
+"key": "tidedragon",
+"spec": "tidedragon"
+},
+"Oystercatcher": {
+"name": "Oystercatcher",
+"triangles": 797,
+"bones": 11,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+63,
+63,
+80
+],
+[
+253,
+253,
+250
+]
+],
+"data_kb": 20,
+"fbx_kb": 74,
+"length": 8.0,
+"height": 5.5,
+"span": 2.5,
+"key": "oystercatcher",
+"spec": "oystercatcher"
+},
+"FlyingFish": {
+"name": "FlyingFish",
+"triangles": 845,
+"bones": 9,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+255,
+149,
+56
+],
+[
+255,
+162,
+206
+]
+],
+"data_kb": 19,
+"fbx_kb": 70,
+"length": 8.0,
+"height": 3.5,
+"span": 10.0,
+"key": "flyingfish",
+"spec": "flyingfish"
+},
+"Frigatebird": {
+"name": "Frigatebird",
+"triangles": 1217,
+"bones": 14,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+56,
+56,
+75
+],
+[
+101,
+89,
+153
+]
+],
+"data_kb": 41,
+"fbx_kb": 94,
+"length": 11.0,
+"height": 5.6,
+"span": 22.3,
+"key": "frigatebird",
+"spec": "frigatebird"
+},
+"Albatross": {
+"name": "Albatross",
+"triangles": 1253,
+"bones": 14,
+"clips": [
+"Flight",
+"Greet",
+"Hover"
+],
+"glow": true,
+"palette": [
+[
+124,
+126,
+144
+],
+[
+253,
+253,
+250
+]
+],
+"data_kb": 25,
+"fbx_kb": 95,
+"length": 10.0,
+"height": 7.3,
+"span": 30.2,
+"key": "albatross",
+"spec": "albatross"
+},
+"Cardinal": {
+"name": "Cardinal",
+"triangles": 821,
+"bones": 11,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+248,
+63,
+80
+],
+[
+196,
+48,
+69
+]
+],
+"data_kb": 18,
+"fbx_kb": 75,
+"length": 9.0,
+"height": 7.3,
+"span": 3.1,
+"key": "cardinal",
+"spec": "cardinal"
+},
+"Vulture": {
+"name": "Vulture",
+"triangles": 1469,
+"bones": 13,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+93,
+85,
+89
+],
+[
+144,
+121,
+101
+]
+],
+"data_kb": 45,
+"fbx_kb": 98,
+"length": 11.0,
+"height": 7.0,
+"span": 22.3,
+"key": "vulture",
+"spec": "vulture"
+},
+"SecretaryBird": {
+"name": "SecretaryBird",
+"triangles": 1061,
+"bones": 15,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+221,
+227,
+236
+],
+[
+63,
+63,
+80
+]
+],
+"data_kb": 26,
+"fbx_kb": 94,
+"length": 12.9,
+"height": 15.0,
+"span": 4.7,
+"key": "secretarybird",
+"spec": "secretarybird"
+},
+"Cockatrice": {
+"name": "Cockatrice",
+"triangles": 1265,
+"bones": 21,
+"clips": [
+"Hover",
+"Idle",
+"Land",
+"Signature",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+39,
+162,
+166
+],
+[
+255,
+221,
+80
+]
+],
+"data_kb": 64,
+"fbx_kb": 115,
+"length": 20.0,
+"height": 13.3,
+"span": 27.4,
+"key": "cockatrice",
+"spec": "cockatrice"
+},
+"MagmaDragon": {
+"name": "MagmaDragon",
+"triangles": 1877,
+"bones": 22,
+"clips": [
+"Hover",
+"Idle",
+"Land",
+"Signature",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+89,
+85,
+89
+],
+[
+134,
+126,
+126
+]
+],
+"data_kb": 65,
+"fbx_kb": 132,
+"length": 25.0,
+"height": 10.6,
+"span": 28.6,
+"key": "magmadragon",
+"spec": "magmadragon"
+},
+"Phoenix": {
+"name": "Phoenix",
+"triangles": 2033,
+"bones": 27,
+"clips": [
+"Flight",
+"Hover",
+"Signature"
+],
+"glow": true,
+"palette": [
+[
+221,
+173,
+63
+],
+[
+149,
+111,
+63
+]
+],
+"data_kb": 56,
+"fbx_kb": 155,
+"length": 30.0,
+"height": 15.1,
+"span": 30.0,
+"key": "phoenix",
+"spec": "phoenix"
+},
+"GroundHornbill": {
+"name": "GroundHornbill",
+"triangles": 821,
+"bones": 12,
+"clips": [
+"Greet",
+"Idle",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+63,
+63,
+75
+],
+[
+97,
+97,
+108
+]
+],
+"data_kb": 20,
+"fbx_kb": 78,
+"length": 9.0,
+"height": 6.1,
+"span": 2.9,
+"key": "groundhornbill",
+"spec": "groundhornbill"
+},
+"Roller": {
+"name": "Roller",
+"triangles": 1373,
+"bones": 13,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+69,
+231,
+239
+],
+[
+80,
+129,
+241
+]
+],
+"data_kb": 39,
+"fbx_kb": 94,
+"length": 11.0,
+"height": 5.6,
+"span": 18.3,
+"key": "roller",
+"spec": "roller"
+},
+"Bennu": {
+"name": "Bennu",
+"triangles": 1397,
+"bones": 20,
+"clips": [
+"Greet",
+"Hover",
+"Idle",
+"Land",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+158,
+179,
+212
+],
+[
+115,
+134,
+173
+]
+],
+"data_kb": 55,
+"fbx_kb": 117,
+"length": 8.4,
+"height": 15.0,
+"span": 16.5,
+"key": "bennu",
+"spec": "bennu"
+},
+"StymphalianBird": {
+"name": "StymphalianBird",
+"triangles": 1710,
+"bones": 25,
+"clips": [
+"Hover",
+"Idle",
+"Land",
+"Signature",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+173,
+239,
+221
+],
+[
+218,
+177,
+89
+]
+],
+"data_kb": 62,
+"fbx_kb": 139,
+"length": 14.9,
+"height": 16.0,
+"span": 27.0,
+"key": "stymphalianbird",
+"spec": "stymphalian"
+},
+"CloudPuff": {
+"name": "CloudPuff",
+"triangles": 593,
+"bones": 10,
+"clips": [
+"Flight",
+"Greet",
+"Hover"
+],
+"glow": true,
+"palette": [
+[
+254,
+254,
+255
+],
+[
+229,
+240,
+255
+]
+],
+"data_kb": 23,
+"fbx_kb": 65,
+"length": 14.0,
+"height": 10.6,
+"span": 16.5,
+"key": "cloudpuff",
+"spec": "cloudpuff"
+},
+"OrbStag": {
+"name": "OrbStag",
+"triangles": 1749,
+"bones": 25,
+"clips": [
+"Hover",
+"Idle",
+"Land",
+"Signature",
+"TakeOff",
+"Walk"
+],
+"glow": true,
+"palette": [
+[
+89,
+93,
+177
+],
+[
+139,
+153,
+231
+]
+],
+"data_kb": 65,
+"fbx_kb": 139,
+"length": 11.7,
+"height": 18.0,
+"span": 28.2,
+"key": "orbstag",
+"spec": "orbstag"
+},
+"SkyWhale": {
+"name": "SkyWhale",
+"triangles": 1037,
+"bones": 13,
+"clips": [
+"Flight",
+"Hover",
+"Signature"
+],
+"glow": true,
+"palette": [
+[
+105,
+184,
+250
+],
+[
+253,
+253,
+255
+]
+],
+"data_kb": 29,
+"fbx_kb": 86,
+"length": 28.0,
+"height": 12.5,
+"span": 30.0,
+"key": "skywhale",
+"spec": "skywhale"
+},
+"IsleTurtle": {
+"name": "IsleTurtle",
+"triangles": 2581,
+"bones": 16,
+"clips": [
+"Flight",
+"Hover",
+"Signature"
+],
+"glow": true,
+"palette": [
+[
+188,
+144,
+97
+],
+[
+252,
+247,
+229
+]
+],
+"data_kb": 42,
+"fbx_kb": 129,
+"length": 36.0,
+"height": 32.0,
+"span": 38.7,
+"key": "isleturtle",
+"spec": "isleturtle"
+}
+}

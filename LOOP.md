@@ -17,7 +17,7 @@ Do these once, report the results in `loop/STATUS.md`, and tell the developer in
    - **Blender MCP**: can you run Python in Blender and render?
    - **ForgeGUI MCP**: can you call `asset_capabilities` and `generation_list`? If it isn't connected in Claude Code, tell the developer to add it in Claude Code from his ForgeGUI account (forgegui.com, Forge MCP page).
    - **Meshy API**: is a `MESHY_API_KEY` environment variable set? If so, read Meshy's API docs (docs.meshy.ai) for the current endpoints, credit costs and plan limits before calling anything.
-   - **Files**: are `MaP/creatures/`, `MaP/tools/` (including `review_render.py`, `griffin_rig.py`, `ladder.py`, `formula.py`, `try_ringsmooth.py`) and `HubBlock.blend` reachable?
+   - **Files**: are `MaP/creatures/`, `MaP/tools/` (including `ladder.py`, `formula.py`, `try_ringsmooth.py`) and `HubBlock.blend` reachable?
 4. **Create the loop files** (section 3) and fill in `loop/BACKLOG.md` from section 5, adjusted to what the audit found.
 5. **Commit** the loop files: `loop: preflight and backlog`.
 
@@ -45,7 +45,7 @@ These were decided by the co-founders. You don't change or weaken any of them. I
 
 **Look**
 - **Touch = studs, see = paint.** Anything you stand on or touch is studded blocks. Sky, trails, impacts and glow are painted or smooth, and their look is the developer's call (Gate G3).
-- **Creatures are faceted** (flat-shaded planes, no studs), winged by nature, true to life, proud and elegant after the griffin reference, with a small sharp eye, never big cartoon eyes. Each keeps its own palette, and rarity never recolours it. Goldens are a gold material on the same model.
+- **Creatures: toy style (approved Nov 11 by the developer and his co-founders).** Rigid studded blocks, one bone per moving part, every block fully on one bone (no bending), simple sine-wave loops; toy-like on purpose. About 1,500 triangles and 20 bones a creature, built by script in under a second with `MaP/creatures/toykit.py`; the proven sample is the mammoth (`mammoth_sample.py`, `Mammoth_sample.blend`; a sample, not a game creature). Wings are hinged slabs with their own bones. Use the toy-creature skill. Faceted and Meshy stay rejected. **The Lob an Orb! creature style (option D, approved Nov 11),** on every creature: (1) an orb core, a smooth glowing dome half sunk in a dark socket on the breast, in the rarity's colour; (2) the eye is a small glowing sky-cyan diamond in a navy socket with a white glint, under a dark angled brow; (3) feather tips end in a band of the creature's accent colour, then pale sky; (4) heroic proportions, wings about 20% longer than life and a deeper chest. No cloud tufts. Size is nose to tail for every creature, fliers too (Nov 11), so a flier's body is never smaller than the player; wingspan is extra. Eyes by rarity (Nov 11): Common and Uncommon get a plain eye (coloured iris, black pupil, brow); Rare and up get the special diamond eye, glowing in the rarity's colour like the orb core. Greeting clips: a creature can have a Greet move it plays when its owner comes home (the Ostrich's is the first: wings flared and shaking, tail fanned, a stomping dance). Later, after the roster is built: per-creature effects for the rare ones (the Thunderbird's lightning, glow and shine; each rare creature its own posture and glow), done in Studio as VFX, not modelled. The Eagle (`eagle.py`, `Eagle.blend`) is the reference; `eagle_styles.py` keeps the C and D comparison.
 - **Limited pets** are the opposite: small, stylized, big-headed, big-eyed, and never animals or winged.
 - The orb is one glowing sphere of a single colour: no halves, no band, no button. No eggs, no nests, nothing that reads as a Pokéball.
 - Nothing human-made in the biomes except the Jungle Ruins.
@@ -111,38 +111,17 @@ Create these under `loop/`:
 
 | Tool | Use it for | Don't use it for |
 | --- | --- | --- |
-| **Meshy** (the developer, or its API if `MESHY_API_KEY` is set) | Creature designs: image-to-3D from a reference image, the first step of the creature pipeline | Rigging or animating creatures (Meshy's auto-rig is for humanoids; our creatures are birds, beasts and legless drifters) |
 | **Blender** (through MCP) | Making creatures game-ready, rigs, animations, renders for review and thumbnails, the map (`HubBlock.blend` stays the map's source) | Anything that can be done in Studio |
 | **ForgeGUI** (through MCP) | Sound effects and music, UI art and icons, sky panoramas and their cubemaps, static props, limited pets, images for the icon and thumbnails | Rigging or animating creatures (its rig tools only take its own generations and target humanoid rigs), publishing to Roblox, anything in the map players stand on |
 | **Roblox Studio** (through MCP) | Code, VFX (Trail, Beam, ParticleEmitter), lighting, assembling everything, play tests, screenshots | — |
 
-### Meshy: the creature designs
+### Creatures: toy style (Nov 11)
 
-The Meshy pipeline from Design ("Making a creature") stays. What changes is that you prepare everything around the developer's step, and you run steps 2 to 5 on your own in batches.
-
-1. **Design brief (you).** For each creature on the roster (Implementations, "Launch roster (Nov 9)", plus the four hidden creatures), write a brief in `loop/REVIEW/creatures/<Name>/brief.md`: the silhouette that tells it apart (crest, tail, beak, wings), its palette (two-tone with hot tips, its own colours), the pose (heraldic, proud), its size and movement type, its rarity markers (richer patterns, then glowing eyes, glowing wings, aura, crown at the very top), and a Meshy prompt. Check every brief against Design's Identity section.
-2. **Design (the developer, or the Meshy API).**
-   - **Without the API:** queue the briefs, a biome at a time, and ask him to run them through Meshy and drop each `.glb` into `MaP/creatures/<Name>/`. Watch that folder and pick up new files as they arrive.
-   - **With the API:** generate **at most 3 candidates** per creature, render them side by side with the griffin and a 5-stud avatar, and wait for his pick (Gate G1). Never generate a 4th without asking.
-3. **Game-ready (you).** Follow Design's pipeline step 2 exactly. Copy the source to `<Name>_meshy_source.blend` and never edit it. Make `<Name>_game.blend`, scale it to its size on the ladder, face it −Y, reduce it to about 5,000 triangles, add new UVs, rebake the colour to `<Name>_Color.png` at 1,024 px, and use flat shading.
-4. **Rig (you).** Generalize `griffin_rig.py` into `creature_rig.py` with the three body plans: **bird** (two legs), **beast** (four legs plus wings), **drifter** (legless). Use automatic weights and at most 4 influences.
-5. **Animations (you).** By movement type:
-   - walkers: idle, walk
-   - hybrids: idle, walk, take-off, hover, land, signature
-   - fliers: hover idle, flight loop, signature
-   - the drifter: no clips; it's moved by code (bob, bank, wing or fin sweep, optional segment chain)
-   
-   The signature pose plays on the reveal from Epic up. Prove the animation route on the **griffin first**. Prefer a route that needs no animation upload: export the clips from Blender as keyframe data into a Luau module and play them on the skinned mesh's `Bone.Transform` from the client, throttled by distance. If that doesn't hold up on a phone, fall back to the plan's route (FBX into Studio's Animation Editor). That route needs the developer to upload the clips, so it goes on IMPORT_QUEUE.
-6. **Batch review (Gate G2).** Don't stop at each step. Finish a whole biome's creatures through steps 3 to 5, then put **one** review in `loop/REVIEW/`: a contact sheet of before and after, test poses, and a short clip of each animation. He approves or marks what to redo.
-7. **Into the game.** Export as a skinned mesh, add the creature's data (name, rarity, biome, size, movement, Cash a second, Golden material) to the creature table, and add the mesh to IMPORT_QUEUE.
-
-**The game must never wait on creatures.** The creature table gets a `modelReady` flag. Until a creature's model is approved, it uses a neutral faceted stand-in for its body plan, in its own palette, at its own size, so every system can be built and tested now. The griffin is the first real one.
-
-**Order:** the griffin first (it's mid-pipeline: game-ready is done, the rig is next). Then Windy Highlands, Meadow, Tundra, Jungle Ruins, Coral Reef, Geyser Flats, then the four hidden creatures. Within a biome, go Common → Mythic.
+Rigid studded blocks, one bone per moving part, every block fully on one bone (no bending), simple sine-wave loops; toy-like on purpose. About 1,500 triangles and 20 bones a creature, built by script in under a second with `MaP/creatures/toykit.py`; the proven sample is the mammoth (`mammoth_sample.py`, `Mammoth_sample.blend`; a sample, not a game creature). Wings are hinged slabs with their own bones. Use the toy-creature skill. Faceted and Meshy stay rejected. The creature table keeps its `modelReady` flag: until a creature's model is approved it uses a stand-in, so the game never waits on creatures.
 
 ### ForgeGUI: everything else that needs making
 
-First, call `style_create` once to make a **Lob an Orb! style identity** from the rules in section 1 and Design's Identity (sky, faceted creatures, smooth glowing magic, bright colours with contrast), and use it for every image and GUI generation, so everything shares one look. Read `asset_capabilities` for limits before you start. Use `enhance_prompt` when a prompt is thin. Generate **at most 3 candidates** per asset. Poll `generation_status`, download the results into `assets/forge/<kind>/`, and log every generation in STATUS with its credit cost.
+First, call `style_create` once to make a **Lob an Orb! style identity** from the rules in section 1 and Design's Identity (sky, smooth glowing magic, bright colours with contrast), and use it for every image and GUI generation, so everything shares one look. Read `asset_capabilities` for limits before you start. Use `enhance_prompt` when a prompt is thin. Generate **at most 3 candidates** per asset. Poll `generation_status`, download the results into `assets/forge/<kind>/`, and log every generation in STATUS with its credit cost.
 
 | What | ForgeGUI tools | Gate |
 | --- | --- | --- |
@@ -182,7 +161,7 @@ The test build's job comes from the plan: in the first 30 seconds, a new player 
 
 **M1 is done** when a new player can go from spawn → lob → catch → reveal → place → earn → upgrade → lob farther with no errors, at the targets above, and the developer has what he needs to publish a test build.
 
-The creature pipeline runs **alongside** M1: the griffin, then Windy Highlands, then Meadow. Testers should meet real creatures in the first two biomes.
+Creatures are on hold (Nov 11): M1 uses stand-ins.
 
 ### M2: the full roster
 
@@ -243,7 +222,7 @@ Only these stop work on a task. Everything else, you decide and log.
 
 | Gate | What waits for the developer | What you put in REVIEW |
 | --- | --- | --- |
-| **G1: Design pick** | A creature's design, a limited pet, the icon and thumbnails | 2–3 candidates side by side with the griffin and a 5-stud avatar |
+| **G1: Design pick** | A creature's design, a limited pet, the icon and thumbnails | 2–3 candidates side by side with a 5-stud avatar |
 | **G2: Batch approval** | A biome's creatures after game-ready, rig and animation; prop batches | One contact sheet, test poses, short clips |
 | **G3: His painted domain** | Skies, trail and impact looks, music | 2–3 options, shown in game where possible |
 | **G4: UI look** | Buttons, icons, panels, cards | Screenshots of the options wired into Studio at phone size |

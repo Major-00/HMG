@@ -42,7 +42,7 @@ Where an older line below disagrees, this section wins.
 - **The look and ability wheels** (cut Nov 8). Spinning reads as a slot machine, and our blueprint games don't use it. Trails are now bought from a shelf, and lob abilities are earned by reach.
 - **Rebirth** (cut Nov 8). The blueprint games don't reset anyone. Its jobs moved to the event pad, the Index, grand updates and fusing.
 - **Event creatures** (cut Nov 9). Robux never buys a home creature; the "???" appeal belongs to the hidden creatures you get by fusing.
-- **The old creature layer** (cut Nov 9): the Pocket and Pal size classes, the Mount note, "Mythics stay chibi", and the Shiny, Starlit, Big and Giant variants. Golden survives as the fused layer.
+- **The old creature layer** (cut Nov 9): the Pocket and Pal size classes, the Mount note, "Mythics stay chibi", and the Shiny, Starlit, Big and Giant variants. Golden survives as the fused layer, with Diamond above it (Nov 11), for Commons and Uncommons only.
 - **The Orb Tree and its launcher try-out pads** (cut Nov 9). The blue stall is the shop.
 - **Guardians per biome** (cut Nov 9). Not needed.
 
@@ -163,7 +163,7 @@ Hand slots keep catching from ever stalling the loop, and show what you're carry
 
 - **On screen:** a row of small slots at the bottom centre. Only filled slots show, so with empty hands there is nothing there, and the row hides during a lob's flight and the catch like the rest of the HUD. Tapping a slot shows what's in it: an orb, or a creature with Place, Sell and Fuse, so a full home never traps a creature in your hand. There's no bag button and no bag in the world.
 - **Cap:** 3 slots to start, up to 7 with upgrades (7 is what fits on a phone; PC gets no more). A slot stays taken from the catch until that creature is placed, sold or fused, so revealed creatures count too. With full hands, landings stop catching but the lob never stops, and it points you to the Reveal Cloud and your home.
-- **Duplicates:** fuse three at the Reveal Cloud into their Golden version, or sell them for Cash from the Creatures panel. A locked creature is never sold or fused.
+- **Duplicates:** fuse three at the Reveal Cloud (a Common or Uncommon into its Golden, three Goldens into its Diamond, a Rare or higher into a random creature one rarity up), or sell them for Cash from the Creatures panel. A locked creature is never sold or fused.
 - **Index:** every reveal unlocks its card for good, even after the creature is sold.
 - **Safe at home:** no other player can take anything you own.
 - **Paid:** a More Hand Slots pass. Counts to tune in soft launch.
@@ -227,13 +227,13 @@ Built like the creatures in the tycoon games we follow: they live in your home, 
 
 Six rarity colors, from the cutest real birds up to dragons, griffins, the winged horse and pop-culture-inspired winged originals. Each creature has a themed home biome, so players can guess where it comes from (a penguin from the Tundra), but nothing locks it there: no habitats, no hard biome ties, and rarity still climbs with distance and Luck. Rare creatures are spread across every biome, which gives each biome its own flavour (Nov 9). No creature is smaller than the player.
 
-| Rarity | Color | Size (× the player) | Cash a second | Its Golden earns |
+| Rarity | Color | Size (× the player) | Cash a second | Its Golden / Diamond earns |
 | --- | --- | --- | --- | --- |
-| Common | Gray | 1.25–1.75× (6–9 studs; the penguin 1.45×) | 1 | 4 |
-| Uncommon | Teal (was green until Nov 9, so it can't be mistaken for Cash) | 1.75–2.25× (9–11 studs) | 3 | 12 |
-| Rare | Blue | 2.25–3× (11–15 studs) | 10 | 40 |
-| Epic | Purple | 3–4× (15–20 studs) | 35 | 140 |
-| Legendary | Gold | 4–5× (20–25 studs) | 120 | 480 |
+| Common | Gray | 1.25–1.75× (6–9 studs; the penguin 1.45×) | 1 | 4 / 16 |
+| Uncommon | Teal (was green until Nov 9, so it can't be mistaken for Cash) | 1.75–2.25× (9–11 studs) | 3 | 12 / 48 |
+| Rare | Blue | 2.25–3× (11–15 studs) | 10 | None: three fuse into a random Epic |
+| Epic | Purple | 3–4× (15–20 studs) | 35 | None: three fuse into a random Legendary |
+| Legendary | Gold | 4–5× (20–25 studs) | 120 | None: three fuse into a random Mythic |
 | Mythic | Rainbow | 5–6× (25–30 studs), inside its home | 400 | None: it can't be fused |
 
 Size is length: head to tail for walkers and hybrids, wingtip to wingtip or nose to tail (whichever is longer) for fliers. Size fits the plot (Nov 10, replacing the Nov 9 huge Mythics): every creature is clearly bigger than the player and always fits inside its own home, a Mythic filling a little over half its width. It climbs with rarity and creatures from deeper biomes run bigger; awe comes from the reveal, the pose and the finish, not sheer size (Design, Identity). A Mythic stays the hardest thing in the game to earn, and a second one should be tough. Sizes are fixed (Nov 9): each rarity has a range, a creature from the Meadow sits at its bottom and one from the Geyser Flats at its top, evenly between, so every creature has one size set by its rarity and home biome. No random size per catch; two of the same creature are the same size and run their loops out of step. A Golden is the same size in gold. Nothing leaves the home: the behind-the-wall cloud banks are cut. Crowding in a full home is accepted. The Cash numbers are in Tuning.
@@ -246,7 +246,7 @@ Size is length: head to tail for walkers and hybrids, wingtip to wingtip or nose
 
 **Built lean:**
 
-- **Three rigs, by body shape (Nov 9):** a two-legged bird, a four-legged winged beast, and the drifter. The movement types are animation sets that play on the two legged rigs. The drifter is a legless body moved entirely by code, with no hand-made cycles: the body bobs, banks into turns and follows its loop above the home; paired wings or fins flap or sweep, slower the bigger the creature; its one optional add-on is a segment chain that follows the head's path. It carries six creatures: the Sky Manta (wing-fins sweeping in slow waves, a thin tail), the Sky Whale (two wings, a tail fluke beating up and down), the Isle Turtle (shell body, wings where its front flippers would be, slow heavy strokes), the Feathered Serpent and the Tide Dragon (a winged head plus the segment chain), and the Cloud Puff (a round body, all head, with stubby wings; it floats low and squashes a little at each dip). The guardrail: creatures with legs use the bird or the winged beast, no exceptions; the drifter is only for creatures with no legs that are always in the air, and a new creature qualifies by that test, not by being liked; three rigs is the ceiling, so a fourth means retiring one; the segment chain is the drifter's only add-on, and any new trick goes through the same test.
+- **Three rigs, by body shape (Nov 9; no longer a ceiling, Nov 11):** a two-legged bird, a four-legged winged beast, and the drifter. The movement types are animation sets that play on the two legged rigs. The drifter is a legless body moved entirely by code, with no hand-made cycles: the body bobs, banks into turns and follows its loop above the home; paired wings or fins flap or sweep, slower the bigger the creature; its one optional add-on is a segment chain that follows the head's path. It carries six creatures: the Sky Manta (wing-fins sweeping in slow waves, a thin tail), the Sky Whale (two wings, a tail fluke beating up and down), the Isle Turtle (shell body, wings where its front flippers would be, slow heavy strokes), the Feathered Serpent and the Tide Dragon (a winged head plus the segment chain), and the Cloud Puff (a round body, all head, with stubby wings; it floats low and squashes a little at each dip). The guardrail: creatures with legs use the bird or the winged beast, no exceptions; the drifter is only for creatures with no legs that are always in the air, and a new creature qualifies by that test, not by being liked; three rigs is the ceiling, so a fourth means retiring one; the segment chain is the drifter's only add-on, and any new trick goes through the same test.
 - **Fixed loops only:** no pathfinding. Creatures that fit stay inside the home's fence. Homes keep their size: anything bigger than its home stands behind it, outside the hub's back wall, towering over the hub where everyone sees it, so it never covers a neighbour's home or the lane (Nov 9).
 - **Hide other players' creatures:** a setting, off by default, so flexing still works; it also helps low-end phones and stops a big neighbour from covering yours.
 - **Shapes:** true to life (Nov 9), built like the real animal at a giant size in faceted low-poly, flat colours and painted patterns, smooth with no studs. No big heads or big cartoon eyes: the eyes and face carry the mood (a glow, a snarl, a sleepy blink), they doze with Zs when idle, and every creature passes the squint test: shrunk to thumbnail size, you can still tell what it is and how it feels. Rarity shows in what it wears and gives off: richer patterns, glowing eyes, then glowing wings, an aura, a crown on the very top tiers.
@@ -254,61 +254,93 @@ Size is length: head to tail for walkers and hybrids, wingtip to wingtip or nose
 - **Lucky catches** show "1 in X" at the reveal and feed the Luckiest Catch board.
 - **Index:** it reads biome by biome (Nov 9). Each biome has a page of the creatures themed to it, showing what's caught and what isn't, with each one's Golden version, plus a page of hidden creatures. It isn't split into volumes. Unrevealed ones are "???" silhouettes on their rarity color. Each page shows its count and the book shows the total.
 - **Completion reward:** finishing an Index page pays a permanent boost.
-- **Launch roster:** 36 creatures in a pyramid (8 Common, 8 Uncommon, 7 Rare, 6 Epic, 4 Legendary, 3 Mythic), mostly walkers and hybrids at the low end and fliers and dragons near the top, so flight itself reads as rare. The pyramid is spread across the biomes, so every biome's page holds rares as well as commons (Nov 9). Plus four hidden creatures (below), and a Golden version of every non-Mythic, which is a gold material on the same model. Empty cards read "Coming Saturday" and fill in with weekly updates.
+- **Launch roster:** 60 creatures at launch (Nov 11), in a pyramid (17 Common, 15 Uncommon, 13 Rare, 8 Epic, 4 Legendary, 3 Mythic), mostly walkers and hybrids at the low end and fliers and dragons near the top, so flight itself reads as rare. The pyramid is spread across the biomes, so every biome's page holds rares as well as commons (Nov 9). Plus four hidden creatures (below), and a Golden version of every non-Mythic, which is a gold material on the same model. After launch (Nov 11): one new creature every second Saturday, and a batch of creatures with each new biome; the weekly drop itself is carried by trail looks, events and limited pets.
 
-**Launch roster (Nov 9).** Six creatures per biome, each biome holding its own slice of the pyramid; every creature's home biome is its theme, not a lock. Size is fixed: × the player, then studs (a player is 5 studs).
+**Launch roster (Nov 9).** Ten creatures per biome (six from Nov 9, four added Nov 11), each biome holding its own slice of the pyramid; every creature's home biome is its theme, not a lock. Size is fixed and given as built, in studs nose to tail (a player is 5 studs); "tall" marks an upright creature sized by standing height. All 60 ship at launch (Nov 11).
 
-| Biome | Creature | Rarity | Moves | Size |
-| --- | --- | --- | --- | --- |
-| Meadow (Nature) | Rooster | Common | Walker | 1.25×, 6 |
-| Meadow | Duck | Common | Walker | 1.25×, 6 |
-| Meadow | Peacock | Uncommon | Walker | 1.75×, 9 |
-| Meadow | Swan | Rare | Hybrid | 2.25×, 11 |
-| Meadow | Pegasus (the winged horse) | Epic | Hybrid | 3×, 15 |
-| Meadow | Bloom Dragon (flower-maned) | Legendary | Hybrid | 4×, 20 |
-| Windy Highlands (Air) | Goose | Common | Walker | 1.35×, 7 |
-| Windy Highlands | Ostrich | Common | Walker | 1.35×, 7 |
-| Windy Highlands | Crane | Uncommon | Hybrid | 1.85×, 9 |
-| Windy Highlands | Eagle | Rare | Flier | 2.4×, 12 |
-| Windy Highlands | Griffin | Epic | Hybrid | 3.2×, 16 |
-| Windy Highlands | Thunderbird | Mythic | Flier | 5.2×, 26 |
-| Tundra (Ice) | Penguin | Common | Walker | 1.45×, 7 |
-| Tundra | Snowy Owl | Uncommon | Hybrid | 1.95×, 10 |
-| Tundra | Raven | Uncommon | Hybrid | 1.95×, 10 |
-| Tundra | Ice Wyvern (crawls on its wings) | Rare | Hybrid | 2.55×, 13 |
-| Tundra | Frost Roc (a giant mythic raptor with icy crest plumes) | Epic | Hybrid | 3.4×, 17 |
-| Tundra | Frost Dragon | Legendary | Hybrid | 4.4×, 22 |
-| Jungle Ruins (Earth) | Dodo | Common | Walker | 1.55×, 8 |
-| Jungle Ruins | Toucan | Uncommon | Hybrid | 2.05×, 10 |
-| Jungle Ruins | Macaw | Rare | Flier | 2.7×, 14 |
-| Jungle Ruins | Hummingbird | Rare | Flier | 2.7×, 14 |
-| Jungle Ruins | Ruin Gargoyle (a living winged creature of carved stone, born of the ruins) | Epic | Hybrid | 3.6×, 18 |
-| Jungle Ruins | Feathered Serpent | Legendary | Flier | 4.6×, 23 |
-| Coral Reef (Water) | Seagull | Common | Walker | 1.65×, 8 |
-| Coral Reef | Puffin | Uncommon | Walker | 2.15×, 11 |
-| Coral Reef | Pelican | Uncommon | Walker | 2.15×, 11 |
-| Coral Reef | Flamingo | Rare | Hybrid | 2.85×, 14 |
-| Coral Reef | Sky Manta (flies on its fins) | Epic | Flier | 3.8×, 19 |
-| Coral Reef | Tide Dragon (winged sea dragon) | Mythic | Flier | 5.8×, 29 |
-| Geyser Flats (Fire) | Cardinal | Common | Walker | 1.75×, 9 |
-| Geyser Flats | Vulture | Uncommon | Hybrid | 2.25×, 11 |
-| Geyser Flats | Secretary Bird | Rare | Walker | 3×, 15 |
-| Geyser Flats | Cockatrice (rooster-dragon) | Epic | Hybrid | 4×, 20 |
-| Geyser Flats | Magma Dragon | Legendary | Hybrid | 5×, 25 |
-| Geyser Flats | Phoenix | Mythic | Flier | 6×, 30 |
+| Biome | Creature | Rarity | Moves | Size (studs) | Set |
+| --- | --- | --- | --- | --- | --- |
+| Meadow (Nature) | Rooster | Common | Walker | 6 | Nov 9 |
+| Meadow | Duck | Common | Walker | 6 | Nov 9 |
+| Meadow | Quail | Common | Walker | 6 | Nov 11 |
+| Meadow | Peacock | Uncommon | Walker | 9 | Nov 9 |
+| Meadow | Hoopoe | Uncommon | Hybrid | 9 | Nov 11 |
+| Meadow | Magpie | Uncommon | Hybrid | 9 | Nov 11 |
+| Meadow | Swan | Rare | Hybrid | 11 | Nov 9 |
+| Meadow | Golden Pheasant | Rare | Hybrid | 11 | Nov 11 |
+| Meadow | Pegasus (the winged horse) | Epic | Hybrid | 15 | Nov 9 |
+| Meadow | Bloom Dragon (a flower on a stem: tall, long-necked, butterfly wings of petals) | Legendary | Hybrid | 20 | Nov 9 |
+| Windy Highlands (Air) | Goose | Common | Walker | 7 | Nov 9 |
+| Windy Highlands | Ostrich | Common | Walker | 7 tall | Nov 9 |
+| Windy Highlands | Skylark | Common | Walker | 7 | Nov 11 |
+| Windy Highlands | Crane | Uncommon | Hybrid | 9 tall | Nov 9 |
+| Windy Highlands | Capercaillie | Uncommon | Walker | 9 | Nov 11 |
+| Windy Highlands | Eagle | Rare | Flier | 12 | Nov 9 |
+| Windy Highlands | Peregrine | Rare | Flier | 12 | Nov 11 |
+| Windy Highlands | Griffin | Epic | Hybrid | 16 | Nov 9 |
+| Windy Highlands | Huma (the bird of fortune from Persian myth) | Epic | Flier | 16 | Nov 11 |
+| Windy Highlands | Thunderbird | Mythic | Flier | 26 | Nov 9 |
+| Tundra (Ice) | Penguin | Common | Walker | 7 tall | Nov 9 |
+| Tundra | Arctic Bumblebee (too heavy to fly) | Common | Walker | 7 | Nov 11 |
+| Tundra | Loon | Common | Walker | 7 | Nov 11 |
+| Tundra | Snowy Owl | Uncommon | Hybrid | 9 tall | Nov 9 |
+| Tundra | Raven | Uncommon | Hybrid | 10 | Nov 9 |
+| Tundra | Waxwing | Uncommon | Hybrid | 10 | Nov 11 |
+| Tundra | Ice Wyvern (crawls on its wings) | Rare | Hybrid | 13 | Nov 9 |
+| Tundra | Pink Prominent (a real pink and yellow moth) | Rare | Flier | 13 | Nov 11 |
+| Tundra | Frost Roc (a giant mythic raptor with icy crest plumes) | Epic | Hybrid | 13 tall | Nov 9 |
+| Tundra | Frost Dragon (the classic four-legged dragon) | Legendary | Hybrid | 22 | Nov 9 |
+| Jungle Ruins (Earth) | Dodo | Common | Walker | 8 | Nov 9 |
+| Jungle Ruins | Hoatzin | Common | Walker | 8 | Nov 11 |
+| Jungle Ruins | Cassowary | Common | Walker | 8 tall | Nov 11 |
+| Jungle Ruins | Toucan | Uncommon | Hybrid | 10 | Nov 9 |
+| Jungle Ruins | Shoebill | Uncommon | Walker | 10 tall | Nov 11 |
+| Jungle Ruins | Macaw | Rare | Flier | 14 | Nov 9 |
+| Jungle Ruins | Hummingbird | Rare | Flier | 14 | Nov 9 |
+| Jungle Ruins | Bird of Paradise | Rare | Hybrid | 14 | Nov 11 |
+| Jungle Ruins | Ruin Gargoyle (a living winged creature of carved stone, born of the ruins) | Epic | Hybrid | 18 | Nov 9 |
+| Jungle Ruins | Feathered Serpent | Legendary | Flier | 23 | Nov 9 |
+| Coral Reef (Water) | Seagull | Common | Walker | 8 | Nov 9 |
+| Coral Reef | Oystercatcher | Common | Walker | 8 | Nov 11 |
+| Coral Reef | Flying Fish (skips on its tail, glides on its wing fins) | Common | Walker | 8 | Nov 11 |
+| Coral Reef | Flying Squid (walks upright on its arms) | Uncommon | Walker | 10 tall | Nov 11 |
+| Coral Reef | Pelican | Uncommon | Walker | 11 | Nov 9 |
+| Coral Reef | Frigatebird | Uncommon | Hybrid | 11 | Nov 11 |
+| Coral Reef | Flamingo | Rare | Hybrid | 14 tall | Nov 9 |
+| Coral Reef | Albatross | Rare | Flier | 10 (span 30) | Nov 11 |
+| Coral Reef | Sky Manta (flies on its fins) | Epic | Flier | 19 | Nov 9 |
+| Coral Reef | Tide Dragon (winged sea dragon) | Mythic | Flier | 29 | Nov 9 |
+| Geyser Flats (Fire) | Cardinal | Common | Walker | 9 | Nov 9 |
+| Geyser Flats | Ground Hornbill | Common | Walker | 9 | Nov 11 |
+| Geyser Flats | Vulture | Uncommon | Hybrid | 11 | Nov 9 |
+| Geyser Flats | Roller | Uncommon | Hybrid | 11 | Nov 11 |
+| Geyser Flats | Secretary Bird | Rare | Walker | 15 tall | Nov 9 |
+| Geyser Flats | Bennu (the sun heron from Egyptian myth) | Rare | Hybrid | 15 tall | Nov 11 |
+| Geyser Flats | Cockatrice (rooster-dragon) | Epic | Hybrid | 20 | Nov 9 |
+| Geyser Flats | Stymphalian Bird (bronze-feathered, from Greek myth) | Epic | Hybrid | 16 tall | Nov 11 |
+| Geyser Flats | Magma Dragon (a walking volcano: low, wide, a crater on its back) | Legendary | Hybrid | 25 | Nov 9 |
+| Geyser Flats | Phoenix | Mythic | Flier | 30 | Nov 9 |
 
-Why this roster: each biome's top creatures carry its element; birds are told apart by outline (crests, fanned tails, beaks, long legs); no Common flies and every Mythic does; true dragons are Rare or higher, and the Highlands has the Thunderbird instead of one. The sky manta, bloom dragon and ruin gargoyle are our own; everything else is real or from old myth, nothing from another game or show. Every creature is winged by nature, a bird or a mythical being, never a real animal with wings added (Nov 10): the Frost Roc and the Ruin Gargoyle replaced the winged wolf and winged jaguar for that reason. The winged horse stays (both co-founders, Nov 5), and so does the Orb Stag, whose orb ties it to the game.
+Why this roster: each biome's top creatures carry its element; birds are told apart by outline (crests, fanned tails, beaks, long legs); no Common flies and every Mythic does; true dragons are Rare or higher, and the Highlands has the Thunderbird instead of one. The sky manta, bloom dragon and ruin gargoyle are our own; everything else is real or from old myth, nothing from another game or show. Any creature that could carry wings may join the roster, chosen one by one and never as a blanket yes (Nov 11; this replaces the Nov 10 rule that every creature be winged by nature). That covers birds, mythical beings, real fliers and gliders (the Arctic Bumblebee, the Pink Prominent moth, the Flying Fish, the Flying Squid) and real animals given wings. The working test for the last kind: the wings must read as part of its shape, not slapped on (the Pegasus lesson), and it must pass the outline check. The Frost Roc and the Ruin Gargoyle had replaced the winged wolf and winged jaguar under the old rule. The winged horse stays (both co-founders, Nov 5), and so does the Orb Stag, whose orb ties it to the game.
+
+**Told apart by outline (Nov 11).** Every pair in the roster was compared at rest with colour removed (side and three-quarter outlines, 2,016 pairs). Thirteen pairs matched 70% or more; after the fixes one does (Duck and Quail, 70%).
+
+- **Rebuilt:** the Magma Dragon and the Bloom Dragon each got a body plan of their own (they were the Frost Dragon in other colours); the trio went from 82 to 84% down to 21 to 44%.
+- **Given their own stance:** Magpie, Roller, Bird of Paradise, Golden Pheasant, Hoopoe, Toucan, Waxwing and Frigatebird, which all stood on the Raven's body.
+- **Cut and replaced:** Booby, Ptarmigan, Arctic Tern and Puffin, by the Flying Fish, Arctic Bumblebee, Pink Prominent and Flying Squid. The cut ones are kept in `MaP/creatures/_retired/`.
+- **Left close on purpose:** Duck and Quail, Duck and Goose, Capercaillie and Skylark, Ground Hornbill and Oystercatcher, Cassowary and Ostrich, Feathered Serpent and Tide Dragon (64 to 70%). They differ in other ways and stay.
+- **The rule from here:** a new creature is run through the same check before it is shown, and should score under about 60% against everything else.
 
 **Hidden creatures (Nov 9).** The one thing no other game has: our own sky world of floating islands, clouds and orbs. They live on the Index's hidden page as "???" cards, sit mid-range in their rarity's sizes (no home biome) and can't be fused, except into the Isle Turtle.
 
 | Hidden | How you get it | Rarity | Moves | Size | Chance |
 | --- | --- | --- | --- | --- | --- |
 | Cloud Puff: a round little cloud with stubby wings that floats low and bounces in the air | Fuse any Common or Uncommon trio | Rare | Flier (floats low) | 2.7×, 14 | 1 in 50 |
-| Orb Stag: a winged stag holding a glowing orb between its antlers | Fuse any Rare or Epic trio | Legendary | Hybrid | 4.5×, 22 | 1 in 25 |
+| Orb Stag: a winged stag holding a glowing orb between its antlers | Fuse any Rare or Epic trio | Legendary | Hybrid | 18 tall | 1 in 25 |
 | Sky Whale: a great winged whale drifting slowly above its home | Fuse any Legendary trio | Mythic | Flier | 5.5×, 28 | 1 in 10 |
-| Isle Turtle: a winged sky turtle carrying a small floating island with a glowing Orb Tree on its shell | Fuse one Cloud Puff, one Orb Stag and one Sky Whale | Mythic | Flier (drifts) | 6×, 30 | 1 in 1 |
+| Isle Turtle: a sea turtle of the sky carrying an island on its domed shell, with three Orb Trees bearing an orb in each rarity's colour, and a pond whose water falls down the shell | Fuse one Cloud Puff, one Orb Stag and one Sky Whale | Mythic | Flier (drifts) | 36 (span 39) | 1 in 1 |
 
-The Isle Turtle closes the hidden page: it can't be rolled, only built from the other three, and at 225 studs it's the biggest thing in the game, seen from the far end of the lane. It brings back the Orb Tree cut from the hub, as a creature.
+The Isle Turtle closes the hidden page: it can't be rolled, only built from the other three, and at 36 studs nose to tail it's the biggest creature in the game and still fits above a home (Nov 11; the earlier 225-stud size is dropped). It brings back the Orb Tree cut from the hub, as a creature.
 
 ### Lob looks, the charge and lob abilities (Nov 8, reworked Nov 9)
 
@@ -347,16 +379,18 @@ The six-tier ladder below sets what a look adds and how high its price sits, so 
 
 ### Fusing at the Reveal Cloud (Nov 9)
 
-Three of the same creature fuse into its Golden version, which earns more than the three combined (4× one of them). The co-founders' call, after Steal An Egg. There's no fusion machine, so the hub keeps its space.
+**Built Nov 12:** the rules in `Shared/Fusing`, the server's FuseCreatures, the cloud's Fuse button with the preview line, the scene and the "FUSED!" card, the one-time tip, the "3/3" badge in Creatures and an ice-blue diamond in the Index for an owned Diamond. You carry the three in your hand slots (pick them up at home); the one you hold picks the trio. Not yet: the Put back button and stopping the lob while carrying three.
+
+Three of the same creature fuse (Nov 11). A Common or Uncommon becomes its Golden version, which earns more than the three combined (4× one of them), and three of the same Golden become its Diamond (16× the plain one, set Nov 12 by the Math page's layer rule: each layer earns 4× the one below, a third more than the three that make it). Only Commons and Uncommons have the two layers: they are caught most, so that is where duplicates pile up, and it keeps the art to 64 extra models. Three of the same Rare, Epic or Legendary fuse into a random creature one rarity up (any catchable one of that rarity, as an orb would roll it). The co-founders' call, after Steal An Egg. There's no fusion machine, so the hub keeps its space.
 
 1. **Pick them up at home:** tap a creature in your home and it's in your hands, the reverse of placing one. You carry up to three of the same creature in the same layer, stacked above you. Locked creatures can't be picked up.
 2. **Walk to the cloud:** while you carry them they don't earn, and you can't lob. A Put back button, shown only while carrying, sends them home at once.
-3. **Press E:** the cloud's prompt changes with what you carry: Open Orb (E) with empty hands, Fuse (E) with three of a kind. Before you confirm, it shows what's coming: "3 Penguins → Golden Penguin · Hidden: 1 in 50". All three go in at once.
-4. **The scene:** a cutscene with black bars, like the reveal but its own. The three rise off you, circle over the cloud, spin faster and shrink into colored dots glowing in the coming color (gold for a Golden); on a hidden result the dots flicker into a different color. Then the same pop as the reveal, and the new creature comes out with a "FUSED!" card.
+3. **Press E:** the cloud's prompt changes with what you carry: Open Orb (E) with empty hands, Fuse (E) with three of a kind. Before you confirm, it shows what's coming: "3 Penguins → Golden Penguin · Hidden: 1 in 50", "3 Golden Penguins → Diamond Penguin" or "3 Swans → a random Epic · Hidden: 1 in 25". All three go in at once.
+4. **The scene:** a cutscene with black bars, like the reveal but its own. The three rise off you, circle over the cloud, spin faster and shrink into colored dots glowing in the coming color (gold for a Golden, ice blue for a Diamond, the next rarity's colour for a fuse up); on a hidden result the dots flicker into a different color. Then the same pop as the reveal, and the new creature comes out with a "FUSED!" card.
 5. **Place it:** tap the card, then your home's floor, like any new creature. Three in, one out, so there's always room.
 
 - **The hidden chance:** every fuse has a small chance to give a hidden creature instead, one you can't catch anywhere else, with the odds shown before you fuse. It's always one rarity above the three that went in: any Common or Uncommon trio can give the Cloud Puff (1 in 50), any Rare or Epic trio the Orb Stag (1 in 25), any Legendary trio the Sky Whale (1 in 10). Starting numbers, tuned in Tuning. A fuse never fails: the hidden result is only ever a bonus.
-- **What can't be fused:** Golden creatures (the top layer), the Mythic tier, which has no Golden, and hidden creatures. One exception (Nov 9): one Cloud Puff, one Orb Stag and one Sky Whale fuse into the Isle Turtle every time (1 in 1). It's the only recipe that isn't three of a kind; the three go in like any fusion and their Index cards stay.
+- **What can't be fused:** Diamond creatures (the top layer), the Mythic tier and hidden creatures. The hidden chance rides only on fuses of plain creatures, never on three Goldens. One exception (Nov 9): one Cloud Puff, one Orb Stag and one Sky Whale fuse into the Isle Turtle every time (1 in 1). It's the only recipe that isn't three of a kind; the three go in like any fusion and their Index cards stay.
 - **How players learn it:** the first time you own three of a kind, a one-line tip shows once ("You have 3 Penguins! Carry them to the Reveal Cloud to fuse."). The Creatures panel shows a "3/3" badge on any creature you have three of, and the Index shows every Golden as a silhouette and the hidden creatures as "???".
 - **Edge cases:** the server settles the fuse the moment you press E and saves it before the scene plays, so a disconnect loses nothing. Leaving with creatures in your hands sends them home, and nobody can take what you carry.
 - **Earned only:** fusing uses creatures you caught. Robux never buys fuse luck, or fusing would become a paid random item.
@@ -368,10 +402,10 @@ Everything about the launch is a starting count, not a ceiling. Growth goes into
 
 **Open, growing with every update:**
 
-1. **The roster.** 36 is the launch count. Weekly drops add creatures and Index entries; the Math model treats the count per rarity as a variable.
+1. **The roster.** 60 is the launch count (Nov 11). After that, one creature every second Saturday and a batch with each new biome; the Math model treats the count per rarity as a variable.
 2. **The lane.** Each grand update adds a biome after the last (the Galaxy, then Heaven), bringing a new reach target, a higher Luck ceiling, a new lob ability, a new Lob Ring and a new Index page.
 3. **Hidden sets.** The Isle Turtle is a pattern: each grand update adds its own three hidden creatures and a capstone fused from one of each, every time. The exception stays narrow: a capstone recipe only ever uses its own update's hidden three.
-4. **A second fused layer, later.** Three Goldens fuse into a higher layer: a long-term use for duplicates, which also answers top players catching few Commons at full Luck. It gets its own name, never Rainbow, which is the Mythic colour.
+4. **A second fused layer, later.** Built Nov 11 as Diamond: three Goldens fuse into a Diamond, Common and Uncommon only. A long-term use for duplicates, which also answers top players catching few Commons at full Luck.
 5. **Upgrade ladders.** Launchers, orbs and training gain tiers with each update, each tier with its own look.
 6. **Swing tiers.** A new Power tier past launch (45,000) with each big update, so the swing keeps showing that you've grown.
 7. **The look shelf.** New element sets beyond water, fire and wind (ice, earth, light and others).
@@ -384,7 +418,7 @@ Everything about the launch is a starting count, not a ceiling. Growth goes into
 1. **Six rarities, one colour each.** Growth comes through layers and hidden sets, never a seventh rarity, which would break the colour ladder on the trail, the Index frame and the name text.
 2. **Every tap hits.** No timing and no skill; the charge is looks only and capped at 2 seconds.
 3. **The Bible's money rules.** Robux never buys a creature, fuse luck or a lob ability, and Mythics are only earned by play.
-4. **Three rigs**, with the drifter test.
+4. **Three rigs**: unlocked Nov 11. A creature may have a bone plan of its own (the Flying Fish, Flying Squid, Arctic Bumblebee and Pink Prominent do); the drifter test still decides what is moved by code.
 5. **The hub.** Five players a server and homes capped at 15 slots; the homes' space is reserved at full size, so a bigger cap would mean moving the hub.
 6. **One straight lane.** New biomes only ever go after the last, and middle biomes are never removed.
 
@@ -430,7 +464,7 @@ Meadow → Windy Highlands → Tundra → Jungle Ruins → Coral Reef → Geyser
   - **The draw:** for the window, any orb that lands in that biome rolls with boosted rare odds, from the pad or from a normal lob that reaches it.
   - **No race:** everyone in the window gets the boosted odds, never one creature for the fastest player, and each pad lob pays a little Stardust, so nobody leaves empty-handed.
   - **Luck counter:** on a pad lob it shows the event's odds instead of climbing with distance.
-* **Grand updates are events, not a monthly chore:** a new biome ships when it's worth a headline, announced ahead as a calendar event that players can Notify or Join from their home. Weekly creatures don't need new biomes, since a creature's home biome is a theme, not a lock. Middle biomes are never removed: they hold Index history and every new player's first sights.
+* **Grand updates are events, not a monthly chore:** a new biome ships when it's worth a headline, announced ahead as a calendar event that players can Notify or Join from their home. Each new biome arrives with a batch of its own creatures; between biomes one creature lands every second Saturday and joins an existing biome's page, since a creature's home biome is a theme, not a lock (Nov 11). Middle biomes are never removed: they hold Index history and every new player's first sights.
 
 ### Spectacle (the part that sells it)
 
@@ -555,7 +589,7 @@ Roblox ranks on play-through rate, first-play bounce, days played (D1, D2–7, D
 | Bounce | First-play bounce, <60s and 61–180s | The first session (Context) | First lob <10s, first catch + first reveal <60s, first creature placed <3 min |
 | Playtime | Playtime per user, 60-min daily cap | Session pacing | \~25 min avg |
 | D1 | Days played, Day 1 | An orb bag waiting to open, login streak, timed gifts, notifications | 15% soft launch, 20%+ to scale |
-| D28 | Days played, Days 2–7 and 8–28 | Weekly updates, new creatures and trail looks | D7 5%+ |
+| D28 | Days played, Days 2–7 and 8–28 | Weekly updates (trail looks, events, limited pets); a new creature every second week; a batch with each new biome | D7 5%+ |
 | Co-play | Days played with friends | Friend boost, Sky Rush | Above benchmark |
 | Spend | Spend days, Robux per user | Daily deals, boosts | Above benchmark |
 
@@ -670,10 +704,10 @@ The one exception to the no-pop-ups rule, chosen on purpose: a Robux bundle offe
 Launch lands on a Friday because Home traffic peaks Saturday, and the winter break lifts it. The under-16 threshold is announced to drop from 250 to 100 in November but isn't live yet, so we plan for 250.
 
 - **Now to Nov 6:** creator verification, Plus or the 1,000 Robux fee (see Checklist), the crater hub look, icon and 5 thumbnail concepts.
-- **MVP (Nov 2 to 30):** 6 biomes and 36 winged creatures, launchers, special orbs, the POV catch (Luck counter, look-around, the bang, the return), the Orbag, the Reveal Cloud (the E-press reveal), homes with creature Cash and upgrades, the training machine, trails that grow with Power, the hub with five homes and the blue stall, three creature rigs by body shape (bird, winged beast, drifter), the Creatures panel with sell and Lock, Index, unlock toasts, server banners, login streak, timed gifts, leaderboards, friend boost, Sky Rush, passes and purchases, funnel tracking, server-side stats, mobile-first UI. Still to place (launch or the first updates): the trail shelf, Stardust, lob abilities and fusing. Saved for weekly updates: the sky event.
+- **MVP (Nov 2 to 30):** 6 biomes and 60 winged creatures, launchers, special orbs, the POV catch (Luck counter, look-around, the bang, the return), the Orbag, the Reveal Cloud (the E-press reveal), homes with creature Cash and upgrades, the training machine, trails that grow with Power, the hub with five homes and the blue stall, three creature rigs by body shape (bird, winged beast, drifter), the Creatures panel with sell and Lock, Index, unlock toasts, server banners, login streak, timed gifts, leaderboards, friend boost, Sky Rush, passes and purchases, funnel tracking, server-side stats, mobile-first UI. Still to place (launch or the first updates): the trail shelf, Stardust, lob abilities and fusing. Saved for weekly updates: the sky event.
 - **Test (Nov 30 to Dec 10):** early testing with up to 10 age-checked friends; a real gameplay video (no voiceover, no "free" claims, 3 uploads a month), which also feeds Moments; 3–5 thumbnails in personalization (Roblox reports about a 12% average lift).
 - **Launch (Dec 11):** Winter biome event. Engagement-objective ads until under-16 access unlocks, then Plays objective.
-- **Live ops:** new creatures, new trail looks or a new biome every Saturday with a countdown board in the hub and a live dev event when it drops; new thumbnails with every major update; Experience Events and notifications to pull players back in days 2–28.
+- **Live ops:** new trail looks, an event or a limited pet every Saturday (plus one new creature every second Saturday, and a batch of creatures with each new biome), with a countdown board in the hub and a live dev event when it drops; new thumbnails with every major update; Experience Events and notifications to pull players back in days 2–28.
 
 Post-launch updates, in order, live on the Updates tab.
 
@@ -691,7 +725,7 @@ Post-launch updates, in order, live on the Updates tab.
 | Walking to the zone slows the loop | Hand slots: keep lobbing, open in batches |
 | Catches feel too rare or too common | Catch chance rises with distance and Luck, a pity counter ends dry streaks, base rate tuned in soft launch |
 | The Limited Orb reads as gambling, or is blocked in some regions | Every pet is also a direct buy; odds shown; PolicyService hides the orb where restricted; trails and abilities have no chance at all |
-| Creature art for 36 creatures in 4 weeks | Three rigs by body shape (bird, winged beast, drifter); faceted low-poly shapes, true to life; each Golden is a material on the same model; 2 more on Saturdays |
+| Creature art for 60 creatures in 4 weeks | Met (Nov 11): toy style, built by script in about a second each; all 60 and the four hidden ones exist. Each Golden is a material on the same model |
 | Pop-culture-inspired creatures draw IP or look-alike flags | Originals only, checked against the no-MLB-IP gate before every drop |
 | Exploiters wreck leaderboards and economy | Server-side stats, session-locked saves; catch rolls and fuses run on the server |
 | Platform headwinds: Q3 daily users down 9%, bookings down 12% | Budget for ads from day one; Creator Rewards as a floor |

@@ -8,3 +8,10 @@ __pycache__/
 !HubBlock.blend
 # Outside mood reference images: not ours to publish, and the repo is public.
 refs/
+
+# Review renders (frames, sheets, videos): rebuilt by the scripts; only the scripts are kept
+_review/*
+!_review/sim/
+_review/sim/*
+!_review/sim/*.py
+!_review/sim/pairs.json

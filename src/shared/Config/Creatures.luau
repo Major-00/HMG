@@ -160,16 +160,23 @@ function Creatures.get(id: any): Creature?
 	return if type(id) == "string" then Creatures.byId[id] or Creatures.byId[REPLACED[id]] else nil
 end
 
--- A creature's name for the screen. A Golden reads "Golden <name>".
-function Creatures.name(id: any, golden: boolean?): string
+-- Whether a creature has the fused layers, Golden and Diamond (Nov 11: Common and Uncommon only,
+-- the ones caught most often).
+function Creatures.hasLayers(id: any): boolean
+	local creature = Creatures.get(id)
+	return creature ~= nil and creature.rank <= 2 and not creature.hidden
+end
+
+-- A creature's name for the screen. A Golden reads "Golden <name>", a Diamond "Diamond <name>".
+function Creatures.name(id: any, golden: boolean?, diamond: boolean?): string
 	local creature = Creatures.get(id)
 	local name = if creature then creature.name else "Creature"
-	return if golden then `Golden {name}` else name
+	return if diamond then `Diamond {name}` elseif golden then `Golden {name}` else name
 end
 
 -- The name with its article, for a sentence: "a Griffin", "an Eagle", "a Golden Penguin".
-function Creatures.withArticle(id: any, golden: boolean?): string
-	local name = Creatures.name(id, golden)
+function Creatures.withArticle(id: any, golden: boolean?, diamond: boolean?): string
+	local name = Creatures.name(id, golden, diamond)
 	return if name:match("^[AEIOU]") then `an {name}` else `a {name}`
 end
 

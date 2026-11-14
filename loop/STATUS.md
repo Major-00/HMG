@@ -1,5 +1,7 @@
 # Loop status
 
+> **Nov 14, read first:** the game was reset to **Throw an Element**. Start with `loop/HANDOFF_nov14.md` and `docs/RESET_nov14.md`; where this file disagrees with them, they win (this file's rules get rewritten in that handoff's Step 0).
+
 Updated: Nov 10, 2026 (preflight)
 
 ## Now

@@ -44,9 +44,10 @@ function Formulas.homeSlots(data: any): number
 	return tier(Tuning.HomeTiers, data and data.homeTier).slots
 end
 
--- Reach: Power x the launcher's multiplier. Distance comes from reach alone.
-function Formulas.reach(power: number, data: any): number
-	return math.max(power, 0) * Formulas.launcher(data).mult
+-- Reach: Power alone (Nov 12: launchers are looks). Distance comes from reach alone. `data` is
+-- kept so callers needn't change if anything multiplies reach again.
+function Formulas.reach(power: number, _data: any): number
+	return math.max(power, 0)
 end
 
 -- Where a reach lands, in whole studs past the hit line: Reach.BIOMES[i] lands at biome i's
@@ -199,12 +200,13 @@ function Formulas.catchBeats(catch: any): CatchBeats
 end
 
 -- Seconds the camera holds on the landing: the POV catch's whole timeline (catchBeats) for a
--- catch, else the short hold.
+-- catch, else the short hold of a landing that can't catch (full hands, the lob before the
+-- first catch).
 function Formulas.revealTime(catch: any?): number
 	if type(catch) == "table" then
 		return Formulas.catchBeats(catch).total
 	end
-	return Tuning.Reveal.SHORT
+	return Tuning.Reveal.EMPTY
 end
 
 -- Seconds a catch adds after the landing hold (Nov 7): the signal at the landing and the return
@@ -233,10 +235,10 @@ function Formulas.handCap(_data: any): number
 	return math.min(Tuning.Hands.START, Tuning.Hands.MAX)
 end
 
--- Cash a second one creature earns in a home: by rarity, x Cash.GOLDEN for a Golden.
+-- Cash a second one creature earns in a home: by rarity, x Cash.GOLDEN for a Golden, x Cash.DIAMOND for a Diamond.
 function Formulas.creatureCash(creature: any): number
 	local base = Tuning.Cash.PER_SECOND[creature.rarity] or 0
-	return if creature.golden then base * Tuning.Cash.GOLDEN else base
+	return if creature.diamond then base * Tuning.Cash.DIAMOND elseif creature.golden then base * Tuning.Cash.GOLDEN else base
 end
 
 -- How many biome pages of the Index this save has finished: every catchable creature of that
@@ -310,10 +312,10 @@ function Formulas.returnTime(distance: number): number
 end
 
 -- Seconds from contact until the ball-cam is back on the batter, with a hold of `reveal` seconds
--- at the landing (default Reveal.SHORT). The server uses this to time the next pitch, so it must
+-- at the landing (default Reveal.EMPTY). The server uses this to time the next pitch, so it must
 -- match the client's camera.
 function Formulas.ballCamTime(distance: number, reveal: number?): number
-	return Formulas.slowedAirTime(distance) + (reveal or Tuning.Reveal.SHORT) + Formulas.returnTime(distance)
+	return Formulas.slowedAirTime(distance) + (reveal or Tuning.Reveal.EMPTY) + Formulas.returnTime(distance)
 end
 
 return Formulas

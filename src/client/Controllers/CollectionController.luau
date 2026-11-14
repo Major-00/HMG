@@ -6,8 +6,11 @@
 --     Selling asks once ("Sure?"); a locked creature can't be sold; Mythics are never sold.
 --     With a full home, your lowest earners at home are marked. Nothing is ever sold for you.
 --   * The Index (the book): one scroll, biome by biome, then the hidden creatures. Each biome is
---     its name tile and its creatures on tiles in their rarity's colour: the name and how many
---     you've revealed, or "???". A bar under each biome counts it and ends in the reward for
+--     its name tile and all its creatures, five to a row, on tiles in their rarity's colour. The
+--     whole roster shows from the start (Nov 12): one you haven't revealed is its own model
+--     blacked out under a "?"; a revealed one is the model in colour with its name and how many
+--     you've revealed, a gold star once you've owned its Golden, an ice-blue diamond for its
+--     Diamond. Both menus show the real model (a ViewportFrame each, built once and kept). A bar under each biome counts it and ends in the reward for
 --     finishing it (+5% Cash a second). The title bar counts the book. Selling keeps the Index.
 --   * Ranks (a button under the creatures list): Most Creatures and Top Cash, the top five of
 --     each and where you stand (GetRanks).
@@ -21,9 +24,11 @@ local Config = Shared:WaitForChild("Config")
 local Biomes = require(Config:WaitForChild("Biomes"))
 local Creatures = require(Config:WaitForChild("Creatures"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
+local Fusing = require(Shared:WaitForChild("Fusing"))
 local Rarities = require(Config:WaitForChild("Rarities"))
 local Tuning = require(Config:WaitForChild("Tuning"))
 local Assets = require(Shared:WaitForChild("Assets"))
+local CreatureLook = require(Shared:WaitForChild("CreatureLook"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 
@@ -82,26 +87,57 @@ local function rarityTile(parent: Instance, color: Color3): Frame
 	return t
 end
 
--- The creature's stand-in portrait until real ones exist: a disc in its two colours.
-local function portrait(parent: Instance, c: Creatures.Creature, size: number, at: UDim2)
-	local disc = Instance.new("Frame")
-	disc.AnchorPoint = Vector2.new(0.5, 0.5)
-	disc.Position = at
-	disc.Size = UDim2.fromOffset(size, size)
-	disc.BackgroundColor3 = c.color
-	disc.BorderSizePixel = 0
-	Ui.corner(disc, size / 2)
-	Ui.stroke(disc, UiTheme.Color.Ink, 2.5)
-	local dot = Instance.new("Frame")
-	dot.AnchorPoint = Vector2.new(0.5, 0.5)
-	dot.Position = UDim2.fromScale(0.5, 0.5)
-	dot.Size = UDim2.fromScale(0.46, 0.46)
-	dot.BackgroundColor3 = c.tip
-	dot.BorderSizePixel = 0
-	Ui.corner(dot, size)
-	dot.Parent = disc
-	disc.Parent = parent
+-- A creature's picture: its real model in a ViewportFrame, seen from a little to its side and
+-- above, framed to fit whatever its shape. Building one clones a model, so each is built once
+-- and kept (the Index keeps one per creature, the Creatures menu one per creature you own) and
+-- moved from tile to tile when a menu is redrawn.
+local VIEW_FROM = Vector3.new(0.75, 0.5, -0.6).Unit -- the model faces -Z
+local VIEW_FOV = 20
+local VIEW_FILL = 0.74 -- under 1: no creature fills the corners of its box, so this fills the tile better
+
+local function picture(c: Creatures.Creature, golden: boolean?, diamond: boolean?): ViewportFrame
+	local view = Instance.new("ViewportFrame")
+	view.Name = "Picture"
+	view.BackgroundTransparency = 1
+	view.Ambient = Color3.fromRGB(200, 200, 210)
+	view.LightColor = Color3.new(1, 1, 1)
+	view.LightDirection = Vector3.new(-0.4, -1, 0.6)
+	local model = CreatureLook.build(c.id, golden, diamond)
+	model.Parent = view
+	local at, size = model:GetBoundingBox()
+	local look = CFrame.lookAt(at.Position + VIEW_FROM, at.Position)
+	-- how far its box reaches across, up and towards the camera, so every shape fills the tile
+	local across, up, deep = 0, 0, 0
+	for _, axis in { at.XVector * size.X, at.YVector * size.Y, at.ZVector * size.Z } do
+		across += math.abs(axis:Dot(look.RightVector)) / 2
+		up += math.abs(axis:Dot(look.UpVector)) / 2
+		deep += math.abs(axis:Dot(look.LookVector)) / 2
+	end
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = VIEW_FOV
+	local back = math.max(across, up) * VIEW_FILL / math.tan(math.rad(VIEW_FOV / 2)) + deep
+	camera.CFrame = CFrame.lookAt(at.Position + VIEW_FROM * back, at.Position)
+	camera.Parent = view
+	view.CurrentCamera = camera
+	return view
 end
+
+-- Blacked out (a creature not revealed yet: its shape and nothing else) or in colour.
+local function blackOut(view: ViewportFrame, on: boolean)
+	view.ImageColor3 = if on then Color3.new(0, 0, 0) else Color3.new(1, 1, 1)
+	view.ImageTransparency = if on then 0.2 else 0
+end
+
+local function place(view: ViewportFrame, parent: Instance, at: UDim2, size: UDim2)
+	view.AnchorPoint = Vector2.new(0.5, 0.5)
+	view.Position = at
+	view.Size = size
+	view.Parent = parent
+end
+
+local ownedPictures: { [string]: ViewportFrame } = {} -- Creatures menu: by creature id and layer
+local indexPictures: { [string]: ViewportFrame } = {} -- Index: by species
+local indexDraw = 0 -- counts Index redraws, so a redraw drops the pictures still waiting from the last
 
 -- ---------------------------------------------------------------- Creatures
 
@@ -151,11 +187,15 @@ refreshCreatures = function()
 	if data == nil or not creaturesPanel.IsOpen() then
 		return
 	end
+	for _, view in ownedPictures do
+		view.Parent = nil -- the pictures outlive their tiles
+	end
 	for _, child in creaturesList:GetChildren() do
 		if child:IsA("Frame") then
 			child:Destroy()
 		end
 	end
+	local used: { [string]: boolean } = {}
 	local list = table.clone(data.creatures)
 	table.sort(list, function(a, b)
 		local ca, cb = Formulas.creatureCash(a), Formulas.creatureCash(b)
@@ -183,23 +223,51 @@ refreshCreatures = function()
 			end
 		end
 	end
+	-- "3/3" on any creature you have three of that would fuse (same species and layer, unlocked)
+	local three: { [string]: { any } } = {}
+	for _, c in list do
+		local k = c.species .. (if c.diamond then ":d" elseif c.golden then ":g" else "")
+		three[k] = three[k] or {}
+		if not c.locked then
+			table.insert(three[k], c)
+		end
+	end
 	for order, c in list do
 		local r = rarityOf(c.rank)
 		local species = Creatures.byId[c.species]
+		local k = c.species .. (if c.diamond then ":d" elseif c.golden then ":g" else "")
+		local group = three[k]
 		local tile = Ui.row(creaturesList, {
 			LayoutOrder = order,
 			Size = UDim2.new(1, 0, 0, 68),
 		})
-		local face = rarityTile(tile, if c.golden then UiTheme.Color.Gold else r.color)
+		local face = rarityTile(tile, if c.diamond then Color3.fromRGB(150, 220, 255) elseif c.golden then UiTheme.Color.Gold else r.color)
 		face.Position = UDim2.fromOffset(8, 8)
 		face.Size = UDim2.fromOffset(52, 52)
 		if species then
-			portrait(face, species, 30, UDim2.fromScale(0.5, 0.5))
+			local key = `{c.id}{if c.diamond then ":d" elseif c.golden then ":g" else ""}`
+			local view = ownedPictures[key]
+			if view == nil then
+				view = picture(species, c.golden, c.diamond)
+				ownedPictures[key] = view
+			end
+			used[key] = true
+			place(view, face, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.96, 0.96))
+		end
+		if group and #group >= 3 and not c.locked and Fusing.plan({ group[1], group[2], group[3] }) then
+			Ui.text(face, UiTheme.Font.Number, {
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, -2, 1, -1),
+				Size = UDim2.fromOffset(30, 14),
+				Text = "3/3",
+				TextColor3 = UiTheme.Color.Gold,
+				TextXAlignment = Enum.TextXAlignment.Right,
+			}, true)
 		end
 		Ui.text(tile, UiTheme.Font.Title, {
 			Position = UDim2.new(0, 68, 0, 12),
 			Size = UDim2.new(1, -68 - 158, 0, 22),
-			Text = Creatures.name(c.species, c.golden),
+			Text = Creatures.name(c.species, c.golden, c.diamond),
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		}, true)
@@ -279,6 +347,13 @@ refreshCreatures = function()
 		lockButton.Activated:Connect(function()
 			task.spawn(lock, c.id, not c.locked)
 		end)
+	end
+	-- pictures of creatures that are gone (sold, fused) go too
+	for key, view in ownedPictures do
+		if not used[key] then
+			ownedPictures[key] = nil
+			view:Destroy()
+		end
 	end
 end
 
@@ -411,6 +486,9 @@ local PLACE = {
 	{ Color3.fromRGB(150, 130, 220), Color3.fromRGB(64, 48, 130) }, -- hidden
 }
 local TILE_H, BAR_H, PLACE_W = 92, 24, 104
+local PER_ROW = 5 -- tiles across: a biome's ten creatures take two rows, big enough to read on a phone
+local PICTURE_AT, PICTURE_SIZE = UDim2.new(0.5, 0, 0.5, 9), UDim2.new(1, -6, 1, -24)
+local PICTURES_A_FRAME = 2 -- models built per frame the first time the Index opens, so it never stalls
 
 local function refreshIndex()
 	local data = StateController.Get()
@@ -418,6 +496,12 @@ local function refreshIndex()
 		return
 	end
 	local index = data.index or {}
+	indexDraw += 1
+	local draw = indexDraw
+	local waiting: { { c: Creatures.Creature, tile: Frame, seen: boolean } } = {}
+	for _, view in indexPictures do
+		view.Parent = nil -- the pictures outlive their tiles
+	end
 	for _, child in indexList:GetChildren() do
 		if child:IsA("Frame") then
 			child:Destroy()
@@ -439,7 +523,9 @@ local function refreshIndex()
 		block.Name = if hidden then "Hidden" else Biomes[1][page].id
 		block.LayoutOrder = page
 		block.BackgroundTransparency = 1
-		block.Size = UDim2.new(1, 0, 0, TILE_H + 6 + BAR_H)
+		local rows = math.ceil(#list / PER_ROW)
+		local tilesH = rows * TILE_H + (rows - 1) * 6
+		block.Size = UDim2.new(1, 0, 0, tilesH + 6 + BAR_H)
 		block.Parent = indexList
 
 		-- the biome's own tile: its emoji and its name
@@ -474,23 +560,29 @@ local function refreshIndex()
 		local tiles = Instance.new("Frame")
 		tiles.BackgroundTransparency = 1
 		tiles.Position = UDim2.fromOffset(PLACE_W + 8, 0)
-		tiles.Size = UDim2.new(1, -(PLACE_W + 8), 0, TILE_H)
+		tiles.Size = UDim2.new(1, -(PLACE_W + 8), 0, tilesH)
 		tiles.Parent = block
-		local columns = math.max(#list, 6)
 		for i, c in list do
 			local r = rarityOf(c.rank)
 			local seen = index[c.id] or 0
 			local tile = rarityTile(tiles, r.color)
-			tile.Position = UDim2.new((i - 1) / columns, 0, 0, 0)
-			tile.Size = UDim2.new(1 / columns, -6, 1, 0)
+			tile.Position = UDim2.new(((i - 1) % PER_ROW) / PER_ROW, 0, 0, math.floor((i - 1) / PER_ROW) * (TILE_H + 6))
+			tile.Size = UDim2.new(1 / PER_ROW, -6, 0, TILE_H)
 			Ui.pop(tile, 1.05)
 			Ui.text(tile, UiTheme.Font.Title, {
 				Position = UDim2.new(0, 3, 0, 5),
 				Size = UDim2.new(1, -6, 0, 17),
-				Text = if seen > 0 then c.name else "???",
+				Text = if seen > 0 then c.name else "?",
 			}, true)
+			-- its own model: in colour once revealed, blacked out until then
+			local view = indexPictures[c.id]
+			if view then
+				blackOut(view, seen == 0)
+				place(view, tile, PICTURE_AT, PICTURE_SIZE)
+			else
+				table.insert(waiting, { c = c, tile = tile, seen = seen > 0 })
+			end
 			if seen > 0 then
-				portrait(tile, c, 38, UDim2.new(0.5, 0, 0.5, 9))
 				Ui.text(tile, UiTheme.Font.Number, {
 					AnchorPoint = Vector2.new(1, 1),
 					Position = UDim2.new(1, -5, 1, -4),
@@ -507,24 +599,23 @@ local function refreshIndex()
 						TextColor3 = UiTheme.Color.Gold,
 					}, true)
 				end
-			else
-				-- not found yet: a dark shape in its place
-				local shape = Instance.new("Frame")
-				shape.AnchorPoint = Vector2.new(0.5, 0.5)
-				shape.Position = UDim2.new(0.5, 0, 0.5, 9)
-				shape.Size = UDim2.fromOffset(38, 38)
-				shape.BackgroundColor3 = UiTheme.Color.Ink
-				shape.BackgroundTransparency = 0.45
-				shape.BorderSizePixel = 0
-				Ui.corner(shape, 19)
-				shape.Parent = tile
+				-- a Diamond owned: an ice-blue diamond beside the star
+				if (index[c.id .. ":diamond"] or 0) > 0 then
+					Ui.text(tile, UiTheme.Font.Title, {
+						AnchorPoint = Vector2.new(0, 1),
+						Position = UDim2.new(0, 23, 1, -3),
+						Size = UDim2.fromOffset(18, 18),
+						Text = "◆",
+						TextColor3 = Color3.fromRGB(150, 220, 255),
+					}, true)
+				end
 			end
 		end
 
 		-- the biome's bar: how many found, ending in the reward for finishing it
 		local bar = Instance.new("Frame")
 		bar.Name = "Bar"
-		bar.Position = UDim2.new(0, PLACE_W + 8, 0, TILE_H + 6)
+		bar.Position = UDim2.new(0, PLACE_W + 8, 0, tilesH + 6)
 		bar.Size = UDim2.new(1, -(PLACE_W + 14), 0, BAR_H)
 		bar.BackgroundColor3 = UiTheme.Color.Ink
 		bar.BorderSizePixel = 0
@@ -555,6 +646,28 @@ local function refreshIndex()
 				TextXAlignment = Enum.TextXAlignment.Right,
 			}, true)
 		end
+	end
+	-- the pictures not built yet: a few a frame, top of the book first; a newer redraw takes over
+	if #waiting > 0 then
+		task.spawn(function()
+			for i, job in waiting do
+				if draw ~= indexDraw then
+					return
+				end
+				local view = indexPictures[job.c.id]
+				if view == nil then
+					view = picture(job.c)
+					indexPictures[job.c.id] = view
+				end
+				blackOut(view, not job.seen)
+				if job.tile.Parent then
+					place(view, job.tile, PICTURE_AT, PICTURE_SIZE)
+				end
+				if i % PICTURES_A_FRAME == 0 then
+					task.wait()
+				end
+			end
+		end)
 	end
 end
 

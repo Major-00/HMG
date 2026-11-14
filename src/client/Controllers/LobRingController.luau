@@ -459,7 +459,7 @@ local function buildPrompt(lane: number)
 	local p = Instance.new("ProximityPrompt")
 	p.ActionText = "Upgrade"
 	p.KeyboardKeyCode = Enum.KeyCode.E
-	p.HoldDuration = 0
+	p.HoldDuration = Tuning.Prompts.UPGRADE -- held until its ring fills (Nov 13)
 	p.MaxActivationDistance = 9
 	p.RequiresLineOfSight = false
 	p.Enabled = false

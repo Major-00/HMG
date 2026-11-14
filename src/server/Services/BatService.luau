@@ -1,7 +1,8 @@
 --!strict
 -- BatService (Nov 7): where each batter's bat is. It rides on the back, diagonal over the right
--- shoulder (shared/BatBack.C0), and is in the right hand only on the launch pad
--- (HitZone.onPad). The server owns the bat's Motor6D (BatGrip, made by WorldService), so every
+-- shoulder (shared/BatBack.C0), and is in the right hand while the launcher is held: slot 1 of
+-- Roblox's hotbar (Nov 13, ToolService; the client equips it by itself on the launch pad and a
+-- Lob Ring stand, HandController). The server owns the bat's Motor6D (BatGrip, made by WorldService), so every
 -- player sees the same thing:
 --   * stepping onto the pad: after BatBack.DRAW_GRAB (the hand reaches the handle in the
 --     FungoDraw animation the batter's client plays) the bat moves to the hand;
@@ -19,8 +20,6 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage.Shared
 local BatBack = require(Shared.BatBack)
 local BatPose = require(Shared.BatPose)
-local HitZone = require(Shared.HitZone)
-local RingZone = require(Shared.RingZone)
 
 local BatService = {}
 
@@ -90,9 +89,11 @@ local function step()
 		local root = character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
 		if root and root:IsA("BasePart") and humanoid then
+			local tool = character:FindFirstChildOfClass("Tool")
 			local want = humanoid.SeatPart == nil
 				and humanoid.Health > 0
-				and (HitZone.onPad(root.Position) or RingZone.onAnyStand(root.Position))
+				and tool ~= nil
+				and tool:GetAttribute("Kind") == "launcher"
 			if want ~= s.want then
 				s.want = want
 				-- the moment the hand meets the handle in the draw or stow

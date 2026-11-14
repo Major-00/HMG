@@ -1,6 +1,6 @@
 --!strict
 -- ShopController (Nov 10): the shop, and the upgrades bought where they stand (Upgrades, Nov 9).
---   * The Shop Stall menu (Cash only): the Launchers shelf (distance) and the Orbs shelf (Luck),
+--   * The Shop Stall menu (Cash only): the Launchers shelf (looks) and the Orbs shelf (Luck),
 --     each a scrolling list of tiers with its gain and its price in Cash. Any tier you can
 --     afford can be bought, skipping the ones between (BuyUpgrade; the server checks
 --     everything). It opens from the prompt at the blue stall; the HUD's Shop button is the
@@ -40,10 +40,10 @@ local SHELVES: { Shelf } = {
 	{
 		kind = "launcher",
 		key = "launcher",
-		title = "Launchers  ·  lob farther",
+		title = "Launchers  ·  new looks",
 		ladder = Tuning.Launchers,
 		gain = function(row)
-			return `x{row.mult} distance`
+			return "New look" -- looks only (Nov 12): the lob goes no farther
 		end,
 	},
 	{
@@ -209,7 +209,8 @@ local function prompt(name: string, at: Vector3, action: string, distance: numbe
 	local p = Instance.new("ProximityPrompt")
 	p.ActionText = action
 	p.KeyboardKeyCode = Enum.KeyCode.E
-	p.HoldDuration = 0
+	-- held until its ring fills (Nov 13): a menu opens quickly, an upgrade asks a little longer
+	p.HoldDuration = if action == "Shop" then Tuning.Prompts.STALL else Tuning.Prompts.UPGRADE
 	p.MaxActivationDistance = distance
 	p.RequiresLineOfSight = false
 	p.Parent = anchor

@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BatPose = require(ReplicatedStorage.Shared.BatPose)
 local BatService = require(script.Parent.BatService)
+local LauncherLook = require(ReplicatedStorage.Shared.LauncherLook)
 local DataService = require(script.Parent.DataService)
 local Tuning = require(ReplicatedStorage.Shared.Config.Tuning)
 
@@ -310,6 +311,10 @@ local function giveBat(character: Model)
 
 	handle.Parent = character
 	barrel.Parent = character
+	-- The launcher's own model over the plain bat (Nov 12; the bat stays as the skeleton).
+	local owner = Players:GetPlayerFromCharacter(character)
+	local data = owner and DataService.Get(owner)
+	LauncherLook.apply(handle, barrel, LauncherLook.keyFor(if data then data.launcher else 1))
 	-- On the back until the batter steps onto the launch pad (BatService, Nov 7).
 	BatService.Track(character)
 end

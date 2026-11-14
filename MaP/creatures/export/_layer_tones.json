@@ -1,0 +1,552 @@
+{
+"Rooster": {
+"main": "RoRust",
+"dark": [
+"CoreSocket",
+"Pupil",
+"RoTealDark",
+"RoYellow"
+],
+"light": [
+"Iris_ff8c0c",
+"RoHackle",
+"SkyTip"
+],
+"shade": [
+"RoRustDark"
+]
+},
+"Duck": {
+"main": "DuGrey",
+"dark": [
+"CoreSocket",
+"DuBlue",
+"DuDark",
+"DuGreenDark",
+"DuOrange",
+"DuYellow",
+"Iris_bf6b19",
+"Pupil"
+],
+"light": [
+"SkyTip"
+],
+"shade": [
+"DuChest",
+"DuGreen",
+"DuGreyDark"
+]
+},
+"Peacock": {
+"main": "PeGreen",
+"dark": [
+"CoreSocket",
+"PeBrown",
+"PeGrey",
+"Pupil"
+],
+"light": [
+"Iris_ffc619",
+"PeGold",
+"PeGreenLight",
+"PeTeal",
+"PeWhite",
+"SkyTip"
+],
+"shade": [
+"PeBlue",
+"PeBlueDark"
+]
+},
+"Quail": {
+"main": "QuSlate",
+"dark": [
+"BkBrow",
+"BkLeg",
+"CoreSocket",
+"Pupil",
+"QuBrown",
+"QuGrey"
+],
+"light": [
+"Iris_ffbf4c",
+"QuCream",
+"QuWhite",
+"SkyTip"
+],
+"shade": [
+"QuBlack"
+]
+},
+"Hoopoe": {
+"main": "HoBlack",
+"dark": [
+"BkBrow",
+"CoreSocket",
+"HoBill",
+"HoGrey",
+"Pupil"
+],
+"light": [
+"HoPeach",
+"HoWhite",
+"Iris_59331e",
+"SkyTip"
+],
+"shade": []
+},
+"Magpie": {
+"main": "MgBlack",
+"dark": [
+"BkBrow",
+"CoreSocket",
+"MgGrey",
+"Pupil"
+],
+"light": [
+"Iris_e5e5ff",
+"MgBlue",
+"MgViolet",
+"MgWhite",
+"SkyTip"
+],
+"shade": []
+},
+"Goose": {
+"main": "GooseBack",
+"dark": [
+"CoreSocket",
+"GooseOrange",
+"Pupil"
+],
+"light": [
+"GooseBody",
+"GoosePale",
+"GooseWhite",
+"Iris_ffc619",
+"SkyTip"
+],
+"shade": [
+"GooseBlack"
+]
+},
+"Ostrich": {
+"main": "OstBlack",
+"dark": [
+"CoreSocket",
+"OstBill",
+"OstClaw",
+"OstSkin",
+"Pupil"
+],
+"light": [
+"Iris_cc7f1e",
+"OstAccent",
+"OstWhite",
+"SkyTip"
+],
+"shade": []
+},
+"Crane": {
+"main": "CraneWhite",
+"dark": [
+"CoreSocket",
+"CraneBill",
+"CraneGrey",
+"Pupil"
+],
+"light": [
+"SkyTip"
+],
+"shade": [
+"CraneBlack",
+"CraneRed"
+]
+},
+"Skylark": {
+"main": "SkBrown",
+"dark": [
+"BkBrow",
+"CoreSocket",
+"Iris_593319",
+"Pupil",
+"SkHorn",
+"SkLeg"
+],
+"light": [
+"SkCream",
+"SkWhite",
+"SkyTip"
+],
+"shade": [
+"SkDark"
+]
+},
+"Capercaillie": {
+"main": "CpcSlate",
+"dark": [
+"BkBrow",
+"BkLeg",
+"CoreSocket",
+"CpcBrown",
+"Pupil"
+],
+"light": [
+"CpcIvory",
+"CpcRed",
+"CpcWhite",
+"Iris_7f3f19",
+"SkyTip"
+],
+"shade": [
+"CpcBlack"
+]
+},
+"Penguin": {
+"main": "PnNavy",
+"dark": [
+"CoreSocket",
+"PnBlack",
+"PnOrange",
+"Pupil"
+],
+"light": [
+"Iris_ff5919",
+"PnWhite",
+"PnYellow",
+"SkyTip"
+],
+"shade": []
+},
+"SnowyOwl": {
+"main": "OwSlate",
+"dark": [
+"CoreSocket",
+"OwBeak",
+"OwBlack"
+],
+"light": [
+"OwWhite",
+"SkyTip"
+],
+"shade": [
+"OwSlateDark"
+]
+},
+"Raven": {
+"main": "RvBlack",
+"dark": [
+"CoreSocket",
+"Pupil",
+"RvGrey"
+],
+"light": [
+"Iris_d8eaff",
+"RvViolet",
+"SkyTip"
+],
+"shade": []
+},
+"ArcticBumblebee": {
+"main": "AbYellow",
+"dark": [
+"AbLeg",
+"CoreSocket",
+"Pupil"
+],
+"light": [
+"SkyTip"
+],
+"shade": [
+"AbBlack",
+"AbOrange"
+]
+},
+"Loon": {
+"main": "LoBlack",
+"dark": [
+"BkBrow",
+"CoreSocket",
+"LoGrey",
+"LoGreyDark",
+"Pupil"
+],
+"light": [
+"Iris_f41914",
+"LoWhite",
+"SkyTip"
+],
+"shade": []
+},
+"Waxwing": {
+"main": "WxPink",
+"dark": [
+"BkBrow",
+"CoreSocket",
+"Iris_b22619",
+"Pupil",
+"WxBlack",
+"WxRed"
+],
+"light": [
+"SkyTip",
+"WxWhite"
+],
+"shade": [
+"WxGreyDark"
+]
+},
+"Dodo": {
+"main": "DoGrey",
+"dark": [
+"CoreSocket",
+"DoLeg",
+"Pupil"
+],
+"light": [
+"DoCream",
+"DoYellow",
+"Iris_ffd833",
+"SkyTip"
+],
+"shade": [
+"DoGreyDark"
+]
+},
+"Toucan": {
+"main": "ToBlack",
+"dark": [
+"CoreSocket",
+"Pupil",
+"ToLeg",
+"ToOrange"
+],
+"light": [
+"Iris_f2f2ff",
+"SkyTip",
+"ToEyeRing",
+"ToRed",
+"ToWhite",
+"ToYellow"
+],
+"shade": []
+},
+"Hoatzin": {
+"main": "HzMaroon",
+"dark": [
+"BkBrow",
+"BkLeg",
+"CoreSocket",
+"Pupil"
+],
+"light": [
+"HzBlue",
+"HzBuff",
+"HzRust",
+"SkyTip"
+],
+"shade": [
+"HzDark"
+]
+},
+"Cassowary": {
+"main": "CsBlack",
+"dark": [
+"BkBrow",
+"CoreSocket",
+"CsBill",
+"CsGrey",
+"Pupil"
+],
+"light": [
+"CsBlue",
+"CsCasque",
+"CsRed",
+"Iris_f2bf33",
+"SkyTip"
+],
+"shade": []
+},
+"Shoebill": {
+"main": "SbGrey",
+"dark": [
+"CoreSocket",
+"Pupil",
+"SbHorn",
+"SbHornDark",
+"SbLeg"
+],
+"light": [
+"Iris_f4ed99",
+"SkyTip"
+],
+"shade": [
+"SbGreyDark"
+]
+},
+"Seagull": {
+"main": "SgWhite",
+"dark": [
+"CoreSocket",
+"Pupil",
+"SgOrange",
+"SgRed"
+],
+"light": [
+"SkyTip"
+],
+"shade": [
+"SgGrey",
+"SgGreyDark"
+]
+},
+"FlyingSquid": {
+"main": "FsRed",
+"dark": [
+"CoreSocket",
+"FsSpot",
+"Pupil"
+],
+"light": [
+"FsCream",
+"FsPink",
+"Iris_ffea8c",
+"SkyTip"
+],
+"shade": [
+"FsRedDark"
+]
+},
+"Pelican": {
+"main": "PeBody",
+"dark": [
+"CoreSocket",
+"PeBill",
+"PeOrange",
+"PePouch",
+"PeTip",
+"Pupil"
+],
+"light": [
+"SkyTip"
+],
+"shade": [
+"PeBlack"
+]
+},
+"Oystercatcher": {
+"main": "OyBlack",
+"dark": [
+"BkBrow",
+"CoreSocket",
+"OyOrange",
+"OyPink",
+"Pupil"
+],
+"light": [
+"Iris_f4190c",
+"OyWhite",
+"SkyTip"
+],
+"shade": []
+},
+"FlyingFish": {
+"main": "FfOrange",
+"dark": [
+"CoreSocket",
+"FfBrow",
+"FfOrangeDark",
+"Pupil"
+],
+"light": [
+"FfCream",
+"Iris_fff27f",
+"SkyTip"
+],
+"shade": [
+"FfMagenta"
+]
+},
+"Frigatebird": {
+"main": "FgBlack",
+"dark": [
+"BkBrow",
+"CoreSocket",
+"FgBill",
+"FgLeg",
+"Pupil"
+],
+"light": [
+"Iris_e0e0ef",
+"SkyTip"
+],
+"shade": []
+},
+"Cardinal": {
+"main": "CaRed",
+"dark": [
+"CaLeg",
+"CoreSocket",
+"Pupil"
+],
+"light": [
+"CaOrange",
+"Iris_ffd14c",
+"SkyTip"
+],
+"shade": [
+"CaBlack"
+]
+},
+"Vulture": {
+"main": "VuDark",
+"dark": [
+"CoreSocket",
+"Pupil",
+"VuBeak",
+"VuBrown",
+"VuLeg"
+],
+"light": [
+"Iris_bf3319",
+"SkyTip",
+"VuPink",
+"VuWhite"
+],
+"shade": []
+},
+"GroundHornbill": {
+"main": "GhBlack",
+"dark": [
+"BkBrow",
+"CoreSocket",
+"GhBill",
+"Pupil"
+],
+"light": [
+"GhSheen",
+"GhWhite",
+"Iris_f4e599",
+"SkyTip"
+],
+"shade": []
+},
+"Roller": {
+"main": "RlTurquoise",
+"dark": [
+"BkBrow",
+"BkLeg",
+"CoreSocket",
+"Iris_663819",
+"Pupil",
+"RlBill"
+],
+"light": [
+"RlWhite",
+"SkyTip"
+],
+"shade": [
+"RlRoyal"
+]
+}
+}

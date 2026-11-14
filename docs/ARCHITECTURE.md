@@ -68,7 +68,7 @@ HMG/
    │  ├─ Modules/           Ui, Cutscene, Sfx, HeadLook, OrbLook, SwingAnimator, SwingData (generated), BatSwing
    │  └─ PitcherVisuals/    how the retired "throw" pitcher looks when it throws
    └─ shared/   → ReplicatedStorage.Shared (Folder)
-      ├─ Remotes, Types, HookTypes, Formulas, Fusing, Signal, Assets, UiTheme, Tips
+      ├─ Remotes, Types, HookTypes, Formulas, Fusing, LauncherLook, Signal, Assets, UiTheme, Tips
       ├─ HitZone, HomeZone, RingZone, BatPose, BatBack (generated)
       ├─ CreatureLook, CreatureAnimator, CreatureAnims/Griffin (generated)
       └─ Config/            Tuning, Biomes, Rarities, Creatures
@@ -122,10 +122,10 @@ LandingService.Resolve: on-land handlers (none registered) may push it further
   plays: the off hand tosses the ball, the batter loads and swings, and the ball meets the bat.
   Contact plays the crack, sparks, dust, shockwave, camera punch and a short screen shake that is
   harder the bigger the swing, and starts the hit-stop. The swing grows with Lob Power
-  (`Fungo.TIERS`: pop, solid from 50, crush from 500, blast from 5,000, launch from 45,000), and
+  (`Fungo.TIERS`: pop, solid from 50, crush from 500, blast from 5,000, launch from 36,000, the cliff), and
   the orb's base trail gets longer, wider and brighter with Lob Power. Visual and audio only.
-- **Distance is by reach.** Reach is Lob Power times the launcher's multiplier
-  (`Formulas.reach`). `Tuning.Reach.BIOMES[i]` is the reach that lands exactly at biome i's start
+- **Distance is by reach.** Reach is Lob Power alone (`Formulas.reach`; Nov 12, launchers
+  are looks). `Tuning.Reach.BIOMES[i]` is the reach that lands exactly at biome i's start
   and `Reach.CLIFF` the reach that lands at the closing cliff; between two of them the distance
   is a straight line, rounded down (`Formulas.distanceAt`). Nothing lands past the cliff. The
   table is in section 7.
@@ -136,8 +136,8 @@ LandingService.Resolve: on-land handlers (none registered) may push it further
   result comes. While it flies a readout shows the distance and the Luck there; a banner shows
   each biome's emoji, name and Luck as the orb crosses into it (NEW! the first time).
 - **Landing.** The landing shows its distance, with "NEW RECORD!" in gold when it beats your best.
-  The camera holds on it for `Reveal.SHORT` (1s), or plays the POV catch when the landing caught
-  something (below).
+  The camera plays the POV catch (below); a landing that can't catch (full hands, the lob before
+  the first catch) is held for `Reveal.EMPTY` (1s).
 - **Ball-cam.** Hold on the batter for `Fungo.CAMERA_BEAT` (0.25s, so the follow-through is seen),
   glide onto the ball over `CAMERA_GLIDE` (0.3s), follow, hold on the landing, then swoop back
   (0.35s) or fade-cut back past 250 studs. The camera comes back behind the batter where they
@@ -154,13 +154,13 @@ LandingService.Resolve: on-land handlers (none registered) may push it further
   The first catch is guaranteed on lob 2. Re-measure after any change to Reach, Flight, Camera,
   Fungo, Reveal or the map's `BiomeStarts`.
 
-- **The POV catch.** On the final landing the server rolls a catch (`Catch.CHANCE` 25%, a
-  per-session pity on the 8th lob in a row without one, and a player's first catch guaranteed on
-  lob `Catch.FIRST_ON_HIT`, always a Common or an Uncommon). The rarity comes from
+- **The POV catch.** Every final landing is a catch (Nov 12; the 25% roll and its pity are gone). A
+  player's first catch comes on lob `Catch.FIRST_ON_HIT` and is always a Common or an Uncommon;
+  the lob before it catches nothing. The rarity comes from
   `Formulas.rarityWeights`: Luck rises with distance, from 1 on the pad to `LUCK_CAP` (8) at the
   cliff, times the orb tier's Luck, and multiplies the weights of Rare and up. A Mythic pity
   (`MYTHIC_PITY` 700, save `mythicDry`) makes a catch a Mythic when the 699 catches before it
-  were not. With full hands a landing catches nothing and the pity counts wait; the lob is
+  were not. With full hands a landing catches nothing and the Mythic pity waits; the lob is
   never blocked. The landing hold then becomes the creature's view, live in the real scene: it
   flies down and lands near the orb, looks one way, pauses, looks the other, spots the orb, then
   steps in toward it while the orb flashes white with each step; the orb bangs its light into its
@@ -172,7 +172,26 @@ LandingService.Resolve: on-land handlers (none registered) may push it further
   "CAUGHT!", then a shot of the batter with the glove hand raised as the orb drops into it,
   shakes and goes into a hand slot (`Tuning.Orbag` timings; the server times the cycle with
   `Formulas.receiveTime`). A tap skips.
-- **Hand slots.** A row of tiles at the bottom centre, one for each orb not opened and each
+- **The Backpack (Nov 13; replaces the hand slots below).** Drawn by Satchel (`ReplicatedStorage.Packages.satchel`, from
+  `src/vendor`, with TopbarPlus for its backpack button; started in `client/init.client.luau`): a
+  copy of Roblox's backpack with a top bar button, 10 slots on PC and 6 on phones, the rest in its
+  inventory (the button or `). `HandController` hides it with `Satchel:SetBackpackEnabled`;
+  `Modules/Cutscene` disables its ScreenGuis (`BackpackGui`, `TopbarStandard`, `TopbarCentered`).
+  Roblox's own Backpack CoreGui stays off. The Settings gear is a TopbarPlus icon too (`SettingsController`),
+  right after the backpack button; it opens our own Settings menu (`Ui.panel`), unchanged. `Services/ToolService` mirrors the save
+  into native Tools in `player.Backpack` on every change of `orbag`, `creatures` or `launcher`, on
+  load and on every spawn: slot 1 the launcher (`Kind="launcher"`, no handle, icon an `rbxthumb`
+  of its LauncherModels `AssetId`), then one Tool per orb (`Kind="orb"`, a Neon ball handle,
+  icon `Ui.OrbIcon.<rank>`) or unplaced creature (`Kind="creature"`, its CreatureLook model welded
+  to an invisible handle, capped at `Hands.HELD_MAX`, icon an `rbxthumb` of the model's `AssetId`).
+  Each item Tool carries `ItemId`, `Kind`, `Rank` and `Look`; an opened orb's Tool is re-dressed in
+  place so it keeps its slot. The server trusts no Tool: `OpenOrb`, `PlaceCreature` and
+  `FuseCreatures` check the save. `BatService` draws the bat only while the launcher Tool is held.
+  The client (`HandController`) equips the launcher on the pad or a ring stand and puts it away
+  when you step off, hides the hotbar during a lob, and equips a new creature when it arrives.
+  Opening and fusing are one ProximityPrompt on the player (`CloudPrompt`, hold `Prompts.OPEN` or
+  `FUSE`); upgrades and the stall hold `Prompts.UPGRADE` and `STALL`.
+- **Hand slots (before Nov 13).** A row of tiles at the bottom centre, one for each orb not opened and each
   creature not placed, shown only while you carry something and hidden during a lob. Everyone has
   `Hands.START` (3) slots; `Formulas.handCap` returns that for every save, since no pass exists
   yet. A tap on a slot opens a card: an orb says to open it at the Reveal Cloud; a creature has
@@ -205,7 +224,7 @@ LandingService.Resolve: on-land handlers (none registered) may push it further
   earned its first Cash, each lob pays `Cash.STARTER_PER_LOB` (5). A creature sells for
   `Cash.SELL_SECONDS` (120) of its Cash; Mythics and locked creatures can't be sold.
 - **Upgrades.** Four ladders in `Tuning`, bought with Cash through `BuyUpgrade`, any affordable
-  tier above your own at that tier's own price: launchers (the multiplier on reach) and orbs (the
+  tier above your own at that tier's own price: launchers (looks only) and orbs (the
   multiplier on Luck) in the Shop menu, Lob Ring tiers at the ring's Upgrade prompt, home slots
   at the home's "Upgrade home" prompt.
 - **The Lob Rings.** While the owner of a home stands on its stand (in front of the fence, within
@@ -257,7 +276,8 @@ LandingService.Resolve: on-land handlers (none registered) may push it further
 | Services/StatService | The Power multiplier per hit (`Formulas.multiplier`: only the pitcher's bonus, which is 1 for Fungo). The launcher multiplies reach, not Power gained. |
 | Services/SwingService | Handles `Swing`: refuses it unless the save is loaded and the batter is on the launch pad (`HitZone.clamp`, `PAD_MARGIN` + 8 studs), asks PitchService, adds Power, makes the first flight segment from `Formulas.distance(power, save)`, runs LandingService, queues the next cycle, updates lifetime stats, the weekly best (`LeaderboardService.ReportLob`), funnel steps and `highestBiome`, pays the starter Cash, fires `HitResult` to the batter and `OtherHit` to every other player. |
 | Services/LandingService | **On-land hook and catch phase.** Runs each handler (it may push the ball further, never back), then the catcher on the final landing, then fires `Landed`. A failing handler or catcher never stops the hit. No handler is registered today; CatchService is the catcher. |
-| Services/CatchService | **The catch phase** (`LandingService.SetCatcher`): no catch while hands are full (`Formulas.handCount` against `handCap`); the first-catch guarantee (Common or Uncommon); the 25% roll with the per-session pity; the rarity from `Formulas.rarityWeights(distance, save)`; the Mythic pity (`mythicDry`); `lifetime.catches`. Each catch becomes an orb in `orbag` (id from `nextOrbId`, with `odds`, the X of its "1 in X", when it was a lucky one, and `pity` for a Mythic-pity orb) and reports its odds to `LeaderboardService.ReportCatch`. |
+| Services/CatchService | **The catch phase** (`LandingService.SetCatcher`): no catch while hands are full (`Formulas.handCount` against `handCap`); the first-catch rule (Common or Uncommon, on lob 2); every other landing catches; the rarity from `Formulas.rarityWeights(distance, save)`; the Mythic pity (`mythicDry`); `lifetime.catches`. Each catch becomes an orb in `orbag` (id from `nextOrbId`, with `odds`, the X of its "1 in X", when it was a lucky one, and `pity` for a Mythic-pity orb) and reports its odds to `LeaderboardService.ReportCatch`. |
+| Services/ToolService | (Nov 13) The save mirrored into Roblox's Backpack: the launcher in slot 1, then a Tool per orb and per unplaced creature, re-dressed in place when an orb opens, destroyed when placed, fused or sold. `Unequip(player)`. Never trusted for a check. |
 | Services/CreatureService | Opening orbs and the creatures at home. `OpenOrb`: on the Reveal Cloud (`RevealCloud.RADIUS` + 4 studs), at most one per `MIN_GAP`; the oldest orb leaves `orbag`, its species is rolled here (`Creatures.catchable(rank)`, equally likely), it joins `creatures` (not placed), the Index (`index[species] += 1`) and pays Stardust; `OtherReveal` goes to everyone else. `PlaceCreature(id, x, z)`: the spot must be on your own home's floor (`HomeZone.floor`), you must stand inside your home (`HomeZone.inside`), and the home must have a free slot (`Formulas.homeSlots`). `SellCreature(id)`: in hand or at home, for `Formulas.sellPrice`; refuses locked creatures and Mythics. `LockCreature(id, locked)`. Every placed creature is a model in `Workspace.Homes` (CreatureLook) with the attributes `Owner`, `Rarity`, `Species`, `Lane` and `Spot`; clients move it. The first placed creature, and a save that loads with one, move the player's spawn home (`WorldService.RefreshSpawn`). |
 | Services/CashService | Cash from the creatures at home. Each second every placed creature earns `Formulas.creatureCash` into `homeCash`; standing on your home's Collect pad (`Cash.PAD_BACK` behind the front fence, `PAD_RADIUS`; checked every 0.2s) moves it to `cash`. On load, the time since `lastOnline` (up to `Cash.OFFLINE_CAP`) is paid into `homeCash`. Until `lifetime.homeCashEarned` is above 0, each lob pays `Cash.STARTER_PER_LOB` (`LobPaid`, from SwingService; `HitResult.cashGained`). |
 | Services/UpgradeService | `BuyUpgrade(kind, tier)` for the four ladders (`launcher`, `orb`, `ring`, `home` → save keys `launcher`, `orb`, `ring`, `homeTier`). Checks the kind, that the tier is a whole number above your own and exists, the Cash, and a 0.2s gap between purchases; takes the Cash and sets the tier. It does not check where you stand. |
@@ -285,12 +305,12 @@ LandingService.Resolve: on-land handlers (none registered) may push it further
 | Controllers/OthersController | Other players' lobs, from `OtherHit`: their toss ball from the glove hand onto the bat, the crack (from where they stand, quieter) and sparks at contact, and the flight down their lane (`BallController.LaunchOther`). One RenderStepped while a toss is in the air, none otherwise. |
 | Controllers/CameraController | The ball-cam: beat, glide, follow, hold, return. Sends `Ready` when the hold is skipped or the result came too late. Fires `RevealStarted` / `RevealEnded`, `Caught` and `Receive` (the two shots a catch adds) and `Back`; `SetRevealCamera` lets the catch view set the shot. `IsActive`, `SkipReveal`. |
 | Controllers/CatchController | The POV catch: the landing hold becomes a scripted shot through the creature's eyes, timed by `Formulas.catchBeats` (the server times the next ball by the same total). Rarity vignette throughout. A tap skips (`CameraController.SkipReveal`). |
-| Controllers/HandController | The catch signal, the orb's return and the hand slots. After a catch's hold a beam in the rarity's colour rises from the landing with "CAUGHT!"; then the return shot: the orb drops into the raised glove hand, shakes, and flies into its hand slot. Hand slots (gui `Hands`): one tile for each orb not opened and each creature not placed, rim in the rarity's colour, shown only while you carry something and hidden during a lob. A slot does one thing: a tap (or its number key, 1 to 7) holds what's in it in your hand, one at a time, shown over the hand (the orb, or the creature made small); a second tap puts it away. `PlaceId()` is the held creature and `HeldOrb()` the held orb, both read by RevealController. No card, no selling here. With full hands a line says what to do and "OPEN YOUR ORBS" bobs over the Reveal Cloud while an orb is among them. `Conceal(id)` keeps a slot showing its orb while it opens; `Arrive(id)` turns it into the creature. `Arrive` also holds the new creature. |
-| Controllers/RevealController | Opening orbs and placing creatures. On the Reveal Cloud with an orb, its own "Open Orb" button at the bottom of the screen (E too; no world prompt). Each press calls `OpenOrb` and plays the scene by rarity (`RevealCloud.PACE`) inside `Modules/Cutscene`, with the reveal ladder from Epic up (tint and wind, the low camera and the signature pose; dusk and a shaft of light for a Legendary; near night, a silence and a flight lap for a Mythic). The card reads "NEW CREATURE!" or "ANOTHER ONE!" with the Stardust paid. Then the creature comes to you and `HandController.Arrive` turns its slot into it; there is no flight home. A real model plays its `Signature` or `Idle` clip (CreatureAnimator); a stand-in hops and flaps. `OnTap`: while you stand inside your own home, a tap places the creature you hold (`PlaceCreature`); nothing held, nothing placed. The Reveal Cloud opens the held orb if you hold one (`OpenOrb(id)`), else the oldest. Everyone else sees an opening from the world (`OtherReveal`): the orb, the charge, the crack, and the creature under a "<name> got a <creature>!" sign going to the opener. |
+| Controllers/HandController | (Nov 13: the slot row, number keys and the held model over the shoulder are gone; what you hold is the Tool on the character, the hotbar is Roblox's Backpack, see ToolService. `PlaceId()`/`HeldOrb()` read the held Tool; the launcher equips itself on the pad and ring stands; `Conceal`/`Hide` are no-ops; `Arrive(id)` equips the new creature's Tool.) The catch signal, the orb's return and the hand slots. After a catch's hold a beam in the rarity's colour rises from the landing with "CAUGHT!"; then the return shot: the orb drops into the raised glove hand, shakes, and flies into its hand slot. Hand slots (gui `Hands`): one tile for each orb not opened and each creature not placed, rim in the rarity's colour, shown only while you carry something and hidden during a lob. A slot does one thing: a tap (or its number key, 1 to 7) holds what's in it in your hand, one at a time, shown over the hand (the orb, or the creature made small); a second tap puts it away. `PlaceId()` is the held creature and `HeldOrb()` the held orb, both read by RevealController. No card, no selling here. With full hands a line says what to do and "OPEN YOUR ORBS" bobs over the Reveal Cloud while an orb is among them. `Conceal(id)` keeps a slot showing its orb while it opens; `Arrive(id)` turns it into the creature. `Arrive` also holds the new creature. |
+| Controllers/RevealController | (Nov 13: the Open Orb and Fuse buttons and the E key are replaced by one native hold prompt, `CloudPrompt`, on the player.) Opening orbs and placing creatures. On the Reveal Cloud with an orb, its own "Open Orb" button at the bottom of the screen (E too; no world prompt). Each press calls `OpenOrb` and plays the scene by rarity (`RevealCloud.PACE`) inside `Modules/Cutscene`, with the reveal ladder from Epic up (tint and wind, the low camera and the signature pose; dusk and a shaft of light for a Legendary; near night, a silence and a flight lap for a Mythic). The card reads "NEW CREATURE!" or "ANOTHER ONE!" with the Stardust paid. Then the creature comes to you and `HandController.Arrive` turns its slot into it; there is no flight home. A real model plays its `Signature` or `Idle` clip (CreatureAnimator); a stand-in hops and flaps. `OnTap`: while you stand inside your own home, a tap places the creature you hold (`PlaceCreature`); nothing held, nothing placed. The Reveal Cloud opens the held orb if you hold one (`OpenOrb(id)`), else the oldest. Everyone else sees an opening from the world (`OtherReveal`): the orb, the charge, the crack, and the creature under a "<name> got a <creature>!" sign going to the opener. |
 | Controllers/HomeController | Moves the creatures in every home (the models in `Workspace.Homes`), each client on its own, by movement type on fixed loops inside the fence: walkers strut a small loop with pauses, hybrids walk and now and then take off, hover and settle, fliers circle above the home, drifters drift a slow loop. A real model (attribute `Skinned`) is posed from its `CreatureAnims` data; a stand-in flaps its wing blocks. One Heartbeat; creatures within 90 studs of the camera move every frame, farther ones about seven times a second. Skips other players' creatures when the save's `settings.hideOthers` is on. |
 | Controllers/HudController | The HUD (gui `Hud`): Lob Power, Stardust and Cash stacked at the bottom left, as words and numbers, counting up when they change, with a "+N" off Stardust and Cash. The Index and Shop buttons on the left and Creatures on the right (art from `Assets` when its id is set, else a navy tile with the word); they only fire `IndexPressed`, `ShopPressed`, `CreaturesPressed`. Sets `Ui.Quiet` (true during a lob's ball-cam or a cutscene), so toasts and tips wait. |
 | Controllers/ShopController | The Shop menu: a Launchers shelf and an Orbs shelf, each tier with its gain and its price; any tier you can afford can be bought (`BuyUpgrade`). It opens from the HUD's Shop button and from a "Shop" prompt at the blue stall. A "New launcher: <name>!" toast with a Shop button when Cash first covers a better launcher. At your own home, an "Upgrade home" prompt buys the biggest home tier you can afford. |
-| Controllers/CollectionController | The Creatures menu (the feather): every creature you have, at home or in hand, best earner first, with Lock and Sell (Sell asks "Sure?"); with a full home the lowest earners are marked. The Index (the book): a page per biome and a Hidden page; a revealed creature shows its name, colours and count, the rest are "???" on the rarity's colour; each card says whether its Golden is found; counts for the page and the book. The Ranks menu (a button on the Creatures menu): Most Creatures and Top Cash, the top five of each and where you stand (`GetRanks`). |
+| Controllers/CollectionController | The Creatures menu (the feather): every creature you have, at home or in hand, best earner first, with Lock and Sell (Sell asks "Sure?"); with a full home the lowest earners are marked. The Index (the book): a page per biome and a Hidden page; every creature shows from the start, five tiles to a row: its real model (`CreatureLook.build` in a ViewportFrame, framed to its bounding box), blacked out under a "?" until revealed, then in colour with its name and count, a star for an owned Golden and a diamond for an owned Diamond; counts for the page and the book. Pictures are built once (two a frame the first time the Index opens) and kept; the Creatures menu shows the same pictures, one per creature owned, in its layer. The Ranks menu (a button on the Creatures menu): Most Creatures and Top Cash, the top five of each and where you stand (`GetRanks`). |
 | Controllers/LobRingController | Draws the Lob Rings from the `Workspace.LobRings.Lane_<n>` attributes: the orb's beat for every home, your own character's swing on your beat (SwingAnimator), "+N Lob Power" on `RingHit`, the glow and its "x2" button on your own ring (`RingTap`), a sign over each ring ("Lob Rings", the ring's name and tier, or the doubled hits left), and at your own stand an Upgrade prompt that buys the best ring you can afford (`BuyUpgrade`). One Heartbeat, only while somebody trains. |
 | Controllers/TipsController | The first-session tips (`shared/Tips`), one at a time near the top of the screen, each once per save (`TipSeen`). A tap moves a tip on and still does what it does; tips wait while `Ui.Quiet()`. It watches the first catch, the first creature in hand and full hands itself; the cloud, the Index and the rings call `Show`. |
 | Controllers/ProgressController | What a lob says while it flies: a readout of the distance and the Luck there; the landing's distance and "NEW RECORD!" when it beats your best; and a banner with each biome's emoji, name and Luck as the orb crosses into it, marked NEW! the first time. (Lob Power is on the HUD.) |
@@ -446,11 +466,11 @@ SwingService's pad slack, HomeZone's slack, HomeController's distances).
 | `Data` | Autosave period, load timeout, how long before a failed load kicks. |
 | `Pitch` | Default pitcher, toss grace and hold, the retired machine's timing. |
 | `Power` | `PER_HIT` = 1, before multipliers. |
-| `Reach` | `BIOMES` = 0; 10; 102; 700; 12,500; 55,500 (the reach that lands at each biome's start) and `CLIFF` = 182,000. |
+| `Reach` | `BIOMES` = 0; 8; 60; 370; 4,000; 13,500 (the Power that lands at each biome's start) and `CLIFF` = 36,000 (Nov 13, rescaled to Power). |
 | `BiomeStarts`, `LANE_END` | Each biome's floor edge on the island map, in studs from the hit line, at the map's 1.25x scale; the closing cliff at 2,277. |
-| `Launchers` | Seven tiers, the multiplier on reach: x1, 1.25, 1.6, 2, 2.5, 3.2, 4 for 0; 300; 7,000; 85,000; 2.6M; 9.3M; 25M Cash. Placeholder names (Twig to Sky Launcher). |
+| `Launchers` | Eight tiers, looks only (Nov 12, built Nov 13): Spikeheart 0; Bloombat 300; Curseblade 7,000; Icespire 84,000; Tidepike 2.4M; Emberclub 7.6M; Stormclub 16M; Starcore 40M (placeholder) Cash. `LauncherLook.KEYS` maps a tier to its model. |
 | `Orbs` | Six tiers, the multiplier on Luck: x1, 1.15, 1.3, 1.5, 1.75, 2 for 0; 2,500; 60,000; 530,000; 4.4M; 18M Cash. Placeholder names (Plain to Star Orb). |
-| `Rings` | Six tiers, Lob Power a hit: 1, 2, 3, 5, 8, 13 for 0; 2,500; 38,000; 345,000; 3.7M; 16M Cash (Leafy, Fluffy, Splashy, Whirly, Sparkly, Starry Ring). |
+| `Rings` | Six tiers, Lob Power a hit: 1, 2, 3, 5, 8, 13 for 0; 9,500; 122,000; 2.7M; 11M; 29M Cash (Nov 13) (Leafy, Fluffy, Splashy, Whirly, Sparkly, Starry Ring). |
 | `HomeTiers` | Six tiers, creature slots: 10 to 15 for 0; 10,000; 150,000; 2.6M; 8.5M; 18M Cash. |
 | `Stardust` | Paid per orb opened, by rank: 2, 5, 15, 40, 120, 400. |
 | `World` | Lanes and homes (5, 15.2 studs apart, so the zone is 76 wide), strike height, the hit zone (the hub's launch zone, Z 3 to 16.5, whose front edge is the hit line) and `PAD_MARGIN` (2: how far off the zone a tap still lobs, and where the bat comes out). `WALK_SPEED` 22 (Roblox's default 16). |
@@ -458,14 +478,15 @@ SwingService's pad slack, HomeZone's slack, HomeController's distances).
 | `Flight` | Air time, arc height (an eighth of the distance, up to 120 studs), linger time, trail, ball cap. Client visuals only. |
 | `Camera` | Ball-cam framing, slow motion, return and cut. The server times the cycle from these. |
 | `Swing` | The simple bat swing's timing. |
-| `Fungo` | Contact time, camera beat and glide, animation ids, and the five Power tiers' look and sound (from 0, 50, 500, 5,000 and 45,000 Lob Power). |
-| `Catch` | Chance 25%, pity 8, the first catch on lob 2, rarity weights 60 / 25 / 10 / 4 / 0.5 / 0.05, Luck multiplying Rare and up, `LUCK_PER_STUD` 7 / 2,277 with `LUCK_CAP` 8, `MYTHIC_PITY` 700, the full POV from Rare. |
-| `Hands` | Hand slots: 3 to start, 7 at most. Orbs not opened plus creatures not placed fill them. |
+| `Fungo` | Contact time, camera beat and glide, animation ids, and the five Power tiers' look and sound (from 0, 50, 500, 5,000 and 36,000 Lob Power). |
+| `Catch` | Every landing catches; the first catch on lob 2, rarity weights 66.5 / 27.7 / 4 / 1.6 / 0.2 / 0.02 (Nov 13), Luck multiplying Rare and up, `LUCK_PER_STUD` 7 / 2,277 with `LUCK_CAP` 8, `MYTHIC_PITY` 1,050, `BIOME_LEAN` 0.5 (half of all orbs open as their landing biome's own), the full POV from Rare. |
+| `Hands` | (Nov 13) 9 to start and at most (the launcher plus 9 fills the 10-slot PC hotbar); `HELD_MAX` 7.5 studs, the biggest a held creature shows. Orbs not opened plus creatures not placed fill them. |
+| `Prompts` | (Nov 13) Hold times of the native prompts: open 0.8s, fuse 1.0s, upgrade 0.7s, stall 0.4s. |
 | `Orbag` | The orb's return (the name is the retired Orbag's): the signal 0.9s, the return shot 1.3s, and their parts. |
 | `RevealCloud` | The cloud's middle and radius (26 studs), the scene's pace for three rarity groups, the card time (1.8s), at most one orb opened a second. |
 | `Homes` | The five homes' floors (home n is lane n's: left edges from x -186, 80 apart, 52 wide, front fence at z -101, 40 deep), creatures 3 studs inside the fence. |
 | `Cash` | Cash a second by rarity (1, 3, 10, 35, 120, 400), `GOLDEN` x4, 2 hours offline, 5 starter Cash a lob, a sale pays 120 seconds, Mythics can't be sold, the Collect pad's place and radius. |
-| `Reveal` | The landing hold: 1s with no catch, the POV catch's pace (`LOOK`), 0.3s floor when skipped. `CATCH` and `FULL` are older fixed lengths that nothing reads now. |
+| `Reveal` | The landing hold: `EMPTY` 1s for a landing that can't catch (full hands, the first lob), the POV catch's pace (`LOOK`), 0.3s floor when skipped. `CATCH` and `FULL` are older fixed lengths that nothing reads now. |
 
 Where the biomes start (from the hit line, Z 16.5), the reach that lands there, and the Luck at
 that distance with the starting orb:
@@ -473,15 +494,15 @@ that distance with the starting orb:
 | Biome | Starts at | Reach | Luck |
 |---|---|---|---|
 | Meadow | 0 | 0 | x1.00 |
-| Windy Highlands | 190 | 10 | x1.58 |
-| Tundra | 440 | 102 | x2.35 |
-| Jungle Ruins | 752 | 700 | x3.31 |
-| Coral Reef | 1,127 | 12,500 | x4.46 |
-| Geyser Flats | 1,596 | 55,500 | x5.91 |
-| Closing cliff (lane end) | 2,277 | 182,000 | x8.00 |
+| Windy Highlands | 190 | 8 | x1.58 |
+| Tundra | 440 | 60 | x2.35 |
+| Jungle Ruins | 752 | 370 | x3.31 |
+| Coral Reef | 1,127 | 4,000 | x4.46 |
+| Geyser Flats | 1,596 | 13,500 | x5.91 |
+| Closing cliff (lane end) | 2,277 | 36,000 | x8.00 |
 
-With the starting launcher (x1) and Lob Power only from lobs, the reach is the number of lobs, so
-the first lob lands 19 studs out and lob 10 reaches the Windy Highlands.
+With Lob Power only from lobs, the reach is the number of lobs, so the first lob lands 23 studs out
+and lob 8 reaches the Windy Highlands.
 
 The numbers in `World`, `BiomeStarts`, `LANE_END`, `Homes` and `RingTraining` must match the map.
 If the map's scale changes, they all change with it ([MaP/EXPORT_SPEC.md](../MaP/EXPORT_SPEC.md)).
@@ -571,7 +592,6 @@ upper-body track just means the full-body swing plays while walking.
 - **Music.** The save has `settings.music`; nothing plays music.
 - **A settings menu.** `settings.sfx`, `lowGraphics` and `hideOthers` are read by the client, but
   no screen or remote changes them.
-- **The Index's completion reward**, and creature silhouettes in the Index.
 - **Real creature models.** The code shows a real model for any creature that has a Model of its
   name in `ReplicatedStorage.CreatureModels`, and animates it if `shared/CreatureAnims/<Name>`
   exists. Only the griffin has been through the pipeline (its FBX and its animation data are in
@@ -579,7 +599,7 @@ upper-body track just means the full-body swing plays while walking.
   placeholder.
 - **Home upgrades change only the slot count.** The home's width and its fence look don't change
   in code.
-- **Launcher and orb looks.** A tier changes the multiplier only; the names are placeholders.
+- **Orb looks.** An orb tier changes the multiplier only; the names are placeholders.
 - **Uploads.** The game's own 23 sounds, the Shop button art and the three stat icons have id 0
   in `shared/Assets`; `OrbHold`, `OrbCatch` and `Cheer` have no published id in
   `Fungo.ANIMATIONS`, so they play only in Studio.

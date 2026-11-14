@@ -1,6 +1,6 @@
 --!strict
 -- UpgradeService (Nov 10): the four upgrade ladders, bought with Cash (Tuning.Launchers, Orbs,
--- Rings, HomeTiers; one job each: distance, Luck, Lob Power a hit, creature slots).
+-- Rings, HomeTiers; one job each: the launcher's look, Luck, Lob Power a hit, creature slots).
 --   BuyUpgrade(kind, tier) -> { ok, err? }   kind: "launcher" | "orb" | "ring" | "home"
 -- Any tier above your own can be bought if you can afford it, skipping the ones between; the
 -- price is that tier's own. The server checks the kind, the tier and the Cash, takes the Cash
@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage.Shared
 local Remotes = require(Shared.Remotes)
 local Tuning = require(Shared.Config.Tuning)
+local LauncherLook = require(Shared.LauncherLook)
 
 local DataService = require(script.Parent.DataService)
 local FunnelService = require(script.Parent.FunnelService)
@@ -67,6 +68,15 @@ local function buy(player: Player, kind: unknown, tier: unknown): any
 		return tier
 	end)
 	FunnelService.Step(player, "upgrade")
+	if kind == "launcher" then
+		-- the new launcher goes into the hand at once, not on the next respawn (Nov 13)
+		local character = player.Character
+		local handle = character and character:FindFirstChild("Bat")
+		if handle and handle:IsA("BasePart") then
+			local barrel = character:FindFirstChild("BatBarrel")
+			LauncherLook.apply(handle, if barrel and barrel:IsA("BasePart") then barrel else nil, LauncherLook.keyFor(tier))
+		end
+	end
 	return { ok = true, tier = tier }
 end
 

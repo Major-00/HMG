@@ -291,12 +291,20 @@ local function placeBat(out: boolean)
 	SwingAnimator.SetBatOut(out)
 end
 
--- Draw on the pad, stow off it: checked each frame (a few comparisons), acted on only when it
--- changes. A swing in progress finishes before the stow.
+-- The launcher (slot 1 of Roblox's hotbar, Nov 13) is held: the bat is drawn; put away, it goes
+-- back on the back. HandController equips it by itself on the pad and on a Lob Ring stand.
+local function holdingLauncher(): boolean
+	local character = player.Character
+	local tool = character and character:FindFirstChildOfClass("Tool")
+	return tool ~= nil and tool:GetAttribute("Kind") == "launcher"
+end
+
+-- Draw while the launcher is held, stow otherwise: checked each frame (a few comparisons), acted
+-- on only when it changes. A swing in progress finishes before the stow.
 local function updateBat()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local want = humanoid ~= nil and humanoid.SeatPart == nil and humanoid.Health > 0 and (onPad() or onRingStand())
+	local want = humanoid ~= nil and humanoid.SeatPart == nil and humanoid.Health > 0 and holdingLauncher()
 	if want == batWant or (not want and os.clock() < busyUntil) then
 		return
 	end
@@ -608,6 +616,22 @@ function FungoController.Toss(): boolean
 			showPadHint() -- no hint at the Lob Rings: you're training, not lobbing
 		end
 		return false
+	end
+	if not holdingLauncher() then
+		-- on the pad with an orb or a creature in hand: the tap takes the launcher back out,
+		-- and the lob follows once it's drawn (the held tap below)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local backpack = player:FindFirstChildOfClass("Backpack")
+		if humanoid and backpack then
+			for _, tool in backpack:GetChildren() do
+				if tool:IsA("Tool") and tool:GetAttribute("Kind") == "launcher" then
+					humanoid:EquipTool(tool)
+					break
+				end
+			end
+		end
+		drawReadyAt = os.clock() + BatBack.DRAW_GRAB + 0.1
 	end
 	local readyAt = math.max(nextReadyAt, if batOut then 0 else drawReadyAt)
 	if now < readyAt then

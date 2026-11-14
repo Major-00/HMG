@@ -1,6 +1,7 @@
 --!strict
 -- RevealController (Nov 7): opening orbs at the Reveal Cloud, and placing new creatures at home.
---   * On the Reveal Cloud with orbs in your hand slots, an "Open Orb" button shows at the bottom
+--   * On the Reveal Cloud with orbs in your hotbar, Roblox's prompt shows beside you (Nov 13: hold
+--     E or press and hold until its ring fills; it was our own "Open Orb" button) at the bottom
 --     of the screen (our own: a world prompt hides whenever the cloud is off screen, which could
 --     strand a new player on a phone). E works too.
 --     Each press opens one orb (OpenOrb; the server checks you're on the cloud) as a scene, paced
@@ -20,6 +21,14 @@
 --     tapped if that's your home's floor, else just ahead of you (no aim needed). It's the one
 --     you hold in your hand (tap its hand slot; HandController.PlaceId). Nothing held, nothing placed.
 --     Anywhere else a tap is never taken for placing.
+--   * Fusing (Nov 12; rules in Shared/Fusing): carry three of the same creature (or the capstone's
+--     three) onto the cloud and the button reads "Fuse" instead, with what's coming over it
+--     ("3 Penguins → Golden Penguin · Hidden: 1 in 50"). The one you hold picks the trio; holding
+--     nothing, the first trio in your hands goes, unless you carry orbs (they open first). The
+--     server settles it (FuseCreatures) before the scene: the three rise off you, circle over
+--     the cloud, spin faster and shrink into dots in the coming colour (gold, ice blue, the next
+--     rarity's), which flicker into another colour on a hidden result; then the same crack as an
+--     orb and a "FUSED!" card, and the new creature comes to your hand.
 -- InputController asks OnTap first for every tap. No per-frame work except during the scene;
 -- the button is checked five times a second.
 --   RevealController.OnTap(position: Vector2?, viewport: boolean) -> true if the tap was used here
@@ -36,6 +45,7 @@ local Config = Shared:WaitForChild("Config")
 local CreatureLook = require(Shared:WaitForChild("CreatureLook"))
 local CreatureAnimator = require(Shared:WaitForChild("CreatureAnimator"))
 local Creatures = require(Config:WaitForChild("Creatures"))
+local Fusing = require(Shared:WaitForChild("Fusing"))
 local HitZone = require(Shared:WaitForChild("HitZone"))
 local HomeZone = require(Shared:WaitForChild("HomeZone"))
 local Rarities = require(Config:WaitForChild("Rarities"))
@@ -83,7 +93,11 @@ local nextCheck = 0
 -- the card is cut short. On the card, a tap closes it.
 local rushing = false
 local onCard = false
-local openButton: TextButton -- our own button (a ProximityPrompt hides when the cloud is off screen)
+-- Roblox's own prompt (Nov 13: testers wanted the hold ring that says "you're about to do this").
+-- It sits beside you, not on the cloud, so it never hides when the cloud is off screen.
+local cloudPrompt: ProximityPrompt? = nil
+local GOLD = Color3.fromRGB(255, 205, 70)
+local ICE = Color3.fromRGB(150, 220, 255)
 local placing = false -- a PlaceCreature call is on its way
 
 local function rarity(rank: number): any
@@ -143,7 +157,7 @@ local function unplaced(): { any }
 			end
 		end
 	end
-	-- only the one you hold in your hand can be set down (Nov 10): tap its hand slot first
+	-- only the one you hold in your hand can be set down (Nov 10): pick it in the hotbar first
 	local pick = HandController.PlaceId()
 	for _, c in list do
 		if c.id == pick then
@@ -179,37 +193,98 @@ local function wait(seconds: number)
 	coroutine.yield()
 end
 
--- You can open an orb while you stand on the cloud with one and nothing else is going on.
-local function canOpen(): boolean
-	local data = StateController.Get()
-	local count = if data and data.orbag then #data.orbag else 0
+local function onCloud(): boolean
 	local r = root()
-	if count == 0 or busy or r == nil or CameraController.IsActive() then
+	if busy or r == nil or CameraController.IsActive() then
 		return false
 	end
 	local c = Tuning.RevealCloud
 	return Vector2.new(r.Position.X - c.CENTER.X, r.Position.Z - c.CENTER.Z).Magnitude <= c.RADIUS
 end
 
--- The Open Orb button shows whenever you can open one, whichever way the camera faces.
+-- The trio in your hands that would fuse now, and what it makes: the one you hold picks it;
+-- holding an orb, nothing fuses; holding nothing, the first trio found (only if no orbs wait).
+local function fuseTrio(): ({ any }?, Fusing.Plan?)
+	local data = StateController.Get()
+	if data == nil or data.creatures == nil then
+		return nil, nil
+	end
+	local hands = {}
+	for _, c in data.creatures do
+		if c.x == nil then
+			table.insert(hands, c)
+		end
+	end
+	local pickId = HandController.PlaceId()
+	if pickId then
+		for _, c in hands do
+			if c.id == pickId then
+				local trio = Fusing.trio(hands, c)
+				return trio, if trio then (Fusing.plan(trio)) else nil
+			end
+		end
+		return nil, nil
+	end
+	if HandController.HeldOrb() or (data.orbag and #data.orbag > 0) then
+		return nil, nil
+	end
+	for _, c in hands do
+		local trio = Fusing.trio(hands, c)
+		if trio then
+			return trio, (Fusing.plan(trio))
+		end
+	end
+	return nil, nil
+end
+
+-- What the cloud's button does right now: "fuse", "open" or nil.
+local function mode(): string?
+	if not onCloud() then
+		return nil
+	end
+	if fuseTrio() then
+		return "fuse"
+	end
+	local data = StateController.Get()
+	return if data and data.orbag and #data.orbag > 0 then "open" else nil
+end
+
+-- the coming colour of a fuse: gold, ice blue, or the next rarity's
+local function comingColor(plan: Fusing.Plan): Color3
+	return if plan.kind == "golden" then GOLD elseif plan.kind == "diamond" then ICE else rarity(plan.rank).color
+end
+
+-- The prompt shows whenever you can open or fuse, whichever way the camera faces: hold E, or
+-- hold it on a phone, until its ring fills.
 local function step()
 	local now = os.clock()
 	if now < nextCheck then
 		return
 	end
 	nextCheck = now + CHECK
-	local show = canOpen()
-	if show ~= openButton.Visible then
-		openButton.Visible = show
-		if show then
+	local p = cloudPrompt
+	if p == nil or p.Parent == nil then
+		return
+	end
+	local m = mode()
+	local show = m ~= nil
+	if show ~= p.Enabled then
+		p.Enabled = show
+		if m == "open" then
 			TipsController.Show("open")
 		end
 	end
-	if show then
+	if m == "fuse" then
+		local _, plan = fuseTrio()
+		p.ActionText = "Fuse"
+		p.ObjectText = if plan then Fusing.preview(plan) else ""
+		p.HoldDuration = Tuning.Prompts.FUSE
+	elseif m == "open" then
 		local data = StateController.Get()
 		local count = if data then #data.orbag else 0
-		local key = if UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled then "  ·  E" else ""
-		openButton.Text = (if count > 1 then `Open Orb ({count})` else "Open Orb") .. key
+		p.ActionText = "Open Orb"
+		p.ObjectText = if count > 1 then `{count} orbs` else ""
+		p.HoldDuration = Tuning.Prompts.OPEN
 	end
 end
 
@@ -498,10 +573,15 @@ local function scene(creature: any, res: any)
 	local center = c.CENTER + Vector3.new(0, ORB_Y, 0)
 	local rank = creature.rank
 	local kind = Creatures.get(creature.species)
+	-- a fuse (res.fuse = { three, color, flicker? }): its three creatures take the orb's way in
+	local fuse = if type(res) == "table" then res.fuse else nil
+	local tint = if fuse then fuse.color else r.color
 	-- the burst and the entrance are in the creature's own colours: that's the payoff
 	local own = if kind then kind.color else r.color
 	local ownTip = if kind then kind.tip else r.color
-	if creature.golden then
+	if creature.diamond then
+		own, ownTip = Color3.fromRGB(150, 220, 255), Color3.fromRGB(255, 255, 255)
+	elseif creature.golden then
 		own, ownTip = Color3.fromRGB(255, 205, 70), Color3.fromRGB(255, 240, 170)
 	end
 	-- hold still for the cutscene part (your own character; the speeds come back at the crack)
@@ -553,7 +633,8 @@ local function scene(creature: any, res: any)
 			r0.Position + dir * 8 + Vector3.new(0, 3.4, 0)
 		)
 
-		-- the arm rises with the orb in it
+		-- the arm rises with the orb in it (not for a fuse: the three rise off you instead)
+		if not fuse then
 		SwingAnimator.OrbHold(true)
 		local h = character and (character:FindFirstChild("LeftHand") or character:FindFirstChild("Left Arm"))
 		local hand = if h and h:IsA("BasePart") then h else r0
@@ -568,8 +649,13 @@ local function scene(creature: any, res: any)
 		end)
 		wait(pc.hold)
 		holding:Disconnect()
-	else
+		end
+	elseif not fuse then
 		orb.Parent = workspace
+	end
+	if fuse then
+		orb.Color = Color3.new(1, 1, 1):Lerp(fuse.flicker or tint, 0.85)
+		light.Color = fuse.flicker or tint
 	end
 
 	local stopLook = HeadLook.Track(function() -- your head follows the orb up and over to the cloud
@@ -581,7 +667,90 @@ local function scene(creature: any, res: any)
 	local far = center + sideways * 15 - dir * 4 + Vector3.new(0, 0.5, 0)
 	local near = center + sideways * 7.5 - dir * 2 + Vector3.new(0, -0.6, 0)
 	local aim = center - Vector3.new(0, 0.6, 0)
-	do
+	if fuse then
+		-- The three rise off you, circle over the cloud, spin faster and shrink into dots glowing
+		-- in the coming colour; on a hidden result the dots flicker into its colour at the end.
+		local from = if r0 then r0.Position + Vector3.new(0, 1, 0) else center
+		local models, scales = {}, {}
+		for i, c in fuse.three do
+			local m = CreatureLook.build(c.species, c.golden, c.diamond)
+			local ext = m:GetExtentsSize()
+			local base = m:GetScale() * 4 / math.max(ext.X, ext.Y, ext.Z, 0.1) -- about 4 studs each
+			m:ScaleTo(base)
+			m:PivotTo(CFrame.new(from))
+			m.Parent = workspace
+			models[i], scales[i] = m, base
+		end
+		local dots = {}
+		for i = 1, 3 do
+			local d = Instance.new("Part")
+			d.Shape = Enum.PartType.Ball
+			d.Material = Enum.Material.Neon
+			d.Color = tint
+			d.Size = Vector3.one * 0.9
+			d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow = true, false, false, false, false
+			d.Transparency = 1
+			d.Parent = workspace
+			dots[i] = d
+		end
+		local seconds = pc.float + pc.charge * 0.6
+		local shotFrom = camera.CFrame
+		local shotTo = CFrame.lookAt(far, aim)
+		local t1 = os.clock()
+		local spin = 0
+		local last = t1
+		Sfx.play("zoom", 0.45, 0.8)
+		local hum = Sfx.loop("charge", 0.25)
+		local circling = RunService.RenderStepped:Connect(function()
+			local now = os.clock()
+			local a = math.clamp((now - t1) / seconds, 0, 1)
+			spin += (1.5 + 14 * a * a) * (now - last)
+			last = now
+			local e = a * a * (3 - 2 * a)
+			camera.CFrame = shotFrom:Lerp(shotTo, math.min(e * 1.6, 1))
+			if hum then
+				hum.PlaybackSpeed = 0.8 + 0.8 * a
+			end
+			local up = math.min(a / 0.3, 1)
+			local radius = 7 * (1 - math.max(a - 0.3, 0) / 0.7)
+			for i = 1, 3 do
+				local angle = spin + (i - 1) * math.pi * 2 / 3
+				local ring = center + Vector3.new(math.cos(angle) * radius, math.sin(now * 3 + i) * 0.4, math.sin(angle) * radius)
+				local at = from:Lerp(ring, up * up * (3 - 2 * up))
+				local m = models[i]
+				if a < 0.8 then
+					if m.Parent then
+						local ahead = Vector3.new(-math.sin(angle), 0, math.cos(angle))
+						m:ScaleTo(scales[i] * math.max(1 - 0.85 * math.max(a - 0.35, 0) / 0.45, 0.15))
+						m:PivotTo(CFrame.lookAt(at, at + ahead))
+					end
+				elseif m.Parent then
+					m:Destroy()
+				end
+				local d = dots[i]
+				d.Transparency = if a < 0.75 then 1 else 0
+				d.Position = at
+				if fuse.flicker and a > 0.85 then
+					d.Color = if math.floor(now * 14) % 2 == 0 or a > 0.97 then fuse.flicker else tint
+				end
+			end
+		end)
+		wait(seconds)
+		circling:Disconnect()
+		if hum then
+			hum:Destroy()
+		end
+		for i = 1, 3 do
+			models[i]:Destroy()
+			dots[i]:Destroy()
+		end
+		camera.CFrame = shotTo
+		orb.Size = Vector3.one * 0.5
+		orb.Position = center
+		orb.Parent = workspace
+		TweenService:Create(orb, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Size = Vector3.one * OrbLook.SHOW_SIZE }):Play()
+		Sfx.play("chime", 0.5, 1.3)
+	else
 		local from = orb.Position
 		local lift = from:Lerp(center, 0.5) + Vector3.new(0, 6, 0)
 		local shotFrom = camera.CFrame
@@ -609,11 +778,11 @@ local function scene(creature: any, res: any)
 	-- screen; the orb shakes harder and glows brighter, sparkles rush into it, a ring lights up
 	-- on the cloud under it, the picture dims around it and the camera starts to tremble.
 	local floor = floorY(center)
-	local ring = disc(Vector3.new(center.X, floor + 0.08, center.Z), 12, r.color)
+	local ring = disc(Vector3.new(center.X, floor + 0.08, center.Z), 12, tint)
 	ring.Transparency = 1
-	local field, emitter = chargeField(center, r.color)
+	local field, emitter = chargeField(center, tint)
 	local g = grade()
-	local charge = pc.charge
+	local charge = if fuse then pc.charge * 0.4 else pc.charge
 	TweenService:Create(g, TweenInfo.new(charge, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 		Brightness = -0.12,
 		Saturation = -0.35,
@@ -621,9 +790,9 @@ local function scene(creature: any, res: any)
 	-- the charge's shimmer speeds up and swells as it builds
 	local hum = Sfx.loop("charge", 0.2)
 	-- the ladder (Nov 10): each step up adds to the one below
-	skyFor(rank, r.color, charge * 0.8) -- Epic: the sky tints; Legendary: dusk; Mythic: near night
-	local stopWind = if rank >= 4 then wind(center, r.color) else nil
-	local light2 = if rank >= 5 then shaft(center, r.color, charge) else nil
+	skyFor(rank, tint, charge * 0.8) -- Epic: the sky tints; Legendary: dusk; Mythic: near night
+	local stopWind = if rank >= 4 then wind(center, tint) else nil
+	local light2 = if rank >= 5 then shaft(center, tint, charge) else nil
 	do
 		local t0 = os.clock()
 		local charging = RunService.RenderStepped:Connect(function()
@@ -675,7 +844,7 @@ local function scene(creature: any, res: any)
 	g.Brightness = 0.1
 	g.Saturation = 0.25
 	TweenService:Create(g, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0, Saturation = 0 }):Play()
-	local wave = disc(Vector3.new(center.X, floor + 0.1, center.Z), 4, r.color)
+	local wave = disc(Vector3.new(center.X, floor + 0.1, center.Z), 4, tint)
 	wave.Transparency = 0.1
 	TweenService:Create(wave, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		Size = Vector3.new(0.12, 70, 70),
@@ -701,7 +870,7 @@ local function scene(creature: any, res: any)
 	task.delay(0.3, orb.Destroy, orb)
 
 	-- The creature pops out, facing you.
-	local model = CreatureLook.build(creature.species, creature.golden)
+	local model = CreatureLook.build(creature.species, creature.golden, creature.diamond)
 	local feet = Vector3.new(c.CENTER.X, ORB_Y - 3, c.CENTER.Z)
 	local you = if r0 then r0.Position else camera.CFrame.Position
 	local look = Vector3.new(you.X, feet.Y, you.Z)
@@ -709,14 +878,15 @@ local function scene(creature: any, res: any)
 		look = feet + Vector3.zAxis
 	end
 	local base = CFrame.lookAt(feet, look)
-	model:ScaleTo(0.2)
+	local full = model:GetScale() -- its true size (ScaleTo is absolute, and a real model's true size isn't scale 1)
+	model:ScaleTo(full * 0.2)
 	model:PivotTo(base)
 	model.Parent = workspace
 	local grow = Instance.new("NumberValue")
 	grow.Value = 0.2
 	grow.Changed:Connect(function(v)
 		if model.Parent then
-			model:ScaleTo(math.max(v, 0.05))
+			model:ScaleTo(full * math.max(v, 0.05))
 		end
 	end)
 	TweenService:Create(grow, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Value = SHOW_SCALE }):Play()
@@ -804,12 +974,15 @@ local function scene(creature: any, res: any)
 	end
 
 	-- the card, while the creature shows off
-	cardTitle.TextColor3 = r.color
-	cardName.Text = Creatures.name(creature.species, creature.golden)
+	cardTitle.TextColor3 = if fuse and not res.hidden then tint else r.color
+	cardName.Text = Creatures.name(creature.species, creature.golden, creature.diamond)
 	local dust = if type(res) == "table" and type(res.stardust) == "number" then res.stardust else 0
 	cardRarity.Text = if dust > 0 then `{r.displayName}  ·  +{dust} Stardust` else r.displayName
 	cardRarity.TextColor3 = r.color
-	cardTitle.Text = if type(res) == "table" and res.isNew == false then "ANOTHER ONE!" else "NEW CREATURE!"
+	cardTitle.Text = if fuse and res.hidden then "HIDDEN CREATURE!"
+		elseif fuse then "FUSED!"
+		elseif type(res) == "table" and res.isNew == false then "ANOTHER ONE!"
+		else "NEW CREATURE!"
 	card.Visible = true
 	local scale = card:FindFirstChildOfClass("UIScale") :: UIScale
 	scale.Scale = 0.6
@@ -926,14 +1099,15 @@ local function otherReveal(info: any)
 			look = feet + Vector3.zAxis
 		end
 		local base = CFrame.lookAt(feet, look)
-		model:ScaleTo(0.2)
+		local full = model:GetScale() -- its true size (ScaleTo is absolute, and a real model's true size isn't scale 1)
+		model:ScaleTo(full * 0.2)
 		model:PivotTo(base)
 		model.Parent = workspace
 		local grow = Instance.new("NumberValue")
 		grow.Value = 0.2
 		grow.Changed:Connect(function(v)
 			if model.Parent then
-				model:ScaleTo(math.max(v, 0.05))
+				model:ScaleTo(full * math.max(v, 0.05))
 			end
 		end)
 		TweenService:Create(grow, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Value = SHOW_SCALE }):Play()
@@ -971,17 +1145,110 @@ local function otherReveal(info: any)
 	end)
 end
 
+-- After a failed scene: bars, sky, grade, camera and walking back to normal.
+local function recover()
+	rushing, onCard = false, false
+	skyBack(0.2)
+	Cutscene.End()
+	local g = Lighting:FindFirstChild("RevealGrade")
+	if g and g:IsA("ColorCorrectionEffect") then
+		g.Brightness, g.Saturation = 0, 0
+	end
+	workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = Tuning.World.WALK_SPEED
+		humanoid.JumpHeight = game:GetService("StarterPlayer").CharacterJumpHeight
+	end
+end
+
+local FUSE_TIPS: { [string]: string } = {
+	["not on the cloud"] = "Step onto the Reveal Cloud to fuse",
+	locked = "Unlock them in Creatures to fuse them",
+	["not in your hands"] = "Carry all three to fuse them",
+}
+
+local function fuse()
+	if busy then
+		return
+	end
+	local trio, plan = fuseTrio()
+	if trio == nil or plan == nil then
+		return
+	end
+	busy = true
+	if cloudPrompt then
+		cloudPrompt.Enabled = false
+	end
+	-- put away what you hold: the scene shows the three itself
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid:UnequipTools()
+	end
+	-- the result's slot stays hidden until it comes to your hand (its id is the next one)
+	local data = StateController.Get()
+	local nextId = if data and type(data.nextOrbId) == "number" then data.nextOrbId else nil
+	if nextId then
+		HandController.Hide(nextId)
+	end
+	local ids = {}
+	for _, c in trio do
+		table.insert(ids, c.id)
+	end
+	local ok, res = pcall(function()
+		return Remotes.Function("FuseCreatures"):InvokeServer(ids)
+	end)
+	if ok and type(res) == "table" and res.ok and type(res.creature) == "table" then
+		local id = res.creature.id
+		if id ~= nextId then
+			HandController.Hide(id)
+			if nextId then
+				HandController.Arrive(nextId)
+			end
+		end
+		res.fuse = {
+			three = trio,
+			color = comingColor(plan),
+			flicker = if res.hidden then rarity(res.creature.rank).color else nil,
+		}
+		local done, err = pcall(scene, res.creature, res)
+		if not done then
+			warn(`[RevealController] The fusing scene failed: {err}`)
+			HandController.Arrive(id)
+			recover()
+		end
+	else
+		local why = if ok and type(res) == "table" then FUSE_TIPS[res.err] else nil
+		if why then
+			showTip(why)
+		end
+		if nextId then
+			HandController.Arrive(nextId)
+		end
+	end
+	busy = false
+end
+
 local function open()
 	if busy then
 		return
 	end
 	busy = true
-	openButton.Visible = false
-	-- the orb that's about to open (the oldest): its slot keeps showing the orb until the
-	-- creature comes to your hand
+	if cloudPrompt then
+		cloudPrompt.Enabled = false
+	end
+	-- the orb that's about to open: the one you hold, else the oldest
 	local data = StateController.Get()
 	local first = data and data.orbag and data.orbag[1]
 	local orbId = HandController.HeldOrb() or (if type(first) == "table" then first.id else nil)
+	-- put it away: the scene shows the orb itself, and its Tool turns into the creature
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid:UnequipTools()
+	end
 	if orbId then
 		HandController.Conceal(orbId)
 	end
@@ -993,20 +1260,7 @@ local function open()
 		if not done then
 			warn(`[RevealController] The opening scene failed: {err}`)
 			HandController.Arrive(res.creature.id)
-			rushing, onCard = false, false
-			skyBack(0.2)
-			Cutscene.End()
-			local g = Lighting:FindFirstChild("RevealGrade")
-			if g and g:IsA("ColorCorrectionEffect") then
-				g.Brightness, g.Saturation = 0, 0
-			end
-			workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
-			local character = player.Character
-			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-			if humanoid then
-				humanoid.WalkSpeed = Tuning.World.WALK_SPEED
-				humanoid.JumpHeight = game:GetService("StarterPlayer").CharacterJumpHeight
-			end
+			recover()
 		end
 	elseif ok and type(res) == "table" and res.err == "not on the cloud" then
 		showTip("Step onto the Reveal Cloud to open it")
@@ -1056,7 +1310,7 @@ function RevealController.OnTap(position: Vector2?, viewport: boolean): boolean
 		if data and r0 and type(lane0) == "number" and HomeZone.inside(lane0, r0.Position) then
 			for _, c in data.creatures or {} do
 				if c.x == nil then
-					showTip("Tap a hand slot to hold a creature, then tap your home")
+					showTip("Pick a creature from your hotbar, then tap your home")
 					break
 				end
 			end
@@ -1142,24 +1396,43 @@ local function build()
 	flash.Parent = flashGui
 	flashGui.Parent = player:WaitForChild("PlayerGui")
 
-	-- the Open Orb button: bottom centre, over the hand slots, only while you can open one
-	openButton = Ui.button(gui, "Open Orb", UiTheme.Color.Navy)
-	Ui.stroke(openButton, UiTheme.Color.Accent, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	openButton.Name = "OpenOrb"
-	openButton.AnchorPoint = Vector2.new(0.5, 1)
-	openButton.Position = UDim2.new(0.5, 0, 1, -92)
-	openButton.Size = UDim2.fromOffset(200, 44)
-	openButton.Visible = false
-	openButton.Activated:Connect(function()
-		if canOpen() then
+	-- the prompt (Roblox's own, with its hold ring), on an attachment beside you, made again with
+	-- every new character
+	local function press()
+		local m = mode()
+		if m == "fuse" then
+			task.spawn(fuse)
+		elseif m == "open" then
 			task.spawn(open)
 		end
-	end)
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.E and canOpen() then
-			task.spawn(open)
+	end
+	local function makePrompt(character: Model)
+		local r = character:WaitForChild("HumanoidRootPart", 10)
+		if r == nil then
+			return
 		end
+		local at = Instance.new("Attachment")
+		at.Name = "CloudPromptAt"
+		at.Position = Vector3.new(1.6, 0.6, -1.2) -- in front, by the right hand
+		at.Parent = r
+		local p = Instance.new("ProximityPrompt")
+		p.Name = "CloudPrompt"
+		p.ActionText = "Open Orb"
+		p.KeyboardKeyCode = Enum.KeyCode.E
+		p.HoldDuration = Tuning.Prompts.OPEN
+		p.MaxActivationDistance = 12
+		p.RequiresLineOfSight = false
+		p.Enabled = false
+		p.Parent = at
+		p.Triggered:Connect(press)
+		cloudPrompt = p
+	end
+	player.CharacterAdded:Connect(function(character)
+		task.spawn(makePrompt, character)
 	end)
+	if player.Character then
+		task.spawn(makePrompt, player.Character)
+	end
 
 	burst = Instance.new("Part")
 	burst.Name = "RevealBurst"
@@ -1187,6 +1460,25 @@ function RevealController.Init() end
 function RevealController.Start()
 	build()
 	RunService.Heartbeat:Connect(step)
+	-- the first time you own three of a kind, one tip says what to do with them
+	local function three()
+		local data = StateController.Get()
+		if data == nil or data.creatures == nil then
+			return
+		end
+		for _, c in data.creatures do
+			if Fusing.trio(data.creatures, c) then
+				TipsController.Show("fuse")
+				return
+			end
+		end
+	end
+	StateController.Changed:Connect(function(key)
+		if key == "creatures" then
+			three()
+		end
+	end)
+	three()
 	Remotes.Event("OtherReveal").OnClientEvent:Connect(otherReveal)
 end
 

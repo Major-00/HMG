@@ -55,18 +55,19 @@ local Creatures = requireModule(Shared.Config.Creatures)
 local UiTheme = requireModule(Shared.UiTheme)
 local Migrations = requireModule(Server.Data.Migrations)
 
--- Distance by reach
+-- Distance by reach (Nov 13: reach is Power alone; launchers are looks)
 check("reach 0", Formulas.distanceAt(0), 0)
-check("power 1, no launcher", Formulas.distance(1, nil), 19)
-check("reach 10 lands in the Highlands", Formulas.distanceAt(10), 190)
-check("reach 102 lands in the Tundra", Formulas.distanceAt(102), 440)
-check("reach 700 lands in the Jungle Ruins", Formulas.distanceAt(700), 752)
-check("reach 12,500 lands in the Coral Reef", Formulas.distanceAt(12500), 1127)
-check("reach 55,500 lands in the Geyser Flats", Formulas.distanceAt(55500), 1596)
-check("the cliff", Formulas.distanceAt(182000), 2277)
+check("power 1, no launcher", Formulas.distance(1, nil), 23)
+check("reach 8 lands in the Highlands", Formulas.distanceAt(8), 190)
+check("reach 60 lands in the Tundra", Formulas.distanceAt(60), 440)
+check("reach 370 lands in the Jungle Ruins", Formulas.distanceAt(370), 752)
+check("reach 4,000 lands in the Coral Reef", Formulas.distanceAt(4000), 1127)
+check("reach 13,500 lands in the Geyser Flats", Formulas.distanceAt(13500), 1596)
+check("the cliff", Formulas.distanceAt(36000), 2277)
 check("past the cliff", Formulas.distanceAt(9e9), 2277)
-check("launcher tier 2 multiplies reach", Formulas.distance(8, { launcher = 2 }), 190)
-check("a bad launcher tier is clamped", Formulas.distance(10, { launcher = 99 }), Formulas.distanceAt(40))
+check("a launcher doesn't change reach", Formulas.distance(8, { launcher = 5 }), Formulas.distance(8, nil))
+check("a bad launcher tier changes nothing", Formulas.distance(10, { launcher = 99 }), Formulas.distanceAt(10))
+check("eight launchers, one per look", #Tuning.Launchers, 8)
 local last = -1
 for power = 0, 200000, 97 do
 	local d = Formulas.distance(power, nil)
@@ -76,8 +77,8 @@ for power = 0, 200000, 97 do
 	last = d
 end
 check("biome at 190", Formulas.biomeIndexAt(190), 2)
-check("reach to leave the Meadow", Formulas.reachToLeave(1), 10)
-check("reach to leave the Geyser Flats", Formulas.reachToLeave(6), 182000)
+check("reach to leave the Meadow", Formulas.reachToLeave(1), 8)
+check("reach to leave the Geyser Flats", Formulas.reachToLeave(6), 36000)
 
 -- The catch scene's length
 local slow = Formulas.catchBeats({ rank = 1, full = false })
@@ -92,8 +93,8 @@ check("Luck at the cliff", Formulas.luck(2277, nil), 8)
 check("Luck is capped", Formulas.luck(99999, nil), 8)
 check("the best orb doubles Luck", Formulas.luck(2277, { orb = 6 }), 16)
 local w = Formulas.rarityWeights(2277, nil)
-check("Common weight untouched by Luck", w[1], 60)
-check("Rare weight x8 at the cliff", w[3], 80)
+check("Common weight untouched by Luck", w[1], 66.5)
+check("Rare weight x8 at the cliff", w[3], 32)
 
 -- Ladders and homes
 check("home slots, tier 1", Formulas.homeSlots({ homeTier = 1 }), 10)
@@ -101,15 +102,61 @@ check("home slots, tier 6", Formulas.homeSlots({ homeTier = 6 }), 15)
 check("home slots never pass 15", Formulas.homeSlots({ homeTier = 40 }), 15)
 check("swing tier at 49", select(2, Formulas.swingTier(49)), 1)
 check("swing tier at 50", select(2, Formulas.swingTier(50)), 2)
-check("swing tier at 45,000", select(2, Formulas.swingTier(45000)), 5)
+check("swing tier at 36,000 (the cliff)", select(2, Formulas.swingTier(36000)), 5)
+check("swing tier just under the cliff", select(2, Formulas.swingTier(35999)), 4)
 check("six rings", #Tuning.Rings, 6)
-check("seven launchers", #Tuning.Launchers, 7)
 
 -- Cash
 check("a Rare earns 10", Formulas.creatureCash({ rarity = "rare" }), 10)
+check("a Diamond Common earns 16 times", Formulas.creatureCash({ rarity = "common", diamond = true }), 16 * Formulas.creatureCash({ rarity = "common" }))
+check("Commons have the layers", Creatures.hasLayers("rooster"), true)
+check("Rares have no layers", Creatures.hasLayers("swan"), false)
+check("Diamond name", Creatures.name("penguin", false, true), "Diamond Penguin")
 check("a Golden Rare earns 40", Formulas.creatureCash({ rarity = "rare", golden = true }), 40)
 check("a Rare sells for 2 minutes", Formulas.sellPrice({ rarity = "rare" }), 1200)
 check("a Mythic can't be sold", Formulas.sellPrice({ rarity = "mythic" }), 0)
+-- Fusing (Nov 12; Shared/Fusing)
+do
+	local Fusing = requireModule(Shared.Fusing)
+	local function c(species, extra)
+		local t = { species = species }
+		for k, v in extra or {} do
+			t[k] = v
+		end
+		return t
+	end
+	local p = Fusing.plan({ c("penguin"), c("penguin"), c("penguin") })
+	check("3 Penguins make a Golden", p and p.kind, "golden")
+	check("a Common trio's hidden is the Cloud Puff", p and p.hidden and p.hidden.id, "cloud_puff")
+	check("preview", p and Fusing.preview(p), "3 Penguins → Golden Penguin · Hidden: 1 in 50")
+	local d = Fusing.plan({ c("penguin", { golden = true }), c("penguin", { golden = true }), c("penguin", { golden = true }) })
+	check("3 Goldens make a Diamond", d and d.kind, "diamond")
+	check("no hidden chance on Goldens", d and d.hidden, nil)
+	check("Diamonds don't fuse", Fusing.plan({ c("penguin", { diamond = true }), c("penguin", { diamond = true }), c("penguin", { diamond = true }) }), nil)
+	check("mixed layers don't fuse", Fusing.plan({ c("penguin", { golden = true }), c("penguin"), c("penguin") }), nil)
+	check("locked never fuses", Fusing.plan({ c("penguin", { locked = true }), c("penguin"), c("penguin") }), nil)
+	local up = Fusing.plan({ c("swan"), c("swan"), c("swan") })
+	check("3 Rares fuse up", up and up.kind, "up")
+	check("... into an Epic", up and up.rank, 4)
+	check("... Orb Stag 1 in 25", up and up.hidden and up.hidden.odds, 25)
+	local legend = Fusing.plan({ c("bloom_dragon"), c("bloom_dragon"), c("bloom_dragon") })
+	check("3 Legendaries give a different Legendary", legend and legend.kind, "reroll")
+	check("... with the Sky Whale chance", legend and legend.hidden and legend.hidden.id, "sky_whale")
+	local pool = legend and Fusing.rerollPool(legend, { bloom_dragon = 3 }) or {}
+	local same = false
+	for _, x in pool do
+		same = same or x.id == "bloom_dragon"
+	end
+	check("never the same one back", same, false)
+	check("Mythics don't fuse", Fusing.plan({ c("sky_whale"), c("sky_whale"), c("sky_whale") }), nil)
+	local cap = Fusing.plan({ c("orb_stag"), c("cloud_puff"), c("sky_whale") })
+	check("the capstone", cap and cap.species, "isle_turtle")
+	local hands = { c("penguin", { id = 1 }), c("penguin", { id = 2 }), c("swan", { id = 3 }), c("penguin", { id = 4 }) }
+	local trio = Fusing.trio(hands, hands[2])
+	check("a trio from the hands", trio and #trio, 3)
+	check("no trio for a single", Fusing.trio(hands, hands[3]), nil)
+end
+
 -- the Index page reward (Nov 10): +5% creature Cash for each finished biome page
 do
 	local home = { { rarity = "rare", x = 1, z = 1 }, { rarity = "rare" } } -- one placed, one in hand

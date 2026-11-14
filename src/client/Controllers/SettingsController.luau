@@ -1,5 +1,9 @@
 --!strict
--- SettingsController (Nov 10): the Settings menu (the fourth HUD button). A short list of rows,
+-- SettingsController (Nov 10): the Settings menu. Since Nov 13 it opens from a gear in Roblox's top
+-- bar, right after the backpack button: only the gear is native (a TopbarPlus icon with Roblox's own
+-- gear image, so it lines up with Roblox's buttons); the menu stays ours, in the game's look, as in
+-- the game we took the idea from. (A fully native dropdown was tried and dropped the same day:
+-- MaP/launchers/_code_backups/hands_nov13/SettingsController_dropdown.luau.) A short list of rows,
 -- each a name, one line of what it does, and its control:
 --   Sound level         minus, a bar of five pips, plus
 --   Sound effects       on / off
@@ -18,10 +22,13 @@ local UiTheme = require(Shared:WaitForChild("UiTheme"))
 local Modules = script.Parent.Parent:WaitForChild("Modules")
 local Ui = require(Modules:WaitForChild("Ui"))
 
-local HudController = require(script.Parent.HudController)
+local Icon = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("topbarplus")) :: any
+
 local StateController = require(script.Parent.StateController)
 
 local SettingsController = {}
+
+local GEAR = "rbxasset://textures/ui/Settings/MenuBarIcons/GameSettingsTab.png" -- Roblox's own gear
 
 local ROWS = {
 	{ key = "volume", name = "Sound level", line = "How loud the game is", icon = "Ui.Icon.Volume" },
@@ -108,11 +115,23 @@ end
 function SettingsController.Init() end
 
 function SettingsController.Start()
+	-- the gear goes in at once (it belongs in the top bar from the first frame); the menu needs the save
+	local gear = Icon.new()
+		:setName("Settings")
+		:setImage(GEAR)
+		:setImageScale(0.6)
+		:setCaption("Settings")
+		:setOrder(2) -- after the backpack button (Satchel's is -1)
+		:oneClick(true)
 	StateController.WaitForData()
 	build()
-	HudController.SettingsPressed:Connect(function()
-		refresh()
-		panel.Open()
+	gear.selected:Connect(function()
+		if panel.IsOpen() then
+			panel.Close()
+		else
+			refresh()
+			panel.Open()
+		end
 	end)
 end
 

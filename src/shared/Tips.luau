@@ -10,6 +10,7 @@ local Tips = {
 	full = "Open your orbs and take them home to catch again",
 	index = "Every creature you reveal stays here, even after you sell it",
 	rings = "Stand here and your Lob Rings train your Lob Power",
+	fuse = "You have 3 of a kind! Carry them to the Reveal Cloud to fuse them",
 }
 
 return Tips

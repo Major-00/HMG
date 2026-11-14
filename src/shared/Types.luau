@@ -20,6 +20,8 @@ export type Creature = {
 	id: number, -- the orb's id it came from
 	species: string, -- Config/Creatures id
 	golden: boolean?, -- the fused version: the same creature in gold, earning Cash.GOLDEN times
+	diamond: boolean?, -- the layer above Golden (Nov 11): the same creature in diamond, earning Cash.DIAMOND times.
+	--                    Only Common and Uncommon creatures have either (Creatures.hasLayers)
 	locked: boolean?, -- can't be sold or fused until unlocked
 	rarity: string,
 	rank: number,

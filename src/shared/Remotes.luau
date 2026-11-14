@@ -26,6 +26,7 @@ Remotes.Functions = {
 	"SellCreature", -- (id) -> { ok, cash: number?, err? } sells one of your creatures (in hand or at home) for Formulas.sellPrice
 	"PickUpCreature", -- (id) -> { ok, err? } takes one of your creatures at home back into a free hand slot
 	"LockCreature", -- (id, locked: boolean) -> { ok, err? } locks or unlocks one of your creatures; a locked one can't be sold or fused
+	"FuseCreatures", -- ({ id, id, id }) -> { ok, err?, creature, isNew, hidden, kind, gone } fuses three creatures from your hands at the Reveal Cloud (Shared/Fusing)
 	"GetRanks", -- () -> { creatures = { top = { { name, value } }, rank: number?, value, beyond }, cash = { ... } } the UI boards and where you stand
 	"BuyUpgrade", -- (kind: "launcher" | "orb" | "ring" | "home", tier) -> { ok, tier?, err? } buys that tier with Cash; any affordable tier above your own
 }

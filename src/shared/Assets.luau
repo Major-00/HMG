@@ -94,6 +94,14 @@ local IDS: { [string]: number } = {
 	["Ui.Button.Creatures"] = 120374136506592, -- the feather
 	["Ui.Button.Shop"] = 0, -- the red basket
 	["Ui.Icon.Power"] = 0,
+	-- the hotbar's orbs (Nov 13, ToolService): an orb in each rarity's colour, rendered in Blender
+	-- (MaP/creatures/export/OrbIcon<rank>.png)
+	["Ui.OrbIcon.1"] = 108406249471292,
+	["Ui.OrbIcon.2"] = 91620069283760,
+	["Ui.OrbIcon.3"] = 115182869679599,
+	["Ui.OrbIcon.4"] = 71178591863090,
+	["Ui.OrbIcon.5"] = 119405947365533,
+	["Ui.OrbIcon.6"] = 106799180132967,
 	["Ui.Icon.Stardust"] = 0,
 	["Ui.Icon.Cash"] = 0,
 }
@@ -105,6 +113,11 @@ function Assets.has(key: string): boolean
 		return false
 	end
 	return id ~= 0
+end
+
+-- An image id for anything that takes one (a Tool's TextureId as well as an ImageLabel).
+function Assets.image(key: string): string
+	return Assets.id(key)
 end
 
 function Assets.id(key: string): string

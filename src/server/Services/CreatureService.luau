@@ -3,13 +3,17 @@
 --   * OpenOrb: on the Reveal Cloud (within RevealCloud.RADIUS of its middle, checked here), the
 --     oldest orb in your hand slots opens: it becomes a creature in the save (`creatures`, not
 --     placed yet; it keeps its hand slot until it's placed or sold). At most one every
---     RevealCloud.MIN_GAP seconds. Which creature it is gets rolled here, at the opening: every
---     creature of the orb's rarity is equally likely (a home biome is a theme, not a lock), so
---     nothing gives it away before the crack. It joins the Index and pays Stardust.
+--     RevealCloud.MIN_GAP seconds. Which creature it is gets rolled here, at the opening, so
+--     nothing gives it away before the crack: half the time (Catch.BIOME_LEAN, Nov 12) one of the
+--     creatures of the biome the orb landed in, of its rarity; otherwise any of that rarity. It joins the Index and pays Stardust.
 --   * PlaceCreature(id, x, z): puts one of your unplaced creatures on your home's floor, inside
 --     the fence (Homes, MARGIN), facing the front. Only while you stand inside your own home
 --     (Nov 10: placing is something you walk home and do). A home holds Formulas.homeSlots.
---   * LockCreature(id, locked): a locked creature can't be sold (or fused, later).
+--   * LockCreature(id, locked): a locked creature can't be sold or fused.
+--   * FuseCreatures({ id, id, id }): on the Reveal Cloud, three creatures from your hand slots fuse
+--     by Shared/Fusing's rules (hidden chance rolled here). The three leave the save, the result
+--     takes one of their slots (unplaced) and joins the Index ("<id>", "<id>:golden",
+--     "<id>:diamond"); all saved before the client plays the scene.
 --   * SellCreature(id): sells one of your creatures, in hand or at home, for Formulas.sellPrice
 --     (Cash.SELL_SECONDS of its Cash; Mythics can't be sold). With a full home it's the way to
 --     free a hand slot.
@@ -26,6 +30,7 @@ local Shared = ReplicatedStorage.Shared
 local CreatureLook = require(Shared.CreatureLook)
 local Creatures = require(Shared.Config.Creatures)
 local Formulas = require(Shared.Formulas)
+local Fusing = require(Shared.Fusing)
 local HomeZone = require(Shared.HomeZone)
 local Remotes = require(Shared.Remotes)
 local Tuning = require(Shared.Config.Tuning)
@@ -41,10 +46,22 @@ local folder: Folder
 local lastOpen: { [Player]: number } = {}
 local rng = Random.new()
 
--- Which creature an orb opens as: any catchable creature of its rarity, equally likely. A pity
--- orb picks among the ones this save has never revealed, while there are any.
+-- Which creature an orb opens as. A pity orb picks among the ones this save has never revealed,
+-- while there are any. Otherwise, half the time (Catch.BIOME_LEAN) one of its landing biome's
+-- creatures of its rarity, if that biome has any; else any catchable creature of its rarity.
 local function rollSpecies(data: any, orb: any): string
 	local pool = Creatures.catchable(orb.rank)
+	if not orb.pity and type(orb.biomeIndex) == "number" and rng:NextNumber() < Tuning.Catch.BIOME_LEAN then
+		local home = {}
+		for _, creature in pool do
+			if creature.biome == orb.biomeIndex then
+				table.insert(home, creature)
+			end
+		end
+		if #home > 0 then
+			pool = home
+		end
+	end
 	if orb.pity then
 		local fresh = {}
 		for _, creature in pool do
@@ -77,7 +94,7 @@ local function show(player: Player, creature: any)
 	if mine[creature.id] then
 		return
 	end
-	local model = CreatureLook.build(creature.species, creature.golden)
+	local model = CreatureLook.build(creature.species, creature.golden, creature.diamond)
 	model.Name = `{player.UserId}_{creature.id}`
 	model:SetAttribute("Owner", player.UserId)
 	model:SetAttribute("Rarity", creature.rarity)
@@ -175,6 +192,96 @@ local function openOrb(player: Player, id: unknown): any
 	end
 	FunnelService.Step(player, "reveal")
 	return { ok = true, creature = creature, isNew = isNew, stardust = stardust }
+end
+
+local lastFuse: { [Player]: number } = {}
+
+local function fuseCreatures(player: Player, ids: unknown): any
+	if type(ids) ~= "table" or #(ids :: any) ~= 3 then
+		return { ok = false, err = "bad" }
+	end
+	local data = DataService.Get(player)
+	if data == nil then
+		return { ok = false, err = "not loaded" }
+	end
+	if not onCloud(player) then
+		return { ok = false, err = "not on the cloud" }
+	end
+	local now = os.clock()
+	if now - (lastFuse[player] or 0) < Tuning.Fuse.MIN_GAP then
+		return { ok = false, err = "too soon" }
+	end
+	-- three different creatures of yours, all in your hands
+	local three, seen = {}, {}
+	for _, id in ids :: { any } do
+		if type(id) ~= "number" or seen[id] then
+			return { ok = false, err = "bad" }
+		end
+		seen[id] = true
+		for _, c in data.creatures do
+			if c.id == id and c.x == nil then
+				table.insert(three, c)
+			end
+		end
+	end
+	if #three ~= 3 then
+		return { ok = false, err = "not in your hands" }
+	end
+	local plan, why = Fusing.plan(three)
+	if plan == nil then
+		return { ok = false, err = why }
+	end
+	lastFuse[player] = now
+	local species, golden, diamond, hidden = plan.species, false, false, false
+	if plan.hidden and math.random(plan.hidden.odds) == 1 then
+		species, hidden = plan.hidden.id, true
+	elseif plan.kind == "golden" then
+		golden = true
+	elseif plan.kind == "diamond" then
+		diamond = true
+	elseif plan.kind == "up" then
+		local pool = Creatures.catchable(plan.rank)
+		species = pool[math.random(#pool)].id
+	elseif plan.kind == "reroll" then
+		local pool = Fusing.rerollPool(plan, data.index)
+		species = pool[math.random(#pool)].id
+	end
+	local result = Creatures.get(species) :: any
+	local id = data.nextOrbId
+	DataService.Update(player, "nextOrbId", function(n)
+		return n + 1
+	end)
+	local creature: any = {
+		id = id,
+		species = result.id,
+		rarity = result.rarity,
+		rank = result.rank,
+		biomeIndex = three[1].biomeIndex,
+		golden = if golden then true else nil,
+		diamond = if diamond then true else nil,
+	}
+	DataService.Update(player, "creatures", function(list)
+		for i = #list, 1, -1 do
+			if seen[list[i].id] then
+				table.remove(list, i)
+			end
+		end
+		table.insert(list, creature)
+		return list
+	end)
+	local key = if diamond then result.id .. ":diamond" elseif golden then result.id .. ":golden" else result.id
+	local isNew = (data.index[key] or 0) == 0
+	DataService.Update(player, "index", function(index)
+		index[key] = (index[key] or 0) + 1
+		return index
+	end)
+	local others = { player = player.UserId, rank = result.rank, species = result.id, fused = true }
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			Remotes.Event("OtherReveal"):FireClient(other, others)
+		end
+	end
+	return { ok = true, creature = creature, isNew = isNew, hidden = hidden, kind = plan.kind, gone = ids }
 end
 
 local function placeCreature(player: Player, id: unknown, x: unknown, z: unknown): any
@@ -352,6 +459,7 @@ function CreatureService.Start()
 	Remotes.Function("SellCreature").OnServerInvoke = sellCreature
 	Remotes.Function("LockCreature").OnServerInvoke = lockCreature
 	Remotes.Function("PickUpCreature").OnServerInvoke = pickUpCreature
+	Remotes.Function("FuseCreatures").OnServerInvoke = fuseCreatures
 	DataService.Loaded:Connect(function(player)
 		showAll(player)
 		WorldService.RefreshSpawn(player, true) -- the save arrived after the first spawn: go home now
@@ -367,6 +475,7 @@ function CreatureService.Start()
 		end
 		shown[player] = nil
 		lastOpen[player] = nil
+		lastFuse[player] = nil
 	end)
 end
 

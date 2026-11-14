@@ -40,10 +40,12 @@ local Tuning = {
 	-- crossed the whole lane by Power 182). reach = Power x the launcher's multiplier. BIOMES[i] is
 	-- the reach that lands exactly at biome i's start (BiomeStarts), CLIFF the reach that lands at
 	-- the closing cliff (LANE_END); between two of them the distance runs in a straight line
-	-- (Formulas.distance). Reach 10, ten lobs, lands in the Windy Highlands: about 35 seconds in.
+	-- (Formulas.distance). Reach 8, eight lobs, lands in the Windy Highlands.
+	-- Nov 13 (launchers are looks, decided Nov 12): reach is Power alone, so the lane was rescaled to
+	-- Power to keep every biome's hour; the closing cliff comes with the top swing tier.
 	Reach = {
-		BIOMES = { 0, 10, 102, 700, 12500, 55500 },
-		CLIFF = 182000,
+		BIOMES = { 0, 8, 60, 370, 4000, 13500 },
+		CLIFF = 36000,
 	},
 
 	-- Where each biome starts, in studs from the hit line, in Config/Biomes order: each one is that
@@ -62,37 +64,42 @@ local Tuning = {
 	--   Rings      Lob Power a hit at your home's Lob Rings. Bought at the rings.
 	--   Homes      creature slots. Bought at your home.
 	Launchers = {
-		{ name = "Twig Launcher", mult = 1, cost = 0 },
-		{ name = "Oak Launcher", mult = 1.25, cost = 300 },
-		{ name = "Stone Launcher", mult = 1.6, cost = 7000 },
-		{ name = "Frost Launcher", mult = 2, cost = 85000 },
-		{ name = "Coral Launcher", mult = 2.5, cost = 2600000 },
-		{ name = "Ember Launcher", mult = 3.2, cost = 9300000 },
-		{ name = "Sky Launcher", mult = 4, cost = 25000000 },
+		-- Looks only (Nov 12, built Nov 13): a launcher changes what you hold and how the lob looks,
+		-- never how far it goes. Prices: today's ladder kept as it was, and Starcore added on top
+		-- (a placeholder, 2.5x the one before) so all eight launchers have a tier; tune freely.
+		{ name = "Spikeheart", cost = 0 }, -- names: the launchers on these tiers (LauncherLook.KEYS, Nov 13)
+		{ name = "Bloombat", cost = 300 },
+		{ name = "Curseblade", cost = 7000 },
+		{ name = "Icespire", cost = 84000 },
+		{ name = "Tidepike", cost = 2400000 },
+		{ name = "Emberclub", cost = 7600000 },
+		{ name = "Stormclub", cost = 16000000 },
+		{ name = "Starcore", cost = 40000000 },
 	},
 	Orbs = {
 		{ name = "Plain Orb", luck = 1, cost = 0 },
 		{ name = "Bright Orb", luck = 1.15, cost = 2500 },
 		{ name = "Lucky Orb", luck = 1.3, cost = 60000 },
-		{ name = "Charmed Orb", luck = 1.5, cost = 530000 },
-		{ name = "Wonder Orb", luck = 1.75, cost = 4400000 },
-		{ name = "Star Orb", luck = 2, cost = 18000000 },
+		{ name = "Charmed Orb", luck = 1.5, cost = 470000 },
+		{ name = "Wonder Orb", luck = 1.75, cost = 4000000 },
+		{ name = "Star Orb", luck = 2, cost = 11000000 },
 	},
 	Rings = {
 		{ name = "Leafy Ring", power = 1, cost = 0 },
-		{ name = "Fluffy Ring", power = 2, cost = 2500 },
-		{ name = "Splashy Ring", power = 3, cost = 38000 },
-		{ name = "Whirly Ring", power = 5, cost = 345000 },
-		{ name = "Sparkly Ring", power = 8, cost = 3700000 },
-		{ name = "Starry Ring", power = 13, cost = 16000000 },
+		-- costs Nov 12 (built Nov 13): the launchers' old prices moved onto the rings, so Cash keeps its weight
+		{ name = "Fluffy Ring", power = 2, cost = 9500 },
+		{ name = "Splashy Ring", power = 3, cost = 122000 },
+		{ name = "Whirly Ring", power = 5, cost = 2700000 },
+		{ name = "Sparkly Ring", power = 8, cost = 11000000 },
+		{ name = "Starry Ring", power = 13, cost = 29000000 },
 	},
 	HomeTiers = {
 		{ slots = 10, cost = 0 },
 		{ slots = 11, cost = 10000 },
 		{ slots = 12, cost = 150000 },
-		{ slots = 13, cost = 2600000 },
-		{ slots = 14, cost = 8500000 },
-		{ slots = 15, cost = 18000000 },
+		{ slots = 13, cost = 2400000 },
+		{ slots = 14, cost = 7000000 },
+		{ slots = 15, cost = 14000000 },
 	},
 
 	-- Stardust, the currency for looks (Nov 8): every orb opened at the Reveal Cloud pays some,
@@ -309,7 +316,7 @@ local Tuning = {
 				swoosh = { lifetime = 0.17, width = 2.5 },
 			},
 			{
-				minPower = 45000,
+				minPower = 36000, -- (45,000 before Nov 13: it arrives with the closing cliff)
 				name = "launch",
 				tossHeight = 7,
 				hitStop = 0.06,
@@ -328,15 +335,18 @@ local Tuning = {
 	-- The landing hold: the camera stays on the landing before swooping back. The server times the
 	-- next pitch with the same numbers (Formulas.revealTime / ballCamTime). Visual only: it never
 	-- changes the result.
-	-- The catch roll on the final landing (server, CatchService). PLACEHOLDERS: the real numbers
-	-- are the Checklist decision "Base catch rate and pity count", set in soft launch.
+	-- The catch on the final landing (server, CatchService). Every landing catches (Nov 12: the
+	-- 25% chance and its pity are gone), except while hands are full and before the first catch.
 	Catch = {
-		CHANCE = 0.25, -- chance a landing catches something
-		PITY = 8, -- after this many hits in a row with no catch, the next one catches
+		-- Which creature (Nov 12, built Nov 13): this share of orbs opens as one of the creatures of the
+		-- biome the orb landed in (of the rarity rolled); the rest as any creature of that rarity
+		BIOME_LEAN = 0.5,
 		FIRST_ON_HIT = 2, -- a player's first catch is guaranteed on this hit (Context: first or second)
 		-- Rarity weights, lowest first (Config/Rarities). Luck multiplies the weights of
 		-- LUCKY_FROM and up, so farther hits catch rarer creatures.
-		WEIGHTS = { 60, 25, 10, 4, 0.5, 0.05 },
+		-- Nov 12, built Nov 13 (every lob catches): the landings that used to be empty became Commons
+		-- and Uncommons, so Rare and up arrive at about the same hour as before
+		WEIGHTS = { 66.5, 27.7, 4, 1.6, 0.2, 0.02 },
 		LUCKY_FROM = 3, -- Rare and up
 		-- Luck = min(1 + distance x LUCK_PER_STUD, LUCK_CAP) x the orb's Luck (Formulas.luck): x1 on
 		-- the launch pad, x8 at the closing cliff.
@@ -344,21 +354,36 @@ local Tuning = {
 		LUCK_CAP = 8,
 		-- After this many catches in a row with no Mythic, the next catch is a Mythic, and at the
 		-- Reveal Cloud it opens as one you don't own yet (save `mythicDry`).
-		MYTHIC_PITY = 700,
+		MYTHIC_PITY = 1050, -- (700 before every lob caught)
 		FULL_FROM = 3, -- rarity rank that plays the full POV (Rare and up); lower ones get the short one
 		-- Once a save has caught this many, its Common and Uncommon catches play quick
 		-- (Reveal.QUICK): the long look-around earns its time on the rare ones.
 		QUICK_AFTER = 5,
 	},
 
+	-- Roblox's own prompts (Nov 13): how long each is held before it happens, in seconds. The ring
+	-- that fills is the "are you sure" testers asked for; a stall only opens a menu, so it's quick.
+	Prompts = {
+		OPEN = 0.8, -- open an orb at the Reveal Cloud
+		FUSE = 1.0, -- fuse three
+		UPGRADE = 0.7, -- a Lob Ring or home upgrade
+		STALL = 0.4, -- open the stall's shop
+	},
+
+	-- What you carry (Nov 13: Roblox's own Backpack, ToolService; until then our own hand slots).
+	-- Slot 1 is your launcher; the other nine carry orbs and creatures, so a full hotbar on a
+	-- computer is exactly full (1 to 0). A phone shows what fits; the rest wait in Roblox's
+	-- inventory. HELD_MAX: the biggest a creature is drawn in your hand (1.5 times the avatar);
+	-- placed at home, it's its real size.
 	-- Hand slots (Nov 9; they replace the Orbag): what you carry. A caught orb takes a slot, stays
 	-- in it as the creature once opened at the Reveal Cloud, and frees it when the creature is
 	-- placed at home or sold. Full, landings stop catching (and pity pauses); the lob is never
 	-- blocked. START for everyone; MAX is the most a pass may ever raise it to (what fits on a
 	-- phone). Formulas.handCount / handCap.
 	Hands = {
-		START = 3,
-		MAX = 7,
+		START = 9,
+		MAX = 9,
+		HELD_MAX = 7.5,
 	},
 
 	-- The Index (approved Nov 10): every finished biome page (all of that biome's catchable
@@ -402,6 +427,20 @@ local Tuning = {
 		MIN_GAP = 1, -- the server opens at most one orb this often per player
 	},
 
+	-- Fusing at the Reveal Cloud (Nov 9, rules Nov 11; Shared/Fusing). The hidden chance rides only
+	-- on fuses of plain creatures, by the trio's rank: { creature id, 1 in N }. Starting numbers.
+	Fuse = {
+		HIDDEN = {
+			[1] = { "cloud_puff", 50 },
+			[2] = { "cloud_puff", 50 },
+			[3] = { "orb_stag", 25 },
+			[4] = { "orb_stag", 25 },
+			[5] = { "sky_whale", 10 },
+		},
+		CAPSTONE = { ingredients = { "cloud_puff", "orb_stag", "sky_whale" }, result = "isle_turtle" },
+		MIN_GAP = 1, -- the server settles at most one fuse this often per player
+	},
+
 	-- The five homes across the back of the hub (map: Hub_B9), one per lane: home n is lane n's.
 	Homes = {
 		FIRST_X = -186, -- home 1's left edge (x); each next home is STEP further
@@ -429,6 +468,7 @@ local Tuning = {
 		OFFLINE_CAP = 2 * 60 * 60, -- seconds away that still earn
 		STARTER_PER_LOB = 5,
 		GOLDEN = 4, -- a Golden earns this many times its plain version
+		DIAMOND = 16, -- a Diamond: the layer above Golden (Nov 11). Set Nov 12 by the Math page's layer rule: 4x the one below, a third more than the three Goldens (12x)
 		SELL_SECONDS = 120, -- a creature sells for this many seconds of its Cash (docs/ARCHITECTURE.md)
 		NO_SELL = { mythic = true }, -- Mythics are never sold
 		PAD_BACK = 9, -- the Collect pad's middle: this far behind the home's front fence ...
@@ -436,7 +476,7 @@ local Tuning = {
 	},
 
 	Reveal = {
-		SHORT = 1, -- seconds for a landing with no catch
+		EMPTY = 1, -- seconds for a landing that can't catch: hands full, or a lob before the first catch
 		QUICK = 0.6, -- a quick catch plays in this share of the time (Catch.QUICK_AFTER)
 		CATCH = 3, -- seconds for the short POV of a low catch (Common, Uncommon): the same scene, tighter
 		FULL = 5.5, -- (old fixed length; the POV catch is now timed by LOOK, Formulas.catchBeats)

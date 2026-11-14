@@ -1,0 +1,475 @@
+"""launchers.py: the launcher roster as models (Nov 12), built on batkit. Launchers are looks: they carry no
+power. Run in Blender:
+    import sys; sys.path.insert(0, "/Users/majorm/HMG/MaP/launchers"); import launchers
+    launchers.build_all()        # every launcher, in a row
+    launchers.shot("row1")       # a review render into MaP/_review/launchers/"""
+import bpy, math, random, importlib, os, sys
+from mathutils import Vector, Matrix
+sys.path.insert(0, os.path.dirname(__file__))
+import batkit; importlib.reload(batkit)
+from batkit import Bat, mat
+
+OUT = "/Users/majorm/HMG/MaP/_review/launchers"
+
+def _R(prof, z):
+    """The radius of a lathe profile at height z."""
+    for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
+        if z0 <= z <= z1:
+            return r0 + (r1 - r0) * (z - z0) / max(1e-6, z1 - z0)
+    return prof[-1][0]
+
+def _around(prof, z, a, out=0.0):
+    r = _R(prof, z) + out
+    return Vector((math.cos(a) * r, math.sin(a) * r, z))
+
+def _normal(prof, z, a):
+    slope = (_R(prof, z + 0.04) - _R(prof, z - 0.04)) / 0.08
+    return Vector((math.cos(a), math.sin(a), -slope)).normalized()
+
+GOLD = lambda: mat("L_Gold", (1.0, 0.70, 0.16), rough=0.28, metal=0.8)
+
+# ---------------------------------------------------------------- 1. Spikeheart (first pass, kept for reference)
+def spikeheart_v2():
+    """A cut-stone club studded with silver pyramids."""
+    b = Bat("Spikeheart")
+    DARK = mat("L_Charcoal", (0.085, 0.08, 0.11), rough=0.5)
+    SIL = mat("L_Silver", (0.82, 0.80, 0.88), rough=0.22, metal=0.75)
+    TAN = mat("L_WrapTan", (0.86, 0.70, 0.52), rough=0.7)
+    BLK = mat("L_Black", (0.025, 0.025, 0.035), rough=0.4)
+    PUR = mat("L_TasselPurple", (0.42, 0.18, 0.86), rough=0.6)
+    b.tassel(BLK, PUR)
+    b.grip(TAN, 0.0, 1.32)
+    b.lathe([(0.15, 1.30), (0.20, 1.35), (0.20, 1.46), (0.16, 1.52)], BLK, 16)
+    # the head: eight sides, every other ring turned, so it breaks into hammered facets
+    head = [(0.17, 1.50), (0.25, 1.85), (0.36, 2.30), (0.46, 2.75), (0.53, 3.20), (0.55, 3.62), (0.47, 3.98), (0.28, 4.22), (0, 4.30)]
+    SEG = 8
+    b.lathe(head, DARK, SEG, flat=True, facet=True)
+    # a four-sided silver pyramid on a small plinth in the middle of the facets
+    def spike(base, d, k):
+        M = Matrix.Translation(base) @ Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
+        b.lathe([(0.19 * k, -0.03), (0, 0.34 * k)], SIL, 4, M, flat=True, spin=math.pi / 4)
+    for k in range(2, len(head) - 2):
+        z = (head[k][1] + head[k + 1][1]) / 2
+        for i in range(SEG // 2):
+            a = 2 * math.pi * (2 * i + (k % 2)) / SEG + math.pi / SEG * 0.5
+            base = _around(head, z, a, -0.05)
+            spike(base, (_normal(head, z, a) + Vector((0, 0, 0.12))).normalized(), 0.82 + 0.06 * k)
+    b.lathe([(0.2, 4.2), (0, 4.66)], SIL, 4, flat=True, spin=math.pi / 4)
+    return b.build()
+
+# ---------------------------------------------------------------- 2. Curseblade
+def curseblade_v2():
+    """(first pass, smooth; kept for reference) A sealed blade: an ink-dark sheath bound in a violet lattice, gold fittings, a guard under it."""
+    b = Bat("Curseblade")
+    INK = mat("L_SheathInk", (0.055, 0.045, 0.085), rough=0.35)
+    VIO = mat("L_Violet", (0.48, 0.22, 0.88), rough=0.5)
+    GLOW = mat("L_VioletGlow", (0.66, 0.38, 1.0), emit=1.4)
+    G = GOLD()
+    WOOD = mat("L_DarkWood", (0.30, 0.17, 0.10), rough=0.6)
+    b.tassel(G, VIO)
+    b.lathe([(0.10, -0.01), (0.15, 0.0), (0.15, 0.09), (0.12, 0.12)], G, 16)
+    b.grip(VIO, 0.1, 1.22, r=0.112, bands=8)
+    b.lathe([(0.12, 1.2), (0.16, 1.23), (0.16, 1.30), (0.13, 1.32)], G, 16)
+    b.lathe([(0.14, 1.31), (0.36, 1.33), (0.40, 1.37), (0.36, 1.41), (0.14, 1.43)], G, 20, sy=0.72)
+    sx, sy = 1.0, 0.6
+    sheath = [(0.17, 1.42), (0.205, 1.5), (0.205, 3.0), (0.19, 4.15), (0.165, 4.3)]
+    b.lathe(sheath, INK, 20, sx=sx, sy=sy)
+    for z0, z1 in ((1.46, 1.6), (3.86, 3.96), (4.06, 4.2)):
+        b.lathe([(_R(sheath, z0) + 0.012, z0), (_R(sheath, z0) + 0.032, z0 + 0.02), (_R(sheath, z1) + 0.032, z1 - 0.02), (_R(sheath, z1) + 0.012, z1)], G, 20, sx=sx, sy=sy)
+    # the lattice: four cords, two each way, so the faces show a row of diamonds
+    Z0, Z1, RATE = 1.66, 3.8, 5.87          # each cord turns twice
+    for sign in (1, -1):
+        for start in (0.0, math.pi):
+            pts = []
+            for k in range(49):
+                z = Z0 + (Z1 - Z0) * k / 48
+                a = sign * (z - Z0) * RATE + start + math.pi / 2
+                r = _R(sheath, z) + 0.01
+                pts.append((math.cos(a) * r * sx, math.sin(a) * r * sy, z))
+            b.tube(pts, 0.026, VIO, 5)
+    # a glowing seal in every other diamond on each face, a gold stud in the rest
+    step = math.pi / RATE / 2
+    n = int((Z1 - Z0) / step)
+    for k in range(1, n, 2):
+        z = Z0 + k * step
+        for side in (1, -1):
+            if (k // 2) % 2 == 0:
+                b.ball((0, side * (_R(sheath, z) * sy + 0.012), z), 0.05, GLOW, (8, 5), scale=(1, 0.5, 1.3))
+            else:
+                b.ball((0, side * (_R(sheath, z) * sy + 0.008), z), 0.03, G, (6, 4))
+    b.lathe([(0.11, 4.28), (0.115, 4.6), (0.09, 4.74), (0, 4.78)], WOOD, 12)
+    return b.build()
+
+# ---------------------------------------------------------------- 3. Stormclub
+def stormclub():
+    """An ivory club with a gold crown and gold lightning inlaid down its sides."""
+    b = Bat("Stormclub")
+    IVORY = mat("L_Ivory", (0.93, 0.90, 0.86), rough=0.4)
+    G = GOLD()
+    BOLT = mat("L_BoltGold", (1.0, 0.74, 0.10), emit=0.5)
+    YEL = mat("L_TasselYellow", (1.0, 0.78, 0.12), rough=0.6)
+    b.tassel(G, YEL)
+    b.lathe([(0.10, -0.01), (0.15, 0.0), (0.15, 0.08), (0.12, 0.11)], G, 16)
+    b.grip(IVORY, 0.09, 1.3, bands=7)
+    b.lathe([(0.13, 1.28), (0.19, 1.32), (0.24, 1.42), (0.19, 1.5), (0.17, 1.56)], G, 18)
+    head = [(0.17, 1.54), (0.25, 1.95), (0.36, 2.55), (0.45, 3.1), (0.49, 3.5), (0.46, 3.8)]
+    b.lathe(head, IVORY, 22)
+    b.lathe([(0.46, 3.74), (0.52, 3.8), (0.50, 3.9), (0.32, 4.2), (0.13, 4.5), (0, 4.74)], G, 22)
+    # each bolt is a flat zigzag band lying on the club: wide at the crown, a point at the grip
+    for i in range(4):
+        a0 = 2 * math.pi * i / 4 + 0.35
+        zs = [1.78, 2.14, 2.30, 2.74, 2.90, 3.30, 3.44, 3.76]
+        swing = [0.0, -0.20, 0.10, -0.24, 0.12, -0.26, 0.10, -0.05]
+        width = [0.0, 0.10, 0.11, 0.14, 0.15, 0.18, 0.19, 0.20]
+        pts = [_around(head, z, a0 + s, 0.0) for z, s in zip(zs, swing)]
+        nrm = [_normal(head, z, a0 + s) for z, s in zip(zs, swing)]
+        b.strip(pts, nrm, width, 0.05, BOLT)
+        # a small fork off the middle
+        fz, fa = [2.9, 3.02, 3.16], [a0 + 0.12, a0 + 0.36, a0 + 0.30]
+        b.strip([_around(head, z, a, 0.0) for z, a in zip(fz, fa)], [_normal(head, z, a) for z, a in zip(fz, fa)], [0.10, 0.08, 0.0], 0.05, BOLT)
+    return b.build()
+
+# ---------------------------------------------------------------- 4. Emberclub
+def emberclub():
+    """Cracked basalt over a lava core, with horns of flame."""
+    b = Bat("Emberclub")
+    ROCK = mat("L_Basalt", (0.095, 0.08, 0.085), rough=0.75)
+    LAVA = mat("L_Lava", (1.0, 0.30, 0.03), emit=1.0)
+    FLAME = mat("L_Flame", (1.0, 0.36, 0.04), emit=0.7)
+    TIP = mat("L_FlameTip", (1.0, 0.66, 0.12), emit=0.8)
+    RED = mat("L_WrapRed", (0.62, 0.13, 0.10), rough=0.7)
+    IRON = mat("L_Iron", (0.10, 0.09, 0.10), rough=0.4, metal=0.5)
+    BRZ = mat("L_Bronze", (0.72, 0.40, 0.16), rough=0.35, metal=0.7)
+    b.tassel(BRZ, RED)
+    b.lathe([(0.10, -0.01), (0.15, 0.0), (0.15, 0.08), (0.12, 0.11)], IRON, 16)
+    b.grip(RED, 0.09, 1.25, bands=6)
+    b.lathe([(0.13, 1.23), (0.2, 1.28), (0.2, 1.4), (0.17, 1.46)], IRON, 16)
+    head = [(0.17, 1.44), (0.26, 1.85), (0.40, 2.45), (0.50, 3.05), (0.54, 3.5), (0.50, 3.9), (0.36, 4.2), (0, 4.34)]
+    b.lathe([(r * 0.88, z) for r, z in head], LAVA, 18)
+    # basalt plates scattered over the core, no two alike, sized to their room: the lava shows in the cracks
+    rnd = random.Random(7)
+    spots = []
+    for _ in range(64):
+        best, bd = None, -1
+        for _ in range(40):
+            z = rnd.uniform(1.62, 4.28); a = rnd.uniform(0, 2 * math.pi)
+            if rnd.random() > _R(head, z) / 0.54:      # fewer tries where the club is thin, so plates spread evenly
+                continue
+            p = _around(head, z, a)
+            d = min([(p - q[0]).length for q in spots] or [9])
+            if d > bd:
+                best, bd = (p, z, a), d
+        spots.append(best)
+    for p, z, a in spots:
+        near = sorted((p - q[0]).length for q in spots if q[0] is not p)
+        size = 0.5 * (near[0] + near[1]) / 2 * 1.22
+        up = _normal(head, z, a)
+        b.ball(p * 1.0 - up * 0.02, 1.0, ROCK, (rnd.choice((5, 5, 6, 7)), 4),
+               scale=(size * rnd.uniform(0.9, 1.15), size * rnd.uniform(0.9, 1.15), 0.085 + 0.03 * rnd.random()), up=up, flat=True, spin=rnd.uniform(0, 6.28))
+    def flame(root, out, height, r):
+        pts = [root, root + out * 0.6 + Vector((0, 0, height * 0.22)), root + out * 0.85 + Vector((0, 0, height * 0.6)), root + out * 0.55 + Vector((0, 0, height))]
+        b.tube(pts[:3], [r, r * 0.85, r * 0.5], FLAME, 7)
+        b.tube(pts[2:], [r * 0.5, 0], TIP, 7)
+    for i in range(5):
+        a = 2 * math.pi * i / 5 + 0.2
+        root = _around(head, 3.15 + 0.3 * (i % 2), a, -0.08)
+        flame(root, Vector((math.cos(a), math.sin(a), 0)) * 0.44, 0.8 + 0.2 * (i % 2), 0.14)
+    for i in range(3):
+        a = 2 * math.pi * i / 3 + 0.5
+        root = _around(head, 4.12, a, -0.12)
+        flame(root, Vector((math.cos(a), math.sin(a), 0)) * 0.14, 0.62 + 0.12 * i, 0.12)
+    return b.build()
+
+# ================================================================ Spikeheart, the cut-stone direction (Nov 12)
+# The developer's read of the first four: the smooth ones look bland, the faceted Spikeheart looks great. So
+# this is the direction: every surface cut into facets, flat shaded, nothing turned smooth. Three takes on it.
+def _cut_head(b, prof, mats, segs, rnd, jitter=0.07):
+    """A faceted head: rings of `segs` points, every other ring turned half a step, each point nudged so no
+    two facets match (hammered stone). Each triangle takes one of `mats` at random. Returns the triangles as
+    (centre, normal, size) for placing things on them, by row."""
+    rings = []
+    for k, (r, z) in enumerate(prof):
+        if r <= 1e-6:
+            rings.append([Vector((0, 0, z))]); continue
+        off = math.pi / segs if k % 2 else 0.0
+        ring = []
+        for i in range(segs):
+            a = 2 * math.pi * i / segs + off
+            rr = r * (1 + rnd.uniform(-jitter, jitter)) if 0 < k < len(prof) - 1 else r
+            ring.append(Vector((math.cos(a) * rr, math.sin(a) * rr, z + (rnd.uniform(-0.04, 0.04) if 0 < k < len(prof) - 1 else 0))))
+        rings.append(ring)
+    rows = []
+    for k, (A, B) in enumerate(zip(rings, rings[1:])):
+        tris = []
+        for i in range(segs):
+            j = (i + 1) % segs
+            if len(B) == 1:
+                tris.append((A[i], A[j], B[0]))
+            elif k % 2 == 0:
+                tris += [(A[i], A[j], B[i]), (A[j], B[j], B[i])]
+            else:
+                tris += [(A[i], A[j], B[j]), (A[i], B[j], B[i])]
+        row = []
+        for t in tris:
+            m = rnd.choices(mats, weights=[5, 3, 1][:len(mats)])[0]
+            b._add([tuple(v) for v in t], [(0, 1, 2)], m, smooth=False)
+            c = (t[0] + t[1] + t[2]) / 3
+            n = (t[1] - t[0]).cross(t[2] - t[0]).normalized()
+            if n.dot(Vector((c.x, c.y, 0))) < 0:
+                n = -n
+            row.append((c, n, min((t[0] - c).length, (t[1] - c).length, (t[2] - c).length)))
+        rows.append(row)
+    return rows
+
+def _pyramid(b, c, n, size, m_spike, m_plate, height=1.9, spin=0.0, m_spike2=None):
+    """A four-sided spike on a small square plate, set on a facet."""
+    M = Matrix.Translation(c - n * 0.06) @ Vector((0, 0, 1)).rotation_difference(n).to_matrix().to_4x4()
+    b.lathe([(size * 1.12, 0.0), (size * 1.12, 0.075), (size * 0.96, 0.09)], m_plate, 4, M, flat=True, spin=math.pi / 4 + spin)
+    # the spike's four faces alternate between two silvers, so it reads as a pyramid from any side, even
+    # point-on, whatever the light (all one silver, a spike aimed at the camera looked like a pit)
+    r, h, a0 = size * 0.9, size * height, math.pi / 4 + spin
+    ring = [(math.cos(a0 + i * math.pi / 2) * r, math.sin(a0 + i * math.pi / 2) * r, 0.06) for i in range(4)]
+    for i in range(4):
+        b._add([ring[i], ring[(i + 1) % 4], (0, 0, h)], [(0, 1, 2)], m_spike if i % 2 == 0 else (m_spike2 or m_spike), M, smooth=False)
+
+def _cut_grip(b, m_a, m_b, z0, z1, n=9, r=0.118):
+    """A wrapped grip in the same cut language: short six-sided wraps, every other one turned and a shade apart."""
+    h = (z1 - z0) / n
+    for k in range(n):
+        za = z0 + k * h
+        b.lathe([(r * 0.93, za), (r * 1.06, za + h * 0.5), (r * 0.93, za + h)], m_a if k % 2 == 0 else m_b, 6, flat=True, spin=(math.pi / 6 if k % 2 else 0))
+
+def _cut_tassel(b, m_ring, m_tassel, m_dark):
+    b.torus((0, 0, -0.14), 0.135, 0.045, m_ring, normal=(0, 1, 0), segs=(8, 4), flat=True)
+    b.lathe([(0, -0.30), (0.075, -0.36), (0, -0.42)], m_ring, 6, flat=True)
+    b.lathe([(0.055, -0.40), (0.105, -0.47), (0.09, -0.52)], m_dark, 6, flat=True)
+    b.lathe([(0.09, -0.52), (0.17, -0.84), (0, -0.90)], m_tassel, 6, flat=True, spin=math.pi / 6)
+
+def spikeheart(take="B"):
+    """A: the cut-stone club, refined. B: the same with a glowing heart gem set in its face. C: banded in steel
+    with a crown of spikes."""
+    b = Bat("Spikeheart" if take == "B" else "Spikeheart_" + take)   # B is the one chosen (Nov 12); A and C are kept as code only
+    rnd = random.Random({"A": 5, "B": 5, "C": 9}[take])
+    # set for the game, not for Blender: Studio's daylight lifts dark colours (the first values read lavender there)
+    S1 = mat("L_Stone1", (0.017, 0.015, 0.027), rough=0.5)
+    S2 = mat("L_Stone2", (0.032, 0.028, 0.05), rough=0.45)
+    S3 = mat("L_Stone3", (0.058, 0.05, 0.092), rough=0.4)
+    SIL = mat("L_Silver", (0.93, 0.90, 0.98), rough=0.3, metal=0.15)
+    SIL2 = mat("L_Silver2", (0.66, 0.63, 0.80), rough=0.3, metal=0.15)
+    STEEL = mat("L_Steel", (0.36, 0.34, 0.46), rough=0.4, metal=0.2)
+    PLATE = mat("L_SpikePlate", (0.15, 0.14, 0.21), rough=0.45, metal=0.2)   # darker than any spike face, so a spike seen point-on reads as raised
+    TAN = mat("L_WrapTan", (0.88, 0.73, 0.55), rough=0.7)
+    TAN2 = mat("L_WrapTan2", (0.74, 0.58, 0.42), rough=0.7)
+    BLK = mat("L_Black", (0.03, 0.03, 0.045), rough=0.4)
+    PUR = mat("L_TasselPurple", (0.45, 0.2, 0.9), rough=0.55)
+    PUR2 = mat("L_TasselPurple2", (0.30, 0.12, 0.66), rough=0.55)
+    HEART = mat("L_HeartGlow", (0.56, 0.18, 1.0), emit=0.9)
+    _cut_tassel(b, BLK, PUR, PUR2)
+    b.lathe([(0.10, -0.02), (0.16, 0.0), (0.16, 0.07), (0.125, 0.10)], BLK, 8, flat=True)
+    _cut_grip(b, TAN, TAN2, 0.09, 1.31)
+    b.lathe([(0.14, 1.29), (0.215, 1.34), (0.215, 1.45), (0.17, 1.52)], BLK, 8, flat=True, spin=math.pi / 8)
+    head = [(0.18, 1.50), (0.27, 1.86), (0.39, 2.30), (0.50, 2.74), (0.57, 3.18), (0.59, 3.60), (0.50, 3.96), (0.30, 4.22), (0, 4.32)]
+    SEG = 8
+    rows = _cut_head(b, head, [S1, S2, S3], SEG, rnd)
+    gem_at = None
+    for k, row in enumerate(rows):
+        if k < 2 or k >= len(rows) - 1:
+            continue
+        ups = [t for i, t in enumerate(row) if i % 2 == 0]       # the facets that point up: one a side
+        for i, (c, n, size) in enumerate(ups):
+            if (i + k) % 2:
+                continue
+            if take == "B" and k == 4 and gem_at is None and abs(math.atan2(c.y, c.x) + math.pi / 2) < 0.6:
+                gem_at = (c, n, size); continue
+            if take == "C" and k in (3, 5):
+                continue                                           # the bands go here
+            d = (n + Vector((0, 0, 0.1))).normalized()
+            _pyramid(b, c, d, size * rnd.uniform(0.62, 0.74), SIL, PLATE, height=rnd.uniform(1.7, 2.2), spin=rnd.uniform(-0.3, 0.3), m_spike2=SIL2)
+    if take == "B":
+        # the heart: a cut violet gem in a steel bezel on the club's face, and a violet spark at the crown
+        c, n, size = gem_at if gem_at else rows[4][0]
+        M = Matrix.Translation(c - n * 0.02) @ Vector((0, 0, 1)).rotation_difference(n).to_matrix().to_4x4()
+        b.lathe([(0.25, 0.0), (0.25, 0.06), (0.2, 0.08)], STEEL, 6, M, flat=True)
+        b.lathe([(0.19, 0.05), (0.13, 0.15), (0, 0.19)], HEART, 6, M, flat=True, facet=False)
+        b.lathe([(0.2, 4.22), (0.2, 4.28), (0.15, 4.3)], STEEL, 4, flat=True, spin=math.pi / 4)
+        b.lathe([(0.14, 4.28), (0, 4.74)], HEART, 4, flat=True, spin=math.pi / 4)
+    else:
+        b.lathe([(0.22, 4.22), (0.22, 4.28), (0.17, 4.3)], STEEL, 4, flat=True, spin=math.pi / 4)
+        b.lathe([(0.16, 4.28), (0, 4.8)], SIL, 4, flat=True, spin=math.pi / 4)
+    if take == "C":
+        # two steel hoops with rivets, and four small spikes round the big one on top
+        for z in (2.52, 3.40):
+            r = _R(head, z) * 0.98
+            b.lathe([(r, z - 0.13), (r + 0.1, z - 0.09), (r + 0.1, z + 0.09), (r, z + 0.13)], STEEL, 8, flat=True, spin=math.pi / 8)
+            for i in range(8):
+                a = 2 * math.pi * i / 8 + math.pi / 8
+                b.lathe([(0.06, 0), (0, 0.07)], SIL, 4, Matrix.Translation(Vector((math.cos(a), math.sin(a), 0)) * (r + 0.085) + Vector((0, 0, z)))
+                        @ Vector((0, 0, 1)).rotation_difference(Vector((math.cos(a), math.sin(a), 0))).to_matrix().to_4x4(), flat=True)
+        for i in range(4):
+            a = 2 * math.pi * i / 4 + math.pi / 4
+            _pyramid(b, _around(head, 4.08, a, 0.0), Vector((math.cos(a), math.sin(a), 1.0)).normalized(), 0.11, SIL, STEEL, height=2.2)
+    return b.build()
+
+# ================================================================ 2. Curseblade, cut (Nov 12)
+def curseblade():
+    """A slim blade cut like a gem: an ink-dark core with violet bevels, a glowing edge down both sides, a row
+    of inlaid seals on each flat, gold fittings."""
+    b = Bat("Curseblade")
+    rnd = random.Random(4)
+    INK1 = mat("L_Ink1", (0.012, 0.010, 0.030), rough=0.4)
+    INK2 = mat("L_Ink2", (0.028, 0.022, 0.062), rough=0.4)
+    BEV1 = mat("L_Bevel1", (0.085, 0.04, 0.24), rough=0.35)
+    BEV2 = mat("L_Bevel2", (0.16, 0.08, 0.40), rough=0.3)
+    EDGE = mat("L_EdgeGlow", (0.56, 0.18, 1.0), emit=0.9)
+    SEAL = mat("L_SealGlow", (0.62, 0.26, 1.0), emit=0.9)
+    G1 = mat("L_Gold1", (1.0, 0.60, 0.09), rough=0.3, metal=0.2)
+    G2 = mat("L_Gold2", (0.80, 0.42, 0.05), rough=0.3, metal=0.2)
+    V1 = mat("L_GripViolet1", (0.30, 0.11, 0.62), rough=0.6)
+    V2 = mat("L_GripViolet2", (0.19, 0.06, 0.42), rough=0.6)
+    PUR = mat("L_TasselPurple", (0.45, 0.2, 0.9), rough=0.55)
+    PUR2 = mat("L_TasselPurple2", (0.30, 0.12, 0.66), rough=0.55)
+    _cut_tassel(b, G1, PUR, PUR2)
+    b.lathe([(0.10, -0.02), (0.165, 0.0), (0.165, 0.08), (0.125, 0.11)], G1, 6, flat=True)
+    _cut_grip(b, V1, V2, 0.10, 1.27, n=9, r=0.115)
+    b.lathe([(0.125, 1.25), (0.175, 1.28), (0.175, 1.33), (0.14, 1.35)], G2, 6, flat=True, spin=math.pi / 6)
+    # the guard: a flat six-sided gold plate, cut at the rim, long across the blade's width
+    b.lathe([(0.15, 1.33), (0.40, 1.345), (0.47, 1.39), (0.40, 1.435), (0.15, 1.45)], G1, 6, sx=1.0, sy=0.5, flat=True)
+    for sx in (1, -1):
+        b.lathe([(0.075, 0), (0, 0.16)], G2, 4, Matrix.Translation((sx * 0.45, 0, 1.39)) @ Matrix.Rotation(sx * -math.pi / 2, 4, "Y"), flat=True)
+    # the blade: six-sided in section (two edges, four shoulders), station by station, every face a facet
+    stations = [(1.44, 0.150, 0.085), (1.74, 0.205, 0.100), (2.20, 0.225, 0.105), (2.66, 0.215, 0.100), (3.12, 0.240, 0.102),
+                (3.58, 0.250, 0.098), (4.02, 0.225, 0.088), (4.40, 0.170, 0.070), (4.70, 0.095, 0.045)]
+    rings = []
+    for k, (z, w, t) in enumerate(stations):
+        w *= 1 + (rnd.uniform(-0.05, 0.05) if 0 < k < len(stations) - 1 else 0)
+        ws = w * 0.5
+        rings.append([Vector((w, 0, z)), Vector((ws, t, z)), Vector((-ws, t, z)), Vector((-w, 0, z)), Vector((-ws, -t, z)), Vector((ws, -t, z))])
+    tip = Vector((0, 0, 4.95))
+    for k, (A, B) in enumerate(zip(rings, rings[1:])):
+        for i in range(6):
+            j = (i + 1) % 6
+            flat_face = i in (1, 4)                       # between the two shoulders: the blade's flat
+            m1, m2 = ((INK1, INK2) if (k % 2 == 0) else (INK2, INK1)) if flat_face else ((BEV1, BEV2) if (k + i) % 2 == 0 else (BEV2, BEV1))
+            if (k + i) % 2 == 0:
+                b._add([tuple(A[i]), tuple(A[j]), tuple(B[i])], [(0, 1, 2)], m1, smooth=False)
+                b._add([tuple(A[j]), tuple(B[j]), tuple(B[i])], [(0, 1, 2)], m2, smooth=False)
+            else:
+                b._add([tuple(A[i]), tuple(A[j]), tuple(B[j])], [(0, 1, 2)], m1, smooth=False)
+                b._add([tuple(A[i]), tuple(B[j]), tuple(B[i])], [(0, 1, 2)], m2, smooth=False)
+    last = rings[-1]
+    for i in range(6):
+        b._add([tuple(last[i]), tuple(last[(i + 1) % 6]), tuple(tip)], [(0, 1, 2)], BEV2 if i % 2 else BEV1, smooth=False)
+    # the gem edge: a thin glowing bar, diamond in section, down both edges and meeting at the point
+    for side in (0, 3):
+        pts = [r[side] + Vector((0.012 if side == 0 else -0.012, 0, 0)) for r in rings] + [tip + Vector((0, 0, 0.04))]
+        b.tube(pts, [0.03] * (len(pts) - 1) + [0], EDGE, 4)
+    # gold collars, cut to the blade's section
+    def collar(z0, z1, m):
+        st = lambda z: next(((w0 + (w1 - w0) * (z - z0s) / (z1s - z0s)) for (z0s, w0, _), (z1s, w1, _) in zip(stations, stations[1:]) if z0s <= z <= z1s), 0.2)
+        w = st((z0 + z1) / 2)
+        b.lathe([(w + 0.02, z0), (w + 0.06, z0 + 0.03), (w + 0.06, z1 - 0.03), (w + 0.02, z1)], m, 6, sx=1.0, sy=0.56, flat=True)
+    collar(1.44, 1.66, G1)
+    collar(3.50, 3.64, G2)
+    # the seals: flat-cut studs down the middle of each flat, violet and gold in turn
+    zs = [1.92 + 0.3 * i for i in range(5)] + [3.86, 4.14]
+    for n, z in enumerate(zs):
+        t = next(((t0 + (t1 - t0) * (z - z0s) / (z1s - z0s)) for (z0s, _, t0), (z1s, _, t1) in zip(stations, stations[1:]) if z0s <= z <= z1s), 0.1)
+        for sy in (1, -1):
+            M = Matrix.Translation((0, sy * (t - 0.006), z)) @ Matrix.Rotation(-sy * math.pi / 2, 4, "X") @ Matrix.Diagonal((1.0, 1.7, 1.0, 1.0))
+            glow = n % 2 == 0
+            b.lathe([(0.075 if glow else 0.045, 0), (0, 0.05 if glow else 0.032)], SEAL if glow else G1, 4, M, flat=True)   # a cut diamond, long up the blade
+    return b.build()
+
+ROSTER = [spikeheart, curseblade]
+
+def build_all(which=None):
+    out = {}
+    for i, fn in enumerate(ROSTER):
+        if which and fn.__name__ not in which:
+            continue
+        ob = fn()
+        ob.location = (i * 2.4, 0, 0)
+        out[fn.__name__] = {"triangles": ob["triangles"], "size": [round(x, 2) for x in ob.dimensions]}
+    return out
+
+def stage():
+    sc = bpy.context.scene
+    sc.render.engine = "BLENDER_EEVEE"
+    sc.render.resolution_x, sc.render.resolution_y = 1600, 900
+    sc.render.image_settings.file_format = "JPEG"
+    w = sc.world or bpy.data.worlds.new("World"); sc.world = w
+    w.use_nodes = True
+    bg = w.node_tree.nodes.get("Background")
+    bg.inputs[0].default_value = (0.035, 0.022, 0.07, 1); bg.inputs[1].default_value = 1.0
+    for name, kind, loc, energy, rot in (("Stage_Key", "SUN", (0, 0, 10), 3.2, (0.9, 0.2, 0.5)), ("Stage_Fill", "SUN", (0, 0, 10), 1.3, (1.2, 0, -2.2)), ("Stage_Rim", "SUN", (0, 0, 10), 2.4, (2.2, 0, 2.6))):
+        if name not in bpy.data.objects:
+            l = bpy.data.lights.new(name, kind); o = bpy.data.objects.new(name, l); sc.collection.objects.link(o)
+        o = bpy.data.objects[name]; o.data.energy = energy; o.rotation_euler = rot
+    if "Stage_Cam" not in bpy.data.objects:
+        c = bpy.data.cameras.new("Stage_Cam"); o = bpy.data.objects.new("Stage_Cam", c); sc.collection.objects.link(o)
+    sc.camera = bpy.data.objects["Stage_Cam"]
+    try:
+        sc.view_settings.view_transform = "Standard"
+    except Exception:
+        pass
+
+def shot(name, pos, target, lens=50, tilt=None):
+    os.makedirs(OUT, exist_ok=True)
+    stage()
+    cam = bpy.data.objects["Stage_Cam"]
+    cam.data.lens = lens
+    cam.location = pos
+    cam.rotation_euler = (Vector(target) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+    bpy.context.scene.render.filepath = os.path.join(OUT, name + ".jpg")
+    bpy.ops.render.render(write_still=True)
+    return bpy.context.scene.render.filepath
+
+
+def export(name):
+    """Writes MaP/launchers/export/<Name>.fbx for Studio: the launcher as two meshes, <Name>_Body with its
+    colours baked onto the vertices (one MeshPart, no texture) and <Name>_Glow for the parts that glow (Neon in
+    Studio). Blender +Z (grip to tip) becomes Roblox +Y. Returns what Studio needs to find the grip: the box of
+    the whole launcher and where the launcher's axis (x = y = 0) and the bottom of the grip (z = 0) sit in it."""
+    import bmesh
+    src = bpy.data.objects["Launcher_" + name]
+    scene = bpy.context.scene
+    made = []
+    mats = list(src.data.materials)
+    glow_i = {i for i, m in enumerate(mats) if m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value > 0}
+    for suffix, keep in (("_Body", lambda i: i not in glow_i), ("_Glow", lambda i: i in glow_i)):
+        bm = bmesh.new(); bm.from_mesh(src.data)
+        col = bm.loops.layers.float_color.new("Col")
+        for f in bm.faces:
+            c = tuple(mats[f.material_index].diffuse_color[:3])
+            for l in f.loops:
+                l[col] = (*c, 1)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(f.material_index)], context="FACES")
+        if not bm.faces:
+            bm.free(); continue
+        me = bpy.data.meshes.new(name + suffix)
+        bm.to_mesh(me); bm.free()
+        me.materials.clear()
+        m = bpy.data.materials.get("LauncherExport") or bpy.data.materials.new("LauncherExport")
+        me.materials.append(m)
+        for p in me.polygons:
+            p.material_index = 0
+        me.color_attributes.active_color = me.color_attributes["Col"]
+        o = bpy.data.objects.new(name + suffix, me)
+        scene.collection.objects.link(o)
+        made.append(o)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in made:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = made[0]
+    path = os.path.join(os.path.dirname(__file__), "export", name + ".fbx")
+    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={"MESH"}, axis_forward="Z", axis_up="Y",
+                             mesh_smooth_type="FACE", colors_type="SRGB", bake_anim=False)   # SRGB is right. LINEAR was tried Nov 12 and came out near black; the game's daylight just lifts dark colours, so dark parts are set darker in the spec
+    vs = [v.co for v in src.data.vertices]
+    lo = Vector((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs)))
+    hi = Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))
+    info = {"file": path, "kb": round(os.path.getsize(path) / 1024), "parts": [o.name for o in made],
+            "size": [round(x, 4) for x in (hi - lo)], "centre": [round(x, 4) for x in (lo + hi) / 2],
+            "grip_below_top": round(hi.z, 4), "grip_above_bottom": round(-lo.z, 4)}
+    for o in made:
+        d = o.data; bpy.data.objects.remove(o, do_unlink=True); bpy.data.meshes.remove(d)
+    return info

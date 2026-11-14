@@ -1,18 +1,17 @@
 --!strict
--- CatchService: the catch phase. On every final landing it rolls whether a winged creature
--- catches the orb, and which rarity (Formulas.rarityWeights: farther means rarer, and a better
+-- CatchService: the catch phase. Every final landing is a catch (Nov 12: the empty landing is
+-- gone); it rolls which rarity (Formulas.rarityWeights: farther means rarer, and a better
 -- orb luckier). Which creature it is gets decided when the orb opens (CreatureService). Luck only,
 -- never skill (CLAUDE.md guardrail 5). The client plays the POV catch from the result
 -- (CatchController). The caught orb takes a hand slot (save `orbag`; hand slots, Nov 9); while
 -- every slot is taken (Formulas.handCount against handCap: orbs not opened yet plus creatures
--- not placed yet), landings catch nothing and pity pauses, until a creature is placed at home
--- or sold. The swing itself is never blocked.
---   A player's first catch comes on hit Catch.FIRST_ON_HIT, is baseline and plays the full POV.
---   PITY: after Catch.PITY - 1 lobs in a row with no catch, the next one catches (per session).
+-- not placed yet), landings catch nothing and the Mythic pity waits, until a creature is placed
+-- at home or sold. The swing itself is never blocked.
+--   A player's first catch comes on hit Catch.FIRST_ON_HIT, is baseline and plays the full POV;
+--   the lobs before it catch nothing (the first lob just teaches the launch).
 --   MYTHIC PITY: after Catch.MYTHIC_PITY catches in a row with no Mythic (save `mythicDry`), the
 --   next catch is a Mythic, and it opens as one you don't own yet.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
@@ -27,7 +26,6 @@ local LeaderboardService = require(script.Parent.LeaderboardService)
 
 local CatchService = {}
 
-local dry: { [Player]: number } = {} -- hits in a row with no catch, this session
 local rng = Random.new()
 
 local function rollRarity(weights: { number }): number
@@ -52,7 +50,7 @@ local function catcher(ctx: HookTypes.LandingContext): HookTypes.Catch?
 	end
 	local c = Tuning.Catch
 	if Formulas.handCount(data) >= Formulas.handCap(data) then
-		return nil -- hands full: no catch, and pity waits (dry isn't counted)
+		return nil -- hands full: no catch, and the Mythic pity waits
 	end
 	local lifetime = data.lifetime
 	local first = lifetime.catches == 0
@@ -66,11 +64,6 @@ local function catcher(ctx: HookTypes.LandingContext): HookTypes.Catch?
 		end
 		index = if rng:NextNumber() < 0.5 then 1 else 2
 	else
-		local misses = dry[ctx.player] or 0
-		if misses + 1 < c.PITY and rng:NextNumber() >= c.CHANCE then
-			dry[ctx.player] = misses + 1
-			return nil
-		end
 		local weights = Formulas.rarityWeights(ctx.landedAt, data)
 		index = rollRarity(weights)
 		-- how lucky it was: "1 in X" among catches at this distance with this orb
@@ -80,7 +73,6 @@ local function catcher(ctx: HookTypes.LandingContext): HookTypes.Catch?
 		end
 		odds = math.max(1, math.floor(total / weights[index] + 0.5))
 	end
-	dry[ctx.player] = 0
 	local pity = false
 	if index < #Rarities and data.mythicDry >= c.MYTHIC_PITY then -- 700 catches with no Mythic: the next is one
 		index = #Rarities
@@ -126,9 +118,6 @@ end
 
 function CatchService.Start()
 	LandingService.SetCatcher(catcher)
-	Players.PlayerRemoving:Connect(function(player)
-		dry[player] = nil
-	end)
 end
 
 return CatchService

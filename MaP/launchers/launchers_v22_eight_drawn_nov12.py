@@ -1,0 +1,1072 @@
+"""launchers.py: the launcher roster as models (Nov 12), built on batkit. Launchers are looks: they carry no
+power. Run in Blender:
+    import sys; sys.path.insert(0, "/Users/majorm/HMG/MaP/launchers"); import launchers
+    launchers.build_all()        # every launcher, in a row
+    launchers.shot("row1")       # a review render into MaP/_review/launchers/"""
+import bpy, math, random, importlib, os, sys
+from mathutils import Vector, Matrix
+sys.path.insert(0, os.path.dirname(__file__))
+import batkit; importlib.reload(batkit)
+from batkit import Bat, mat
+
+OUT = "/Users/majorm/HMG/MaP/_review/launchers"
+
+def _R(prof, z):
+    """The radius of a lathe profile at height z."""
+    for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
+        if z0 <= z <= z1:
+            return r0 + (r1 - r0) * (z - z0) / max(1e-6, z1 - z0)
+    return prof[-1][0]
+
+def _around(prof, z, a, out=0.0):
+    r = _R(prof, z) + out
+    return Vector((math.cos(a) * r, math.sin(a) * r, z))
+
+def _normal(prof, z, a):
+    slope = (_R(prof, z + 0.04) - _R(prof, z - 0.04)) / 0.08
+    return Vector((math.cos(a), math.sin(a), -slope)).normalized()
+
+GOLD = lambda: mat("L_Gold", (1.0, 0.70, 0.16), rough=0.28, metal=0.8)
+
+# ---------------------------------------------------------------- 1. Spikeheart (first pass, kept for reference)
+def spikeheart_v2():
+    """A cut-stone club studded with silver pyramids."""
+    b = Bat("Spikeheart")
+    DARK = mat("L_Charcoal", (0.085, 0.08, 0.11), rough=0.5)
+    SIL = mat("L_Silver", (0.82, 0.80, 0.88), rough=0.22, metal=0.75)
+    TAN = mat("L_WrapTan", (0.86, 0.70, 0.52), rough=0.7)
+    BLK = mat("L_Black", (0.025, 0.025, 0.035), rough=0.4)
+    PUR = mat("L_TasselPurple", (0.42, 0.18, 0.86), rough=0.6)
+    b.tassel(BLK, PUR)
+    b.grip(TAN, 0.0, 1.32)
+    b.lathe([(0.15, 1.30), (0.20, 1.35), (0.20, 1.46), (0.16, 1.52)], BLK, 16)
+    # the head: eight sides, every other ring turned, so it breaks into hammered facets
+    head = [(0.17, 1.50), (0.25, 1.85), (0.36, 2.30), (0.46, 2.75), (0.53, 3.20), (0.55, 3.62), (0.47, 3.98), (0.28, 4.22), (0, 4.30)]
+    SEG = 8
+    b.lathe(head, DARK, SEG, flat=True, facet=True)
+    # a four-sided silver pyramid on a small plinth in the middle of the facets
+    def spike(base, d, k):
+        M = Matrix.Translation(base) @ Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4()
+        b.lathe([(0.19 * k, -0.03), (0, 0.34 * k)], SIL, 4, M, flat=True, spin=math.pi / 4)
+    for k in range(2, len(head) - 2):
+        z = (head[k][1] + head[k + 1][1]) / 2
+        for i in range(SEG // 2):
+            a = 2 * math.pi * (2 * i + (k % 2)) / SEG + math.pi / SEG * 0.5
+            base = _around(head, z, a, -0.05)
+            spike(base, (_normal(head, z, a) + Vector((0, 0, 0.12))).normalized(), 0.82 + 0.06 * k)
+    b.lathe([(0.2, 4.2), (0, 4.66)], SIL, 4, flat=True, spin=math.pi / 4)
+    return b.build()
+
+# ---------------------------------------------------------------- 2. Curseblade
+def curseblade_v2():
+    """(first pass, smooth; kept for reference) A sealed blade: an ink-dark sheath bound in a violet lattice, gold fittings, a guard under it."""
+    b = Bat("Curseblade")
+    INK = mat("L_SheathInk", (0.055, 0.045, 0.085), rough=0.35)
+    VIO = mat("L_Violet", (0.48, 0.22, 0.88), rough=0.5)
+    GLOW = mat("L_VioletGlow", (0.66, 0.38, 1.0), emit=1.4)
+    G = GOLD()
+    WOOD = mat("L_DarkWood", (0.30, 0.17, 0.10), rough=0.6)
+    b.tassel(G, VIO)
+    b.lathe([(0.10, -0.01), (0.15, 0.0), (0.15, 0.09), (0.12, 0.12)], G, 16)
+    b.grip(VIO, 0.1, 1.22, r=0.112, bands=8)
+    b.lathe([(0.12, 1.2), (0.16, 1.23), (0.16, 1.30), (0.13, 1.32)], G, 16)
+    b.lathe([(0.14, 1.31), (0.36, 1.33), (0.40, 1.37), (0.36, 1.41), (0.14, 1.43)], G, 20, sy=0.72)
+    sx, sy = 1.0, 0.6
+    sheath = [(0.17, 1.42), (0.205, 1.5), (0.205, 3.0), (0.19, 4.15), (0.165, 4.3)]
+    b.lathe(sheath, INK, 20, sx=sx, sy=sy)
+    for z0, z1 in ((1.46, 1.6), (3.86, 3.96), (4.06, 4.2)):
+        b.lathe([(_R(sheath, z0) + 0.012, z0), (_R(sheath, z0) + 0.032, z0 + 0.02), (_R(sheath, z1) + 0.032, z1 - 0.02), (_R(sheath, z1) + 0.012, z1)], G, 20, sx=sx, sy=sy)
+    # the lattice: four cords, two each way, so the faces show a row of diamonds
+    Z0, Z1, RATE = 1.66, 3.8, 5.87          # each cord turns twice
+    for sign in (1, -1):
+        for start in (0.0, math.pi):
+            pts = []
+            for k in range(49):
+                z = Z0 + (Z1 - Z0) * k / 48
+                a = sign * (z - Z0) * RATE + start + math.pi / 2
+                r = _R(sheath, z) + 0.01
+                pts.append((math.cos(a) * r * sx, math.sin(a) * r * sy, z))
+            b.tube(pts, 0.026, VIO, 5)
+    # a glowing seal in every other diamond on each face, a gold stud in the rest
+    step = math.pi / RATE / 2
+    n = int((Z1 - Z0) / step)
+    for k in range(1, n, 2):
+        z = Z0 + k * step
+        for side in (1, -1):
+            if (k // 2) % 2 == 0:
+                b.ball((0, side * (_R(sheath, z) * sy + 0.012), z), 0.05, GLOW, (8, 5), scale=(1, 0.5, 1.3))
+            else:
+                b.ball((0, side * (_R(sheath, z) * sy + 0.008), z), 0.03, G, (6, 4))
+    b.lathe([(0.11, 4.28), (0.115, 4.6), (0.09, 4.74), (0, 4.78)], WOOD, 12)
+    return b.build()
+
+# ---------------------------------------------------------------- 3. Stormclub
+def stormclub_v2():
+    """An ivory club with a gold crown and gold lightning inlaid down its sides."""
+    b = Bat("Stormclub")
+    IVORY = mat("L_Ivory", (0.93, 0.90, 0.86), rough=0.4)
+    G = GOLD()
+    BOLT = mat("L_BoltGold", (1.0, 0.74, 0.10), emit=0.5)
+    YEL = mat("L_TasselYellow", (1.0, 0.78, 0.12), rough=0.6)
+    b.tassel(G, YEL)
+    b.lathe([(0.10, -0.01), (0.15, 0.0), (0.15, 0.08), (0.12, 0.11)], G, 16)
+    b.grip(IVORY, 0.09, 1.3, bands=7)
+    b.lathe([(0.13, 1.28), (0.19, 1.32), (0.24, 1.42), (0.19, 1.5), (0.17, 1.56)], G, 18)
+    head = [(0.17, 1.54), (0.25, 1.95), (0.36, 2.55), (0.45, 3.1), (0.49, 3.5), (0.46, 3.8)]
+    b.lathe(head, IVORY, 22)
+    b.lathe([(0.46, 3.74), (0.52, 3.8), (0.50, 3.9), (0.32, 4.2), (0.13, 4.5), (0, 4.74)], G, 22)
+    # each bolt is a flat zigzag band lying on the club: wide at the crown, a point at the grip
+    for i in range(4):
+        a0 = 2 * math.pi * i / 4 + 0.35
+        zs = [1.78, 2.14, 2.30, 2.74, 2.90, 3.30, 3.44, 3.76]
+        swing = [0.0, -0.20, 0.10, -0.24, 0.12, -0.26, 0.10, -0.05]
+        width = [0.0, 0.10, 0.11, 0.14, 0.15, 0.18, 0.19, 0.20]
+        pts = [_around(head, z, a0 + s, 0.0) for z, s in zip(zs, swing)]
+        nrm = [_normal(head, z, a0 + s) for z, s in zip(zs, swing)]
+        b.strip(pts, nrm, width, 0.05, BOLT)
+        # a small fork off the middle
+        fz, fa = [2.9, 3.02, 3.16], [a0 + 0.12, a0 + 0.36, a0 + 0.30]
+        b.strip([_around(head, z, a, 0.0) for z, a in zip(fz, fa)], [_normal(head, z, a) for z, a in zip(fz, fa)], [0.10, 0.08, 0.0], 0.05, BOLT)
+    return b.build()
+
+# ---------------------------------------------------------------- 4. Emberclub
+def emberclub_v2():
+    """Cracked basalt over a lava core, with horns of flame."""
+    b = Bat("Emberclub")
+    ROCK = mat("L_Basalt", (0.095, 0.08, 0.085), rough=0.75)
+    LAVA = mat("L_Lava", (1.0, 0.30, 0.03), emit=1.0)
+    FLAME = mat("L_Flame", (1.0, 0.36, 0.04), emit=0.7)
+    TIP = mat("L_FlameTip", (1.0, 0.66, 0.12), emit=0.8)
+    RED = mat("L_WrapRed", (0.62, 0.13, 0.10), rough=0.7)
+    IRON = mat("L_Iron", (0.10, 0.09, 0.10), rough=0.4, metal=0.5)
+    BRZ = mat("L_Bronze", (0.72, 0.40, 0.16), rough=0.35, metal=0.7)
+    b.tassel(BRZ, RED)
+    b.lathe([(0.10, -0.01), (0.15, 0.0), (0.15, 0.08), (0.12, 0.11)], IRON, 16)
+    b.grip(RED, 0.09, 1.25, bands=6)
+    b.lathe([(0.13, 1.23), (0.2, 1.28), (0.2, 1.4), (0.17, 1.46)], IRON, 16)
+    head = [(0.17, 1.44), (0.26, 1.85), (0.40, 2.45), (0.50, 3.05), (0.54, 3.5), (0.50, 3.9), (0.36, 4.2), (0, 4.34)]
+    b.lathe([(r * 0.88, z) for r, z in head], LAVA, 18)
+    # basalt plates scattered over the core, no two alike, sized to their room: the lava shows in the cracks
+    rnd = random.Random(7)
+    spots = []
+    for _ in range(64):
+        best, bd = None, -1
+        for _ in range(40):
+            z = rnd.uniform(1.62, 4.28); a = rnd.uniform(0, 2 * math.pi)
+            if rnd.random() > _R(head, z) / 0.54:      # fewer tries where the club is thin, so plates spread evenly
+                continue
+            p = _around(head, z, a)
+            d = min([(p - q[0]).length for q in spots] or [9])
+            if d > bd:
+                best, bd = (p, z, a), d
+        spots.append(best)
+    for p, z, a in spots:
+        near = sorted((p - q[0]).length for q in spots if q[0] is not p)
+        size = 0.5 * (near[0] + near[1]) / 2 * 1.22
+        up = _normal(head, z, a)
+        b.ball(p * 1.0 - up * 0.02, 1.0, ROCK, (rnd.choice((5, 5, 6, 7)), 4),
+               scale=(size * rnd.uniform(0.9, 1.15), size * rnd.uniform(0.9, 1.15), 0.085 + 0.03 * rnd.random()), up=up, flat=True, spin=rnd.uniform(0, 6.28))
+    def flame(root, out, height, r):
+        pts = [root, root + out * 0.6 + Vector((0, 0, height * 0.22)), root + out * 0.85 + Vector((0, 0, height * 0.6)), root + out * 0.55 + Vector((0, 0, height))]
+        b.tube(pts[:3], [r, r * 0.85, r * 0.5], FLAME, 7)
+        b.tube(pts[2:], [r * 0.5, 0], TIP, 7)
+    for i in range(5):
+        a = 2 * math.pi * i / 5 + 0.2
+        root = _around(head, 3.15 + 0.3 * (i % 2), a, -0.08)
+        flame(root, Vector((math.cos(a), math.sin(a), 0)) * 0.44, 0.8 + 0.2 * (i % 2), 0.14)
+    for i in range(3):
+        a = 2 * math.pi * i / 3 + 0.5
+        root = _around(head, 4.12, a, -0.12)
+        flame(root, Vector((math.cos(a), math.sin(a), 0)) * 0.14, 0.62 + 0.12 * i, 0.12)
+    return b.build()
+
+# ================================================================ Spikeheart, the cut-stone direction (Nov 12)
+# The developer's read of the first four: the smooth ones look bland, the faceted Spikeheart looks great. So
+# this is the direction: every surface cut into facets, flat shaded, nothing turned smooth. Three takes on it.
+def _cut_head(b, prof, mats, segs, rnd, jitter=0.07):
+    """A faceted head: rings of `segs` points, every other ring turned half a step, each point nudged so no
+    two facets match (hammered stone). Each triangle takes one of `mats` at random. Returns the triangles as
+    (centre, normal, size) for placing things on them, by row."""
+    rings = []
+    for k, (r, z) in enumerate(prof):
+        if r <= 1e-6:
+            rings.append([Vector((0, 0, z))]); continue
+        off = math.pi / segs if k % 2 else 0.0
+        ring = []
+        for i in range(segs):
+            a = 2 * math.pi * i / segs + off
+            rr = r * (1 + rnd.uniform(-jitter, jitter)) if 0 < k < len(prof) - 1 else r
+            ring.append(Vector((math.cos(a) * rr, math.sin(a) * rr, z + (rnd.uniform(-0.04, 0.04) if 0 < k < len(prof) - 1 else 0))))
+        rings.append(ring)
+    rows = []
+    for k, (A, B) in enumerate(zip(rings, rings[1:])):
+        tris = []
+        for i in range(segs):
+            j = (i + 1) % segs
+            if len(B) == 1:
+                tris.append((A[i], A[j], B[0]))
+            elif k % 2 == 0:
+                tris += [(A[i], A[j], B[i]), (A[j], B[j], B[i])]
+            else:
+                tris += [(A[i], A[j], B[j]), (A[i], B[j], B[i])]
+        row = []
+        for t in tris:
+            m = rnd.choices(mats, weights=[5, 3, 1][:len(mats)])[0]
+            b._add([tuple(v) for v in t], [(0, 1, 2)], m, smooth=False)
+            c = (t[0] + t[1] + t[2]) / 3
+            n = (t[1] - t[0]).cross(t[2] - t[0]).normalized()
+            if n.dot(Vector((c.x, c.y, 0))) < 0:
+                n = -n
+            row.append((c, n, min((t[0] - c).length, (t[1] - c).length, (t[2] - c).length)))
+        rows.append(row)
+    return rows
+
+def _pyramid(b, c, n, size, m_spike, m_plate, height=1.9, spin=0.0, m_spike2=None, m_line=None):
+    """A four-sided spike on a small square plate, set on a facet. m_line: a pale rim under the plate (the drawn look)."""
+    M = Matrix.Translation(c - n * 0.06) @ Vector((0, 0, 1)).rotation_difference(n).to_matrix().to_4x4()
+    if m_line:
+        b.lathe([(size * 1.34, 0.0), (size * 1.34, 0.045), (size * 1.12, 0.06)], m_line, 4, M, flat=True, spin=math.pi / 4 + spin)
+    b.lathe([(size * 1.12, 0.0), (size * 1.12, 0.075), (size * 0.96, 0.09)], m_plate, 4, M, flat=True, spin=math.pi / 4 + spin)
+    # the spike's four faces alternate between two silvers, so it reads as a pyramid from any side, even
+    # point-on, whatever the light (all one silver, a spike aimed at the camera looked like a pit)
+    r, h, a0 = size * 0.9, size * height, math.pi / 4 + spin
+    ring = [(math.cos(a0 + i * math.pi / 2) * r, math.sin(a0 + i * math.pi / 2) * r, 0.06) for i in range(4)]
+    for i in range(4):
+        b._add([ring[i], ring[(i + 1) % 4], (0, 0, h)], [(0, 1, 2)], m_spike if i % 2 == 0 else (m_spike2 or m_spike), M, smooth=False)
+
+def _cut_grip(b, m_a, m_b, z0, z1, n=9, r=0.118):
+    """A wrapped grip in the same cut language: short six-sided wraps, every other one turned and a shade apart."""
+    h = (z1 - z0) / n
+    for k in range(n):
+        za = z0 + k * h
+        b.lathe([(r * 0.93, za), (r * 1.06, za + h * 0.5), (r * 0.93, za + h)], m_a if k % 2 == 0 else m_b, 6, flat=True, spin=(math.pi / 6 if k % 2 else 0))
+
+def _cut_tassel(b, m_ring, m_tassel, m_dark):
+    b.torus((0, 0, -0.14), 0.135, 0.045, m_ring, normal=(0, 1, 0), segs=(8, 4), flat=True)
+    b.lathe([(0, -0.30), (0.075, -0.36), (0, -0.42)], m_ring, 6, flat=True)
+    b.lathe([(0.055, -0.40), (0.105, -0.47), (0.09, -0.52)], m_dark, 6, flat=True)
+    b.lathe([(0.09, -0.52), (0.17, -0.84), (0, -0.90)], m_tassel, 6, flat=True, spin=math.pi / 6)
+
+def spikeheart(take="B"):
+    """A: the cut-stone club, refined. B: the same with a glowing heart gem set in its face. C: banded in steel
+    with a crown of spikes."""
+    b = Bat("Spikeheart" if take == "B" else "Spikeheart_" + take)   # B is the one chosen (Nov 12); A and C are kept as code only
+    rnd = random.Random({"A": 5, "B": 5, "C": 9}[take])
+    # set for the game, not for Blender: Studio's daylight lifts dark colours (the first values read lavender there)
+    # drawn look (Nov 12): near-black stone stepping up to a violet third tone, a pale line round every fitting
+    S1 = mat("L_Stone1", (0.008, 0.007, 0.018), rough=0.5)
+    S2 = mat("L_Stone2", (0.024, 0.018, 0.052), rough=0.45)
+    S3 = mat("L_Stone3", (0.085, 0.045, 0.21), rough=0.4)
+    LINE = mat("L_Line", (0.80, 0.62, 1.0), rough=0.5)
+    SIL = mat("L_Silver", (0.93, 0.90, 0.98), rough=0.3, metal=0.15)
+    SIL2 = mat("L_Silver2", (0.66, 0.63, 0.80), rough=0.3, metal=0.15)
+    STEEL = mat("L_Steel", (0.36, 0.34, 0.46), rough=0.4, metal=0.2)
+    PLATE = mat("L_SpikePlate", (0.15, 0.14, 0.21), rough=0.45, metal=0.2)   # darker than any spike face, so a spike seen point-on reads as raised
+    TAN = mat("L_WrapTan", (0.88, 0.73, 0.55), rough=0.7)
+    TAN2 = mat("L_WrapTan2", (0.74, 0.58, 0.42), rough=0.7)
+    BLK = mat("L_Black", (0.03, 0.03, 0.045), rough=0.4)
+    PUR = mat("L_TasselPurple", (0.45, 0.2, 0.9), rough=0.55)
+    PUR2 = mat("L_TasselPurple2", (0.30, 0.12, 0.66), rough=0.55)
+    HEART = mat("L_HeartGlow", (0.56, 0.18, 1.0), emit=0.9)
+    _cut_tassel(b, BLK, PUR, PUR2)
+    b.lathe([(0.10, -0.02), (0.16, 0.0), (0.16, 0.07), (0.125, 0.10)], BLK, 8, flat=True)
+    _cut_grip(b, TAN, TAN2, 0.09, 1.31)
+    b.lathe([(0.14, 1.29), (0.215, 1.34), (0.215, 1.45), (0.17, 1.52)], BLK, 8, flat=True, spin=math.pi / 8)
+    for z in (1.34, 1.45):      # a pale line round the collar, top and bottom
+        b.lathe([(0.213, z - 0.014), (0.232, z), (0.213, z + 0.014)], LINE, 8, flat=True, spin=math.pi / 8)
+    b.lathe([(0.158, 0.02), (0.175, 0.035), (0.158, 0.05)], LINE, 8, flat=True)
+    head = [(0.18, 1.50), (0.27, 1.86), (0.39, 2.30), (0.50, 2.74), (0.57, 3.18), (0.59, 3.60), (0.50, 3.96), (0.30, 4.22), (0, 4.32)]
+    SEG = 8
+    rows = _cut_head(b, head, [S1, S2, S3], SEG, rnd)
+    gem_at = None
+    for k, row in enumerate(rows):
+        if k < 2 or k >= len(rows) - 1:
+            continue
+        ups = [t for i, t in enumerate(row) if i % 2 == 0]       # the facets that point up: one a side
+        for i, (c, n, size) in enumerate(ups):
+            if (i + k) % 2:
+                continue
+            if take == "B" and k == 4 and gem_at is None and abs(math.atan2(c.y, c.x) + math.pi / 2) < 0.6:
+                gem_at = (c, n, size); continue
+            if take == "C" and k in (3, 5):
+                continue                                           # the bands go here
+            d = (n + Vector((0, 0, 0.1))).normalized()
+            _pyramid(b, c, d, size * rnd.uniform(0.62, 0.74), SIL, PLATE, height=rnd.uniform(1.7, 2.2), spin=rnd.uniform(-0.3, 0.3), m_spike2=SIL2, m_line=LINE)
+    if take == "B":
+        # the heart: a cut violet gem in a steel bezel on the club's face, and a violet spark at the crown
+        c, n, size = gem_at if gem_at else rows[4][0]
+        M = Matrix.Translation(c - n * 0.02) @ Vector((0, 0, 1)).rotation_difference(n).to_matrix().to_4x4()
+        b.lathe([(0.31, -0.01), (0.31, 0.035), (0.25, 0.05)], LINE, 6, M, flat=True)
+        b.lathe([(0.25, 0.0), (0.25, 0.06), (0.2, 0.08)], STEEL, 6, M, flat=True)
+        b.lathe([(0.19, 0.05), (0.13, 0.15), (0, 0.19)], HEART, 6, M, flat=True, facet=False)
+        b.lathe([(0.25, 4.20), (0.25, 4.245), (0.2, 4.26)], LINE, 4, flat=True, spin=math.pi / 4)
+        b.lathe([(0.2, 4.22), (0.2, 4.28), (0.15, 4.3)], STEEL, 4, flat=True, spin=math.pi / 4)
+        b.lathe([(0.14, 4.28), (0, 4.74)], HEART, 4, flat=True, spin=math.pi / 4)
+    else:
+        b.lathe([(0.22, 4.22), (0.22, 4.28), (0.17, 4.3)], STEEL, 4, flat=True, spin=math.pi / 4)
+        b.lathe([(0.16, 4.28), (0, 4.8)], SIL, 4, flat=True, spin=math.pi / 4)
+    if take == "C":
+        # two steel hoops with rivets, and four small spikes round the big one on top
+        for z in (2.52, 3.40):
+            r = _R(head, z) * 0.98
+            b.lathe([(r, z - 0.13), (r + 0.1, z - 0.09), (r + 0.1, z + 0.09), (r, z + 0.13)], STEEL, 8, flat=True, spin=math.pi / 8)
+            for i in range(8):
+                a = 2 * math.pi * i / 8 + math.pi / 8
+                b.lathe([(0.06, 0), (0, 0.07)], SIL, 4, Matrix.Translation(Vector((math.cos(a), math.sin(a), 0)) * (r + 0.085) + Vector((0, 0, z)))
+                        @ Vector((0, 0, 1)).rotation_difference(Vector((math.cos(a), math.sin(a), 0))).to_matrix().to_4x4(), flat=True)
+        for i in range(4):
+            a = 2 * math.pi * i / 4 + math.pi / 4
+            _pyramid(b, _around(head, 4.08, a, 0.0), Vector((math.cos(a), math.sin(a), 1.0)).normalized(), 0.11, SIL, STEEL, height=2.2)
+    return b.build()
+
+# ================================================================ 2. Curseblade, cut (Nov 12)
+def curseblade():
+    """A slim blade cut like a gem: an ink-dark core with violet bevels, a glowing edge down both sides, a row
+    of inlaid seals on each flat, gold fittings. Drawn look (Nov 12): a bright line runs down every ridge and
+    round every fitting, the flats go near black and the bevels step up in three tones, so it reads as inked."""
+    b = Bat("Curseblade")
+    rnd = random.Random(4)
+    INK1 = mat("L_Ink1", (0.006, 0.005, 0.018), rough=0.4)
+    INK2 = mat("L_Ink2", (0.016, 0.012, 0.040), rough=0.4)
+    BEV1 = mat("L_Bevel1", (0.10, 0.035, 0.32), rough=0.35)
+    BEV2 = mat("L_Bevel2", (0.24, 0.09, 0.62), rough=0.3)
+    LINE = mat("L_Line", (0.80, 0.62, 1.0), rough=0.5)
+    GLINE = mat("L_GoldLine", (1.0, 0.86, 0.42), rough=0.4)
+    EDGE = mat("L_EdgeGlow", (0.56, 0.18, 1.0), emit=0.9)
+    SEAL = mat("L_SealGlow", (0.62, 0.26, 1.0), emit=0.9)
+    G1 = mat("L_Gold1", (1.0, 0.60, 0.09), rough=0.3, metal=0.2)
+    G2 = mat("L_Gold2", (0.80, 0.42, 0.05), rough=0.3, metal=0.2)
+    V1 = mat("L_GripViolet1", (0.30, 0.11, 0.62), rough=0.6)
+    V2 = mat("L_GripViolet2", (0.19, 0.06, 0.42), rough=0.6)
+    PUR = mat("L_TasselPurple", (0.45, 0.2, 0.9), rough=0.55)
+    PUR2 = mat("L_TasselPurple2", (0.30, 0.12, 0.66), rough=0.55)
+    _cut_tassel(b, G1, PUR, PUR2)
+    b.lathe([(0.10, -0.02), (0.165, 0.0), (0.165, 0.08), (0.125, 0.11)], G1, 6, flat=True)
+    _cut_grip(b, V1, V2, 0.10, 1.27, n=9, r=0.115)
+    b.lathe([(0.125, 1.25), (0.175, 1.28), (0.175, 1.33), (0.14, 1.35)], G2, 6, flat=True, spin=math.pi / 6)
+    # the guard: a flat six-sided gold plate, cut at the rim, long across the blade's width
+    b.lathe([(0.15, 1.33), (0.40, 1.345), (0.47, 1.39), (0.40, 1.435), (0.15, 1.45)], G1, 6, sx=1.0, sy=0.5, flat=True)
+    for sx in (1, -1):
+        b.lathe([(0.075, 0), (0, 0.16)], G2, 4, Matrix.Translation((sx * 0.45, 0, 1.39)) @ Matrix.Rotation(sx * -math.pi / 2, 4, "Y"), flat=True)
+    # the blade: six-sided in section (two edges, four shoulders), station by station, every face a facet
+    stations = [(1.44, 0.150, 0.085), (1.74, 0.205, 0.100), (2.20, 0.225, 0.105), (2.66, 0.215, 0.100), (3.12, 0.240, 0.102),
+                (3.58, 0.250, 0.098), (4.02, 0.225, 0.088), (4.40, 0.170, 0.070), (4.70, 0.095, 0.045)]
+    rings = []
+    for k, (z, w, t) in enumerate(stations):
+        w *= 1 + (rnd.uniform(-0.05, 0.05) if 0 < k < len(stations) - 1 else 0)
+        ws = w * 0.5
+        rings.append([Vector((w, 0, z)), Vector((ws, t, z)), Vector((-ws, t, z)), Vector((-w, 0, z)), Vector((-ws, -t, z)), Vector((ws, -t, z))])
+    tip = Vector((0, 0, 4.95))
+    for k, (A, B) in enumerate(zip(rings, rings[1:])):
+        for i in range(6):
+            j = (i + 1) % 6
+            flat_face = i in (1, 4)                       # between the two shoulders: the blade's flat
+            m1, m2 = ((INK1, INK2) if (k % 2 == 0) else (INK2, INK1)) if flat_face else ((BEV1, BEV2) if (k + i) % 2 == 0 else (BEV2, BEV1))
+            if (k + i) % 2 == 0:
+                b._add([tuple(A[i]), tuple(A[j]), tuple(B[i])], [(0, 1, 2)], m1, smooth=False)
+                b._add([tuple(A[j]), tuple(B[j]), tuple(B[i])], [(0, 1, 2)], m2, smooth=False)
+            else:
+                b._add([tuple(A[i]), tuple(A[j]), tuple(B[j])], [(0, 1, 2)], m1, smooth=False)
+                b._add([tuple(A[i]), tuple(B[j]), tuple(B[i])], [(0, 1, 2)], m2, smooth=False)
+    last = rings[-1]
+    for i in range(6):
+        b._add([tuple(last[i]), tuple(last[(i + 1) % 6]), tuple(tip)], [(0, 1, 2)], BEV2 if i % 2 else BEV1, smooth=False)
+    # the gem edge: a thin glowing bar, diamond in section, down both edges and meeting at the point
+    for side in (0, 3):
+        pts = [r[side] + Vector((0.012 if side == 0 else -0.012, 0, 0)) for r in rings] + [tip + Vector((0, 0, 0.04))]
+        b.tube(pts, [0.03] * (len(pts) - 1) + [0], EDGE, 4)
+    # the drawn lines: a thin bright bar down each of the four shoulder ridges, meeting at the point
+    for i in (1, 2, 4, 5):
+        sy = 1 if i in (1, 2) else -1
+        pts = [r[i] + Vector((0, sy * 0.004, 0)) for r in rings] + [tip]
+        b.tube(pts, [0.011] * (len(pts) - 1) + [0], LINE, 3, flat=True)
+    # a pale gold line round the guard's rim
+    b.lathe([(0.468, 1.376), (0.486, 1.39), (0.468, 1.404)], GLINE, 6, sx=1.0, sy=0.5, flat=True)
+    # gold collars, cut to the blade's section
+    def collar(z0, z1, m):
+        st = lambda z: next(((w0 + (w1 - w0) * (z - z0s) / (z1s - z0s)) for (z0s, w0, _), (z1s, w1, _) in zip(stations, stations[1:]) if z0s <= z <= z1s), 0.2)
+        w = st((z0 + z1) / 2)
+        b.lathe([(w + 0.02, z0), (w + 0.06, z0 + 0.03), (w + 0.06, z1 - 0.03), (w + 0.02, z1)], m, 6, sx=1.0, sy=0.56, flat=True)
+        for z in (z0 + 0.03, z1 - 0.03):
+            b.lathe([(w + 0.058, z - 0.012), (w + 0.072, z), (w + 0.058, z + 0.012)], GLINE, 6, sx=1.0, sy=0.56, flat=True)
+    collar(1.44, 1.66, G1)
+    collar(3.50, 3.64, G2)
+    # the seals: flat-cut studs down the middle of each flat, violet and gold in turn
+    zs = [1.92 + 0.3 * i for i in range(5)] + [3.86, 4.14]
+    for n, z in enumerate(zs):
+        t = next(((t0 + (t1 - t0) * (z - z0s) / (z1s - z0s)) for (z0s, _, t0), (z1s, _, t1) in zip(stations, stations[1:]) if z0s <= z <= z1s), 0.1)
+        for sy in (1, -1):
+            M = Matrix.Translation((0, sy * (t - 0.006), z)) @ Matrix.Rotation(-sy * math.pi / 2, 4, "X") @ Matrix.Diagonal((1.0, 1.7, 1.0, 1.0))
+            glow = n % 2 == 0
+            if glow:    # a pale outline round each glowing seal
+                b.lathe([(0.098, -0.004), (0.098, 0.006), (0.07, 0.01)], LINE, 4, M, flat=True)
+            b.lathe([(0.075 if glow else 0.045, 0), (0, 0.05 if glow else 0.032)], SEAL if glow else G1, 4, M, flat=True)   # a cut diamond, long up the blade
+    return b.build()
+
+# ================================================================ 3. Stormclub, drawn (Nov 12)
+def stormclub_v3_dome():
+    """A cut ivory club under a gold crown, with glowing lightning down its four sides. Drawn look on a pale body:
+    the lines are dark (each bolt lies on a navy band a little wider than itself), the fittings are lined in pale gold."""
+    b = Bat("Stormclub")
+    rnd = random.Random(11)
+    IV1 = mat("L_Ivory1", (0.90, 0.86, 0.78), rough=0.5)
+    IV2 = mat("L_Ivory2", (0.66, 0.63, 0.66), rough=0.5)
+    IV3 = mat("L_Ivory3", (0.36, 0.38, 0.56), rough=0.5)
+    NAVY = mat("L_StormNavy", (0.010, 0.014, 0.05), rough=0.5)
+    NAVY2 = mat("L_StormNavy2", (0.03, 0.045, 0.14), rough=0.5)
+    G1 = mat("L_Gold1", (1.0, 0.60, 0.09), rough=0.3, metal=0.2)
+    G2 = mat("L_Gold2", (0.80, 0.42, 0.05), rough=0.3, metal=0.2)
+    GLINE = mat("L_GoldLine", (1.0, 0.86, 0.42), rough=0.4)
+    BOLT = mat("L_BoltGlow", (1.0, 0.80, 0.16), emit=0.9)
+    YEL = mat("L_TasselYellow", (1.0, 0.72, 0.10), rough=0.55)
+    YEL2 = mat("L_TasselYellow2", (0.80, 0.50, 0.05), rough=0.55)
+    _cut_tassel(b, G1, YEL, YEL2)
+    b.lathe([(0.10, -0.02), (0.165, 0.0), (0.165, 0.08), (0.125, 0.11)], G1, 6, flat=True)
+    _cut_grip(b, NAVY2, NAVY, 0.10, 1.30, n=9, r=0.116)
+    b.lathe([(0.14, 1.28), (0.225, 1.33), (0.225, 1.45), (0.17, 1.52)], G2, 8, flat=True, spin=math.pi / 8)
+    for z in (1.33, 1.45):
+        b.lathe([(0.223, z - 0.014), (0.243, z), (0.223, z + 0.014)], GLINE, 8, flat=True, spin=math.pi / 8)
+    head = [(0.18, 1.50), (0.26, 1.90), (0.36, 2.36), (0.45, 2.82), (0.51, 3.26), (0.53, 3.62), (0.49, 3.86)]
+    _cut_head(b, head, [IV1, IV2, IV3], 8, rnd, jitter=0.035)
+    b.lathe([(0.0, 3.84), (0.49, 3.86)], IV2, 8, flat=True)
+    # the bolts: a flat zigzag on each side, wide at the crown and a point at the grip, glowing, on a navy band
+    for i in range(4):
+        a0 = 2 * math.pi * i / 4 + 0.35
+        zs = [1.80, 2.16, 2.30, 2.74, 2.88, 3.30, 3.42, 3.80]
+        swing = [0.0, -0.22, 0.12, -0.26, 0.14, -0.28, 0.12, -0.04]
+        width = [0.0, 0.10, 0.11, 0.14, 0.15, 0.18, 0.19, 0.21]
+        pts = [_around(head, z, a0 + sw, 0.02) for z, sw in zip(zs, swing)]
+        nrm = [_normal(head, z, a0 + sw) for z, sw in zip(zs, swing)]
+        b.strip(pts, nrm, [w + 0.085 if w else 0.0 for w in width], 0.03, NAVY)
+        b.strip(pts, nrm, width, 0.062, BOLT)
+        fz, fa = [2.88, 3.02, 3.18], [a0 + 0.14, a0 + 0.40, a0 + 0.34]
+        fp = [_around(head, z, a, 0.02) for z, a in zip(fz, fa)]; fn = [_normal(head, z, a) for z, a in zip(fz, fa)]
+        b.strip(fp, fn, [0.17, 0.15, 0.0], 0.03, NAVY)
+        b.strip(fp, fn, [0.09, 0.07, 0.0], 0.062, BOLT)
+    # the crown: a cut gold cap, lined at its rim, with a glowing point
+    b.lathe([(0.47, 3.76), (0.57, 3.84), (0.55, 3.94), (0.36, 4.20), (0.17, 4.44)], G1, 8, flat=True, facet=True)
+    b.lathe([(0.565, 3.826), (0.59, 3.84), (0.565, 3.854)], GLINE, 8, flat=True)
+    b.lathe([(0.20, 4.40), (0.20, 4.46), (0.15, 4.48)], G2, 4, flat=True, spin=math.pi / 4)
+    b.lathe([(0.225, 4.385), (0.225, 4.42), (0.20, 4.43)], GLINE, 4, flat=True, spin=math.pi / 4)
+    b.lathe([(0.14, 4.46), (0, 4.96)], BOLT, 4, flat=True, spin=math.pi / 4)
+    return b.build()
+
+# ================================================================ 3. Stormclub, the bolt (Nov 12)
+def _bolt(b, pts, t, tones, edge, line, M=None, edge_r=0.03):
+    """A cut lightning bolt: pts = [(x, z, half_width), ...] up its zigzag; in section a diamond (two edges and
+    a ridge on each face, `t` proud). Facets alternate through `tones`; the two edges glow; a pale line runs
+    down each ridge. A half-width of 0 ends in a point."""
+    st = []
+    for x, z, w in pts:
+        st.append((Vector((x - w, 0, z)), Vector((x, t if w else 0, z)), Vector((x + w, 0, z)), Vector((x, -t if w else 0, z))))
+    n = 0
+    for A, B in zip(st, st[1:]):
+        for i in range(4):
+            j = (i + 1) % 4
+            for tri in ((A[i], A[j], B[i]), (A[j], B[j], B[i])):
+                if (tri[1] - tri[0]).cross(tri[2] - tri[0]).length < 1e-7:
+                    continue
+                b._add([tuple(v) for v in tri], [(0, 1, 2)], tones[n % len(tones)], M, smooth=False)
+                n += 1
+            n += 1
+    for side, sx in ((0, -1), (2, 1)):
+        b.tube([s_[side] + Vector((sx * 0.01, 0, 0)) for s_ in st], [edge_r] * (len(st) - 1) + [0.0], edge, 4, M=M)
+    for side, sy in ((1, 1), (3, -1)):
+        b.tube([s_[side] + Vector((0, sy * 0.004, 0)) for s_ in st], [0.013] * (len(st) - 1) + [0.0], line, 3, M=M)
+
+def stormclub():
+    """The head is the storm: a giant cut lightning bolt bursting up out of a dark storm cloud, nothing else on it
+    (forks and loose sparks were tried and read as clutter). No crown or dome (that read as Spikeheart again)."""
+    b = Bat("Stormclub")
+    N1 = mat("L_Cloud1", (0.008, 0.010, 0.035), rough=0.5)
+    N2 = mat("L_Cloud2", (0.028, 0.040, 0.13), rough=0.5)
+    N3 = mat("L_Cloud3", (0.12, 0.17, 0.48), rough=0.5)
+    CL = mat("L_CloudLine", (0.62, 0.78, 1.0), rough=0.5)
+    GA = mat("L_BoltGold1", (1.0, 0.66, 0.06), rough=0.35)
+    GB = mat("L_BoltGold2", (0.86, 0.40, 0.03), rough=0.35)
+    GC = mat("L_BoltGold3", (1.0, 0.88, 0.34), rough=0.35)
+    GLINE = mat("L_GoldLine", (1.0, 0.95, 0.70), rough=0.4)
+    G1 = mat("L_Gold1", (1.0, 0.60, 0.09), rough=0.3, metal=0.2)
+    G2 = mat("L_Gold2", (0.80, 0.42, 0.05), rough=0.3, metal=0.2)
+    GL = mat("L_GoldLine2", (1.0, 0.86, 0.42), rough=0.4)
+    BOLT = mat("L_BoltGlow", (1.0, 0.86, 0.22), emit=0.9)
+    YEL = mat("L_TasselYellow", (1.0, 0.72, 0.10), rough=0.55)
+    YEL2 = mat("L_TasselYellow2", (0.80, 0.50, 0.05), rough=0.55)
+    _cut_tassel(b, G1, YEL, YEL2)
+    b.lathe([(0.10, -0.02), (0.165, 0.0), (0.165, 0.08), (0.125, 0.11)], G1, 6, flat=True)
+    _cut_grip(b, N2, N1, 0.10, 1.30, n=9, r=0.116)
+    b.lathe([(0.14, 1.28), (0.215, 1.32), (0.215, 1.40), (0.17, 1.45)], G2, 6, flat=True, spin=math.pi / 6)
+    for z in (1.32, 1.40):
+        b.lathe([(0.213, z - 0.013), (0.232, z), (0.213, z + 0.013)], GL, 6, flat=True, spin=math.pi / 6)
+    # the storm cloud: cut lumps, near black below and stepping up to storm blue on top, each big lump lined pale underneath
+    lumps = [((0.00, 0.00, 1.68), 0.34, N1), ((0.30, 0.02, 1.76), 0.25, N2), ((-0.30, -0.02, 1.76), 0.25, N2),
+             ((0.02, 0.24, 1.80), 0.21, N3), ((-0.02, -0.24, 1.80), 0.21, N3)]
+    for k, (c, r, m) in enumerate(lumps):
+        b.ball(c, r, m, seg=(6, 4), scale=(1, 0.9, 0.82), flat=True, spin=0.5 * k)
+    b.lathe([(0.27, 1.455), (0.32, 1.48), (0.27, 1.505)], CL, 6, flat=True)      # one pale line under the cloud
+    # the bolt: long runs one way, short jogs back, a point at the top
+    main = [(0.02, 1.80, 0.20), (0.36, 2.74, 0.34), (-0.20, 2.92, 0.30), (0.26, 3.82, 0.28), (-0.16, 3.98, 0.22), (0.10, 4.98, 0.0)]
+    _bolt(b, main, 0.16, [GA, GB, GC, GA, GB], BOLT, GLINE)
+    return b.build()
+
+# ================================================================ 4. Emberclub, the flame (Nov 12)
+def _flame(b, stations, tip, rows, segs=6, spin=0.0):
+    """A cut flame: rings of `segs` points round a leaning centreline, stations = [(x, y, z, r), ...], every
+    other ring turned half a step, closing to `tip`. rows[k] = (tone_a, tone_b) for the band above ring k."""
+    rings = []
+    for k, (x, y, z, r) in enumerate(stations):
+        off = spin + (math.pi / segs if k % 2 else 0.0)
+        rings.append([Vector((x + math.cos(2 * math.pi * i / segs + off) * r, y + math.sin(2 * math.pi * i / segs + off) * r, z)) for i in range(segs)])
+    for k, (A, B) in enumerate(zip(rings, rings[1:])):
+        ta, tb = rows[k]
+        for i in range(segs):
+            j = (i + 1) % segs
+            if k % 2 == 0:
+                b._add([tuple(A[i]), tuple(A[j]), tuple(B[i])], [(0, 1, 2)], ta, smooth=False)
+                b._add([tuple(A[j]), tuple(B[j]), tuple(B[i])], [(0, 1, 2)], tb, smooth=False)
+            else:
+                b._add([tuple(A[i]), tuple(A[j]), tuple(B[j])], [(0, 1, 2)], ta, smooth=False)
+                b._add([tuple(A[i]), tuple(B[j]), tuple(B[i])], [(0, 1, 2)], tb, smooth=False)
+    ta, tb = rows[len(rings) - 1]
+    last = rings[-1]
+    for i in range(segs):
+        b._add([tuple(last[i]), tuple(last[(i + 1) % segs]), tuple(tip)], [(0, 1, 2)], ta if i % 2 == 0 else tb, smooth=False)
+    return rings
+
+def _flame_lines(b, stations, rings, tip, which, m, r):
+    """The drawn edges of a flame: a bar up each ridge in `which` (ring point indices), flickering with the rings' half steps."""
+    for i in which:
+        pts = []
+        for k, ring in enumerate(rings):
+            c = Vector((stations[k][0], stations[k][1], stations[k][2]))
+            pts.append(ring[i] + (ring[i] - c).normalized() * 0.008)
+        b.tube(pts + [Vector(tip)], [r] * len(pts) + [0.0], m, 4)
+
+def emberclub():
+    """One cut flame rising out of a charred basalt cup, drawn like Curseblade and Spikeheart: the flame is a burning
+    coal (near black at its root, stepping through red and orange to a glowing yellow point) with three glowing
+    edges and three pale lines running up it; the cup carries outlined lava gems. One small tongue at its side."""
+    b = Bat("Emberclub")
+    rnd = random.Random(21)
+    C1 = mat("L_Char1", (0.010, 0.007, 0.008), rough=0.6)
+    C2 = mat("L_Char2", (0.030, 0.018, 0.018), rough=0.6)
+    C3 = mat("L_Char3", (0.11, 0.040, 0.030), rough=0.55)
+    LINE = mat("L_EmberLine", (1.0, 0.72, 0.36), rough=0.5)
+    K0 = mat("L_Flame0", (0.035, 0.006, 0.006), rough=0.5)
+    K1 = mat("L_Flame0b", (0.16, 0.012, 0.008), rough=0.5)
+    FL = mat("L_FlameLine", (1.0, 0.90, 0.60), rough=0.5)
+    BR = mat("L_EmberBrass", (1.0, 0.56, 0.10), rough=0.35)
+    R1 = mat("L_Flame1", (0.62, 0.03, 0.015), rough=0.45)
+    R2 = mat("L_Flame2", (0.92, 0.10, 0.02), rough=0.45)
+    O1 = mat("L_Flame3", (1.0, 0.27, 0.02), rough=0.45)
+    O2 = mat("L_Flame4", (1.0, 0.45, 0.04), rough=0.45)
+    Y1 = mat("L_Flame5", (1.0, 0.64, 0.07), rough=0.45)
+    GLOW = mat("L_FlameGlow", (1.0, 0.80, 0.18), emit=0.9)
+    LAVA = mat("L_LavaGlow", (1.0, 0.42, 0.05), emit=0.9)
+    RED = mat("L_WrapRed", (0.50, 0.06, 0.04), rough=0.6)
+    RED2 = mat("L_WrapRed2", (0.30, 0.03, 0.03), rough=0.6)
+    _cut_tassel(b, C2, R2, R1)
+    b.lathe([(0.10, -0.02), (0.165, 0.0), (0.165, 0.08), (0.125, 0.11)], C2, 6, flat=True)
+    b.lathe([(0.163, 0.026), (0.182, 0.04), (0.163, 0.054)], LINE, 6, flat=True)
+    _cut_grip(b, RED, RED2, 0.10, 1.30, n=9, r=0.116)
+    b.lathe([(0.14, 1.28), (0.215, 1.32), (0.215, 1.40), (0.17, 1.45)], C2, 6, flat=True, spin=math.pi / 6)
+    for z in (1.32, 1.40):
+        b.lathe([(0.213, z - 0.013), (0.232, z), (0.213, z + 0.013)], LINE, 6, flat=True, spin=math.pi / 6)
+    # the cup: hammered basalt, open at the top
+    cup = [(0.17, 1.43), (0.30, 1.66), (0.45, 1.98), (0.52, 2.30), (0.47, 2.46)]
+    _cut_head(b, cup, [C1, C2, C3], 8, rnd, jitter=0.04)
+    b.lathe([(0.455, 2.445), (0.50, 2.47), (0.455, 2.495)], LINE, 8, flat=True)       # a pale ember line round the rim
+    b.lathe([(0.0, 2.42), (0.46, 2.46)], C1, 8, flat=True)
+    # round the cup: four cut lava gems, each on a pale plate, and a small brass stud between each pair
+    for i in range(8):
+        a0 = 2 * math.pi * i / 8 + 0.2
+        gem = i % 2 == 0
+        z = 2.06 if gem else 2.16
+        c = _around(cup, z, a0, 0.0); n = _normal(cup, z, a0)
+        yy = (Vector((0, 0, 1)) - n * n.z).normalized(); xx = yy.cross(n).normalized()      # the gem's long axis runs up the cup
+        M = Matrix.Translation(c - n * 0.015) @ Matrix((xx, yy, n)).transposed().to_4x4()
+        if gem:
+            b.lathe([(0.15, 0.0), (0.15, 0.04), (0.115, 0.05)], LINE, 4, M @ Matrix.Diagonal((1.0, 1.5, 1.0, 1.0)), flat=True)
+            b.lathe([(0.11, 0.03), (0, 0.11)], LAVA, 4, M @ Matrix.Diagonal((1.0, 1.5, 1.0, 1.0)), flat=True)
+        else:
+            b.lathe([(0.055, 0.02), (0, 0.07)], BR, 4, M @ Matrix.Diagonal((1.0, 1.5, 1.0, 1.0)), flat=True)
+    # the flame: leans one way then curls back to its point; a burning coal, dark at the root
+    main = [(0.0, 0, 2.40, 0.36), (0.03, 0, 2.74, 0.47), (0.08, 0, 3.14, 0.43), (0.12, 0, 3.56, 0.34), (0.10, 0, 3.96, 0.24), (0.00, 0, 4.36, 0.15), (-0.14, 0, 4.70, 0.075)]
+    tip = Vector((-0.30, 0, 5.02))
+    rings = _flame(b, main, tip, [(K0, K1), (K1, R1), (R1, R2), (R2, O1), (O1, O2), (O2, Y1), (Y1, Y1)])
+    _flame_lines(b, main, rings, tip, (0, 2, 4), GLOW, 0.028)
+    _flame_lines(b, main, rings, tip, (1, 3, 5), FL, 0.012)
+    # one small tongue at its side, with one glowing edge
+    side = [(-0.30, 0.0, 2.44, 0.13), (-0.44, 0.0, 2.72, 0.17), (-0.52, 0.0, 3.04, 0.12), (-0.50, 0.0, 3.32, 0.06)]
+    stip = Vector((-0.42, 0, 3.56))
+    srings = _flame(b, side, stip, [(K1, R1), (R2, O1), (O1, O2), (O2, Y1)], segs=5)
+    _flame_lines(b, side, srings, stip, (0, 2), GLOW, 0.018)
+    return b.build()
+
+# ================================================================ 5. Icespire, the crystal (Nov 12)
+def _crystal(b, base, axis, length, r, rows, glow=None, line=None, glow_i=(0, 2, 4), line_i=(1, 3, 5), spin=0.0, glow_r=0.026, tip_off=(0.0, 0.0)):
+    """A cut ice crystal: a six-sided shaft from `base` along `axis`, narrow at the root, widest a third up,
+    ending in a six-faced point (set a little off centre by tip_off). rows = five (tone_a, tone_b) pairs, root
+    to point: each band's faces are cut on the diagonal into the pair, so the colour steps up the crystal the
+    way Emberclub's flame does. Glowing bars up the ridges in glow_i, pale lines up those in line_i."""
+    M = Matrix.Translation(Vector(base)) @ Vector((0, 0, 1)).rotation_difference(Vector(axis).normalized()).to_matrix().to_4x4()
+    levels = [(0.0, r * 0.62), (length * 0.18, r * 0.92), (length * 0.36, r), (length * 0.55, r * 0.96), (length * 0.74, r * 0.90)]
+    rings = [[Vector((math.cos(2 * math.pi * i / 6 + spin) * rr, math.sin(2 * math.pi * i / 6 + spin) * rr, z)) for i in range(6)] for z, rr in levels]
+    tip = Vector((tip_off[0], tip_off[1], length))
+    for k, (A, B) in enumerate(zip(rings, rings[1:])):
+        ta, tb = rows[k]
+        for i in range(6):
+            j = (i + 1) % 6
+            if (i + k) % 2 == 0:
+                b._add([tuple(A[i]), tuple(A[j]), tuple(B[i])], [(0, 1, 2)], ta, M, smooth=False)
+                b._add([tuple(A[j]), tuple(B[j]), tuple(B[i])], [(0, 1, 2)], tb, M, smooth=False)
+            else:
+                b._add([tuple(A[i]), tuple(A[j]), tuple(B[j])], [(0, 1, 2)], ta, M, smooth=False)
+                b._add([tuple(A[i]), tuple(B[j]), tuple(B[i])], [(0, 1, 2)], tb, M, smooth=False)
+    ta, tb = rows[len(rings) - 1]
+    last = rings[-1]
+    for i in range(6):
+        b._add([tuple(last[i]), tuple(last[(i + 1) % 6]), tuple(tip)], [(0, 1, 2)], ta if i % 2 == 0 else tb, M, smooth=False)
+    for idx, m, rad in ((glow_i, glow, glow_r), (line_i, line, 0.012)):
+        if m is None:
+            continue
+        for i in idx:
+            pts = [ring[i] * 1.0 + Vector((ring[i].x, ring[i].y, 0)).normalized() * 0.006 for ring in rings] + [tip]
+            b.tube(pts, [rad] * len(rings) + [0.0], m, 4, M=M)
+
+def icespire():
+    """A cluster of cut ice: one tall spire and three shorter crystals leaning out at its foot, in a dark steel
+    collar set with gems. Bright, not dark (the first take's navy panels read heavy): each crystal steps from deep
+    blue at the root through azure and cyan to a white point; the ridges glow cyan, pale lines between. The dark
+    is kept to the collar, where it sets the ice off."""
+    b = Bat("Icespire")
+    # set for the game: its daylight lifted the first values to pale ice all over, so each step is deeper than looks right in Blender
+    B0 = mat("L_Ice0", (0.004, 0.022, 0.20), rough=0.4)
+    B1 = mat("L_Ice1", (0.010, 0.085, 0.50), rough=0.4)
+    B2 = mat("L_Ice2", (0.025, 0.24, 0.86), rough=0.35)
+    B3 = mat("L_Ice3", (0.10, 0.50, 1.0), rough=0.35)
+    B4 = mat("L_Ice4", (0.36, 0.80, 1.0), rough=0.3)
+    WH = mat("L_IceWhite", (0.84, 0.96, 1.0), rough=0.3)
+    LINE = mat("L_IceLine", (0.90, 0.98, 1.0), rough=0.5)
+    GLOW = mat("L_IceGlow", (0.30, 0.90, 1.0), emit=0.9)
+    ST1 = mat("L_FrostSteel1", (0.010, 0.014, 0.035), rough=0.45)
+    ST2 = mat("L_FrostSteel2", (0.035, 0.05, 0.12), rough=0.45)
+    W1 = mat("L_WrapIce1", (0.10, 0.34, 0.70), rough=0.6)
+    W2 = mat("L_WrapIce2", (0.04, 0.16, 0.42), rough=0.6)
+    T1 = mat("L_TasselIce", (0.40, 0.78, 1.0), rough=0.55)
+    T2 = mat("L_TasselIce2", (0.14, 0.42, 0.85), rough=0.55)
+    _cut_tassel(b, ST2, T1, T2)
+    b.lathe([(0.10, -0.02), (0.165, 0.0), (0.165, 0.08), (0.125, 0.11)], ST2, 6, flat=True)
+    b.lathe([(0.163, 0.026), (0.182, 0.04), (0.163, 0.054)], LINE, 6, flat=True)
+    _cut_grip(b, W1, W2, 0.10, 1.30, n=9, r=0.116)
+    # the collar: a cut steel cup the crystals stand in, lined top and bottom, a glowing gem on a pale plate on each of three sides
+    collar = [(0.14, 1.26), (0.36, 1.34), (0.47, 1.52), (0.40, 1.66), (0.0, 1.68)]
+    b.lathe(collar, ST1, 6, flat=True, spin=math.pi / 6)
+    b.lathe([(0.355, 1.325), (0.38, 1.34), (0.355, 1.355)], LINE, 6, flat=True, spin=math.pi / 6)
+    b.lathe([(0.465, 1.505), (0.495, 1.52), (0.465, 1.535)], LINE, 6, flat=True, spin=math.pi / 6)
+    for i in range(3):
+        a0 = math.pi / 3 + 2 * math.pi * i / 3 + math.pi / 6 + math.pi / 6
+        z = 1.43
+        c = _around(collar[1:3], z, a0, -0.035); n = _normal(collar[1:3], z, a0)
+        yy = (Vector((0, 0, 1)) - n * n.z).normalized(); xx = yy.cross(n).normalized()
+        M = Matrix.Translation(c) @ Matrix((xx, yy, n)).transposed().to_4x4()
+        b.lathe([(0.105, 0.0), (0.105, 0.03), (0.08, 0.04)], LINE, 4, M, flat=True)
+        b.lathe([(0.075, 0.02), (0, 0.085)], GLOW, 4, M, flat=True)
+    # the spire
+    _crystal(b, (0, 0, 1.60), (0, 0, 1), 3.42, 0.36, [(B0, B1), (B1, B2), (B2, B3), (B3, B4), (B4, WH)], GLOW, LINE, tip_off=(0.05, 0.02))
+    # three shorter crystals round its foot, no two the same, a step lighter than the spire
+    for ang, lean, length, r, sp in ((0.5, 0.52, 1.75, 0.20, 0.3), (2.7, 0.62, 1.35, 0.17, 0.8), (4.5, 0.46, 1.05, 0.15, 0.1)):
+        out = Vector((math.cos(ang), math.sin(ang), 0))
+        axis = out * math.sin(lean) + Vector((0, 0, math.cos(lean)))
+        _crystal(b, out * 0.17 + Vector((0, 0, 1.60)), axis, length, r, [(B1, B2), (B2, B3), (B3, B4), (B4, WH), (WH, B4)], GLOW, LINE, glow_i=(0, 3), line_i=(1, 2, 4, 5), spin=sp, glow_r=0.018)
+    return b.build()
+
+# ================================================================ 6. Tidepike, the trident (Nov 12)
+def _prong(b, pts, t, rows, edge, line, edge_r=0.026):
+    """A cut blade along a path in the launcher's flat plane: pts = [(x, z, half_width), ...], a diamond in section
+    (`t` proud at the ridge), ending in a point where the half-width is 0. rows[k] = (tone_a, tone_b) for the
+    stretch above station k, so the colour steps up the blade. The two edges glow; a pale line runs down each ridge."""
+    st = []
+    for x, z, w in pts:
+        st.append((Vector((x - w, 0, z)), Vector((x, t if w else 0, z)), Vector((x + w, 0, z)), Vector((x, -t if w else 0, z))))
+    for k, (A, B) in enumerate(zip(st, st[1:])):
+        ta, tb = rows[k]
+        for i in range(4):
+            j = (i + 1) % 4
+            tris = ((A[i], A[j], B[i]), (A[j], B[j], B[i])) if i % 2 == 0 else ((A[i], A[j], B[j]), (A[i], B[j], B[i]))
+            for n, tri in enumerate(tris):
+                if (tri[1] - tri[0]).cross(tri[2] - tri[0]).length < 1e-7:
+                    continue
+                b._add([tuple(v) for v in tri], [(0, 1, 2)], ta if n == 0 else tb, smooth=False)
+    for side, sx in ((0, -1), (2, 1)):
+        b.tube([s_[side] + Vector((sx * 0.01, 0, 0)) for s_ in st], [edge_r] * (len(st) - 1) + [0.0], edge, 4)
+    for side, sy in ((1, 1), (3, -1)):
+        b.tube([s_[side] + Vector((0, sy * 0.004, 0)) for s_ in st], [0.012] * (len(st) - 1) + [0.0], line, 3)
+
+def tidepike():
+    """The sea god's trident: three straight tines with barbed spearheads, the outer two on a curved crossbar,
+    standing in a gold guard set with a pearl on a coral plate. Each tine steps from deep green at the root through sea green to foam white at the
+    point; edges glow green, a pale line down each ridge. The guard, pommel and tassel are gold and coral, which sets it apart from Icespire."""
+    b = Bat("Tidepike")
+    # set for the game (its daylight lifts everything): deeper than looks right in Blender
+    # green, not teal: in the game the teal take came out the same pale cyan as Icespire
+    T0 = mat("L_Tide0", (0.002, 0.045, 0.018), rough=0.4)
+    T1 = mat("L_Tide1", (0.005, 0.16, 0.06), rough=0.4)
+    T2 = mat("L_Tide2", (0.015, 0.40, 0.16), rough=0.35)
+    T3 = mat("L_Tide3", (0.08, 0.72, 0.32), rough=0.35)
+    T4 = mat("L_Tide4", (0.40, 0.94, 0.56), rough=0.3)
+    WH = mat("L_Foam", (0.84, 1.0, 0.88), rough=0.3)
+    LINE = mat("L_TideLine", (0.90, 1.0, 0.90), rough=0.5)
+    GL = mat("L_GoldLine2", (1.0, 0.86, 0.42), rough=0.4)
+    CORAL = mat("L_Coral", (1.0, 0.30, 0.22), rough=0.45)
+    CORAL2 = mat("L_Coral2", (0.78, 0.13, 0.10), rough=0.45)
+    GLOW = mat("L_TideGlow", (0.20, 1.0, 0.48), emit=0.9)
+    ST1 = mat("L_TideGold1", (1.0, 0.60, 0.09), rough=0.3, metal=0.2)
+    ST2 = mat("L_TideGold2", (0.80, 0.42, 0.05), rough=0.3, metal=0.2)
+    BR = CORAL
+    W1 = mat("L_WrapSea1", (0.02, 0.30, 0.16), rough=0.6)
+    W2 = mat("L_WrapSea2", (0.008, 0.15, 0.08), rough=0.6)
+    TS1 = CORAL
+    TS2 = CORAL2
+    _cut_tassel(b, ST2, TS1, TS2)
+    b.lathe([(0.10, -0.02), (0.165, 0.0), (0.165, 0.08), (0.125, 0.11)], ST2, 6, flat=True)
+    b.lathe([(0.163, 0.026), (0.182, 0.04), (0.163, 0.054)], GL, 6, flat=True)
+    _cut_grip(b, W1, W2, 0.10, 1.30, n=9, r=0.116)
+    # the guard: a cut gold block, wide across the trident and thin through it, lined at its rim
+    b.lathe([(0.14, 1.28), (0.40, 1.40), (0.52, 1.62), (0.42, 1.84), (0.0, 1.90)], ST1, 6, sx=1.0, sy=0.52, flat=True)
+    b.lathe([(0.515, 1.604), (0.55, 1.62), (0.515, 1.636)], GL, 6, sx=1.0, sy=0.52, flat=True)
+    b.lathe([(0.395, 1.386), (0.425, 1.40), (0.395, 1.414)], GL, 6, sx=1.0, sy=0.52, flat=True)
+    # a pearl on each face, on a pale plate, a brass stud either side of it
+    for sy in (1, -1):
+        M = Matrix.Translation((0, sy * 0.225, 1.62)) @ Matrix.Rotation(-sy * math.pi / 2, 4, "X")
+        b.lathe([(0.135, 0.0), (0.135, 0.03), (0.105, 0.04)], CORAL, 6, M, flat=True)
+        b.lathe([(0.10, 0.02), (0.07, 0.075), (0, 0.10)], GLOW, 6, M, flat=True)
+        for sx in (1, -1):
+            b.lathe([(0.04, 0.0), (0, 0.05)], BR, 4, Matrix.Translation((sx * 0.27, sy * 0.17, 1.62)) @ Matrix.Rotation(-sy * math.pi / 2, 4, "X"), flat=True)
+    # the classic trident (the leaf blades and splayed prongs of the first take read as a claw): three straight
+    # tines, the outer two rising from a curved crossbar, each ending in a barbed spearhead, the centre one tallest
+    _prong(b, [(0.0, 1.80, 0.10), (0.0, 3.00, 0.08), (0.0, 4.10, 0.075), (0.0, 4.17, 0.33), (0.0, 4.58, 0.16), (0.0, 5.00, 0.0)], 0.10,
+           [(T0, T1), (T1, T2), (T2, T3), (T3, T4), (T4, WH)], GLOW, LINE)
+    for sx in (1, -1):
+        _prong(b, [(sx * 0.16, 1.84, 0.15), (sx * 0.50, 2.04, 0.13), (sx * 0.68, 2.42, 0.08), (sx * 0.69, 3.22, 0.07), (sx * 0.69, 3.29, 0.26), (sx * 0.69, 3.62, 0.13), (sx * 0.69, 3.98, 0.0)], 0.085,
+               [(T0, T1), (T1, T2), (T2, T3), (T2, T3), (T3, T4), (T4, WH)], GLOW, LINE, edge_r=0.02)
+    return b.build()
+
+# ================================================================ 7. Starcore, the star (Nov 12)
+def starcore():
+    """A cut five-pointed star on a short sceptre, its top point drawn out long, a glowing core gem at its centre
+    on both faces. Every point is two facets meeting at a ridge, one a step lighter than the other, and the colour
+    steps from amber and lemon at the centre to white at the tips: a bright starlight star (the first take's
+    indigo and gold sat too close to Spikeheart and Curseblade). Its outline and core glow cyan; the neck is
+    night blue, studded with small stars."""
+    b = Bat("Starcore")
+    # set for the game: deeper than looks right in Blender
+    S0 = mat("L_Star0", (0.80, 0.36, 0.03), rough=0.4)
+    S1 = mat("L_Star1", (1.0, 0.66, 0.10), rough=0.4)
+    S2 = mat("L_Star2", (1.0, 0.86, 0.38), rough=0.35)
+    S3 = mat("L_Star3", (1.0, 0.98, 0.84), rough=0.3)
+    LINE = mat("L_StarLine", (1.0, 1.0, 0.94), rough=0.5)
+    GLOW = mat("L_StarGlow", (0.30, 0.78, 1.0), emit=0.9)
+    PLATE = mat("L_StarPlate", (0.010, 0.014, 0.075), rough=0.45)
+    N1 = mat("L_Night1", (0.006, 0.012, 0.070), rough=0.45)
+    N2 = mat("L_Night2", (0.02, 0.04, 0.20), rough=0.45)
+    GL = mat("L_GoldLine2", (1.0, 0.86, 0.42), rough=0.4)
+    G1 = mat("L_Gold1", (1.0, 0.60, 0.09), rough=0.3, metal=0.2)
+    G2 = mat("L_Gold2", (0.80, 0.42, 0.05), rough=0.3, metal=0.2)
+    W1 = mat("L_WrapNight1", (0.03, 0.08, 0.36), rough=0.6)
+    W2 = mat("L_WrapNight2", (0.012, 0.03, 0.17), rough=0.6)
+    _cut_tassel(b, G1, G1, G2)
+    b.lathe([(0.10, -0.02), (0.165, 0.0), (0.165, 0.08), (0.125, 0.11)], N2, 6, flat=True)
+    b.lathe([(0.163, 0.026), (0.182, 0.04), (0.163, 0.054)], GL, 6, flat=True)
+    _cut_grip(b, W1, W2, 0.10, 1.30, n=9, r=0.116)
+    b.lathe([(0.14, 1.28), (0.215, 1.32), (0.215, 1.40), (0.17, 1.45)], G2, 6, flat=True, spin=math.pi / 6)
+    for z in (1.32, 1.40):
+        b.lathe([(0.213, z - 0.013), (0.232, z), (0.213, z + 0.013)], GL, 6, flat=True, spin=math.pi / 6)
+    # the neck: a cut night-blue shaft up into the star, a gold band halfway
+    b.lathe([(0.15, 1.43), (0.12, 1.70), (0.12, 2.50), (0.16, 3.00)], N1, 6, flat=True, facet=True)
+    b.lathe([(0.125, 2.02), (0.165, 2.06), (0.165, 2.16), (0.125, 2.20)], G1, 6, flat=True)
+    for z in (2.06, 2.16):
+        b.lathe([(0.163, z - 0.012), (0.18, z), (0.163, z + 0.012)], GL, 6, flat=True)
+    # small stars on the neck: cut cream diamonds, no two at the same height
+    for z, a0, r in ((1.62, 0.3, 0.045), (1.84, 2.5, 0.035), (1.92, 4.6, 0.05), (2.36, 1.3, 0.05), (2.56, 3.6, 0.038), (2.76, 5.4, 0.048), (2.86, 2.2, 0.034)):
+        n = Vector((math.cos(a0), math.sin(a0), 0))
+        xx = Vector((0, 0, 1)).cross(n).normalized()
+        M = Matrix.Translation(n * 0.105 + Vector((0, 0, z))) @ Matrix((xx, Vector((0, 0, 1)), n)).transposed().to_4x4()
+        b.lathe([(r, 0.0), (0, 0.035)], S3, 4, M @ Matrix.Diagonal((1.0, 1.6, 1.0, 1.0)), flat=True)
+    # the star, in the launcher's flat plane
+    zc, t, r_in = 3.52, 0.20, 0.37
+    radii = {90: 1.46, 18: 0.92, 162: 0.92, -54: 0.84, -126: 0.84}
+    tips, inner = [], []
+    for k, deg in enumerate((90, 18, -54, -126, 162)):
+        a = math.radians(deg)
+        tips.append(Vector((math.cos(a) * radii[deg], 0, zc + math.sin(a) * radii[deg])))
+        ai = math.radians(deg - 36)
+        inner.append(Vector((math.cos(ai) * r_in, 0, zc + math.sin(ai) * r_in)))
+    fr = [0.0, 0.36, 0.70, 1.0]
+    dark, light = [S0, S1, S2], [S1, S2, S3]
+    for sy in (1, -1):
+        C = Vector((0, sy * t, zc))
+        for k in range(5):
+            T = tips[k]
+            for half, I in enumerate((inner[k - 1], inner[k])):        # the valley before this point, and the one after
+                tones = light if half == 0 else dark
+                for n in range(3):
+                    P0, P1 = C + (T - C) * fr[n], C + (T - C) * fr[n + 1]
+                    Q0, Q1 = I + (T - I) * fr[n], I + (T - I) * fr[n + 1]
+                    b._add([tuple(P0), tuple(Q0), tuple(Q1)], [(0, 1, 2)], tones[n], smooth=False)
+                    if n < 2:
+                        b._add([tuple(P0), tuple(Q1), tuple(P1)], [(0, 1, 2)], tones[n], smooth=False)
+            b.tube([C + Vector((0, sy * 0.004, 0)), T], [0.012, 0.0], LINE, 3)
+        # the core: a cut gem on a pale plate at the centre
+        M = Matrix.Translation((0, sy * (t - 0.05), zc)) @ Matrix.Rotation(-sy * math.pi / 2, 4, "X")
+        b.lathe([(0.27, 0.0), (0.27, 0.05), (0.22, 0.065)], PLATE, 5, M, flat=True, spin=math.pi / 2)
+        b.lathe([(0.21, 0.04), (0.13, 0.13), (0, 0.17)], GLOW, 5, M, flat=True, spin=math.pi / 2)
+    # the outline: a glowing bar right round the star
+    loop = []
+    for k in range(5):
+        loop += [inner[k - 1], tips[k]]
+    loop.append(loop[0]); loop.append(loop[1])
+    b.tube(loop, [0.028] * len(loop), GLOW, 4)
+    return b.build()
+
+# ================================================================ 8. Bloombat, the bud (Nov 12)
+def _petal(b, ang, path, t, rows, edge, line, edge_r=0.02):
+    """A cut petal standing at angle `ang` round the launcher: path = [(radius, z, half_width), ...] from its root to
+    its point (half-width 0). In section a flat diamond: two edges, a ridge `t` proud on the outside and a shallower
+    one inside. rows[k] = (tone_a, tone_b) for the stretch above station k. `edge` runs a bar down both edges
+    (pass a glow or a pale colour, or None); `line` a thin pale line down the outer ridge."""
+    out = Vector((math.cos(ang), math.sin(ang), 0)); tan = Vector((-math.sin(ang), math.cos(ang), 0))
+    st = []
+    for rad, z, w in path:
+        P = out * rad + Vector((0, 0, z))
+        st.append((P - tan * w, P + out * (t if w else 0), P + tan * w, P - out * (t * 0.45 if w else 0)))
+    for k, (A, B) in enumerate(zip(st, st[1:])):
+        ta, tb = rows[k]
+        for i in range(4):
+            j = (i + 1) % 4
+            tris = ((A[i], A[j], B[i]), (A[j], B[j], B[i])) if i % 2 == 0 else ((A[i], A[j], B[j]), (A[i], B[j], B[i]))
+            for n, tri in enumerate(tris):
+                if (tri[1] - tri[0]).cross(tri[2] - tri[0]).length < 1e-7:
+                    continue
+                b._add([tuple(v) for v in tri], [(0, 1, 2)], ta if n == 0 else tb, smooth=False)
+    if edge is not None:
+        for side in (0, 2):
+            b.tube([s_[side] for s_ in st], [edge_r] * (len(st) - 1) + [0.0], edge, 4)
+    if line is not None:
+        b.tube([s_[1] + out * 0.004 for s_ in st], [0.011] * (len(st) - 1) + [0.0], line, 3)
+
+def bloombat_v1_bud():
+    """A flower bud opening: five outer petals flaring out at their tips round a tighter inner bud, green sepals
+    at the foot, a glowing gold point at the heart. Petals step from deep magenta at the root to pale pink at the
+    tip; the inner bud's edges glow gold, the outer petals are edged pale."""
+    b = Bat("Bloombat")
+    # set for the game: deeper than looks right in Blender
+    P0 = mat("L_Bloom0", (0.26, 0.008, 0.10), rough=0.4)
+    P1 = mat("L_Bloom1", (0.66, 0.03, 0.27), rough=0.4)
+    P2 = mat("L_Bloom2", (1.0, 0.16, 0.46), rough=0.35)
+    P3 = mat("L_Bloom3", (1.0, 0.48, 0.70), rough=0.35)
+    P4 = mat("L_Bloom4", (1.0, 0.82, 0.90), rough=0.3)
+    WH = mat("L_BloomWhite", (1.0, 0.95, 0.97), rough=0.3)
+    LINE = mat("L_BloomLine", (1.0, 0.93, 0.96), rough=0.5)
+    GLOW = mat("L_BloomGlow", (1.0, 0.80, 0.22), emit=0.9)
+    L0 = mat("L_Leaf0", (0.008, 0.085, 0.018), rough=0.5)
+    L1 = mat("L_Leaf1", (0.03, 0.30, 0.05), rough=0.5)
+    L2 = mat("L_Leaf2", (0.20, 0.68, 0.16), rough=0.45)
+    LL = mat("L_LeafLine", (0.80, 1.0, 0.70), rough=0.5)
+    G1 = mat("L_Gold1", (1.0, 0.60, 0.09), rough=0.3, metal=0.2)
+    GL = mat("L_GoldLine2", (1.0, 0.86, 0.42), rough=0.4)
+    _cut_tassel(b, G1, P2, P1)
+    b.lathe([(0.10, -0.02), (0.165, 0.0), (0.165, 0.08), (0.125, 0.11)], G1, 6, flat=True)
+    b.lathe([(0.163, 0.026), (0.182, 0.04), (0.163, 0.054)], GL, 6, flat=True)
+    _cut_grip(b, L1, L0, 0.10, 1.30, n=9, r=0.116)
+    # the stem's knuckle: a cut green collar, lined
+    b.lathe([(0.14, 1.28), (0.225, 1.34), (0.225, 1.46), (0.16, 1.54)], L0, 5, flat=True)
+    for z in (1.34, 1.46):
+        b.lathe([(0.223, z - 0.013), (0.243, z), (0.223, z + 0.013)], LL, 5, flat=True)
+    # the bud's body, so nothing shows through between the petals
+    b.lathe([(0.13, 1.52), (0.30, 2.30), (0.31, 3.40), (0.17, 4.25), (0.0, 4.50)], P0, 5, flat=True, spin=math.pi / 5)
+    # five sepals at the foot
+    for k in range(5):
+        _petal(b, 2 * math.pi * k / 5 + math.pi / 5, [(0.16, 1.50, 0.09), (0.36, 1.74, 0.14), (0.50, 2.06, 0.10), (0.60, 2.30, 0.0)], 0.05, [(L0, L1), (L1, L2), (L2, L2)], None, LL)
+    # five outer petals: full in the middle, flaring out at the tip
+    for k in range(5):
+        _petal(b, 2 * math.pi * k / 5, [(0.15, 1.64, 0.10), (0.42, 2.12, 0.25), (0.54, 2.80, 0.29), (0.52, 3.40, 0.22), (0.66, 3.90, 0.0)], 0.07,
+               [(P0, P1), (P1, P2), (P2, P3), (P3, P4)], LINE, LINE, edge_r=0.014)
+    # five inner petals, between them, closing to a bud; their edges glow
+    for k in range(5):
+        _petal(b, 2 * math.pi * k / 5 + math.pi / 5, [(0.12, 1.95, 0.10), (0.33, 2.66, 0.20), (0.37, 3.44, 0.21), (0.27, 4.10, 0.15), (0.13, 4.66, 0.0)], 0.06,
+               [(P1, P2), (P2, P3), (P3, P4), (P4, WH)], GLOW, LINE, edge_r=0.02)
+    # the heart: a glowing cut point rising out of the bud
+    b.lathe([(0.0, 4.20), (0.13, 4.40), (0.0, 5.00)], GLOW, 5, flat=True)
+    return b.build()
+
+def _sakura(b, c, n, r, m_a, m_b, m_under, m_core, turn=0.0):
+    """A cut cherry blossom lying on a surface at c, facing along n: five petals in two pinks, each with a notch
+    cut at its tip and sitting on a slightly larger deep-rose petal (the drawn outline),
+    a cut gem at the centre."""
+    n = Vector(n).normalized()
+    yy = (Vector((0, 0, 1)) - n * n.z)
+    yy = yy.normalized() if yy.length > 1e-4 else Vector((1, 0, 0))
+    xx = yy.cross(n).normalized()
+    F = Matrix.Translation(Vector(c)) @ Matrix((xx, yy, n)).transposed().to_4x4() @ Matrix.Rotation(turn, 4, "Z")
+    for k in range(5):
+        P = F @ Matrix.Rotation(2 * math.pi * k / 5, 4, "Z") @ Matrix.Translation((0, r * 0.55, 0))
+        b.lathe([(r * 0.57, 0.0), (r * 0.50, 0.012)], m_under, 4, P @ Matrix.Diagonal((0.86, 1.0, 1.0, 1.0)), flat=True)
+        b.lathe([(r * 0.50, 0.012), (0, 0.012 + r * 0.24)], m_a if k % 2 == 0 else m_b, 4, P @ Matrix.Diagonal((0.84, 1.0, 1.0, 1.0)), flat=True)
+        # the notch at the petal's tip: a small deep-rose wedge laid on it
+        b._add([(-r * 0.085, r * 0.53, 0.02), (r * 0.085, r * 0.53, 0.02), (0, r * 0.30, 0.022 + r * 0.10)], [(0, 1, 2)], m_under, P, smooth=False)
+    b.lathe([(r * 0.24, 0.02), (0, 0.02 + r * 0.42)], m_core, 5, F, flat=True)
+
+def bloombat():
+    """A pale cherry-wood bat wound with two blossom branches and crowned with sakura: cut wood in stepped warm
+    tones, two dark branches spiralling up opposite sides with a glowing pink seam beside each, notched sakura
+    flowers along them, glowing buds between, and a cluster of blossoms breaking out round the top."""
+    b = Bat("Bloombat")
+    rnd = random.Random(31)
+    # bright on purpose (the first wooden take was a large dark-brown area); still a step deeper than Blender wants, for the game
+    W1 = mat("L_Wood1", (0.34, 0.15, 0.075), rough=0.6)
+    W2 = mat("L_Wood2", (0.62, 0.35, 0.18), rough=0.6)
+    W3 = mat("L_Wood3", (0.92, 0.66, 0.40), rough=0.55)
+    BARK = mat("L_Bark", (0.050, 0.016, 0.020), rough=0.6)
+    P1 = mat("L_Sakura1", (0.80, 0.05, 0.30), rough=0.4)
+    P3 = mat("L_Sakura3", (1.0, 0.46, 0.68), rough=0.35)
+    P4 = mat("L_Sakura4", (1.0, 0.84, 0.91), rough=0.3)
+    HEART = mat("L_SakuraHeart", (1.0, 0.82, 0.18), rough=0.35)
+    GLOW = mat("L_BloomGlow", (1.0, 0.42, 0.70), emit=0.9)
+    G1 = mat("L_Gold1", (1.0, 0.60, 0.09), rough=0.3, metal=0.2)
+    GL = mat("L_GoldLine2", (1.0, 0.86, 0.42), rough=0.4)
+    R1 = mat("L_WrapRose1", (0.90, 0.20, 0.42), rough=0.6)
+    R2 = mat("L_WrapRose2", (0.58, 0.07, 0.24), rough=0.6)
+    _cut_tassel(b, G1, P3, P1)
+    b.lathe([(0.10, -0.02), (0.165, 0.0), (0.165, 0.08), (0.125, 0.11)], G1, 6, flat=True)
+    b.lathe([(0.163, 0.026), (0.182, 0.04), (0.163, 0.054)], GL, 6, flat=True)
+    _cut_grip(b, R1, R2, 0.10, 1.30, n=9, r=0.116)
+    b.lathe([(0.14, 1.28), (0.215, 1.32), (0.215, 1.42), (0.17, 1.48)], G1, 8, flat=True, spin=math.pi / 8)
+    for z in (1.32, 1.42):
+        b.lathe([(0.213, z - 0.013), (0.232, z), (0.213, z + 0.013)], GL, 8, flat=True, spin=math.pi / 8)
+    # the bat: cut wood, widening to the top
+    head = [(0.17, 1.46), (0.21, 1.95), (0.29, 2.60), (0.38, 3.30), (0.44, 3.95), (0.45, 4.44), (0.36, 4.76), (0, 4.88)]
+    _cut_head(b, head, [W2, W1, W3], 8, rnd, jitter=0.03)
+    # two branches winding up opposite sides, thinning as they climb, a glowing seam beside each
+    z0, z1, turns = 1.66, 4.30, 1.25
+    N = 20
+    zs = [z0 + (z1 - z0) * i / N for i in range(N + 1)]
+    flowers = (((2.10, 0.50, 0.24, 0.2), (2.80, -0.42, 0.29, 0.9), (3.50, 0.38, 0.32, 0.5), (4.10, -0.30, 0.30, 1.3)),
+               ((2.40, -0.48, 0.25, 0.6), (3.12, 0.42, 0.30, 0.1), (3.82, -0.36, 0.31, 1.0)))
+    buds = ((2.46, -0.16), (3.16, 0.16), (3.82, -0.14)), ((2.04, 0.16), (2.78, -0.14), (3.48, 0.14))
+    for br, a0 in enumerate((0.6, 0.6 + math.pi)):
+        def at(z, da=0.0, out=0.03):
+            return _around(head, z, a0 + 2 * math.pi * turns * (z - z0) / (z1 - z0) + da, out)
+        def nrm(z, da=0.0):
+            return _normal(head, z, a0 + 2 * math.pi * turns * (z - z0) / (z1 - z0) + da)
+        b.tube([at(z) for z in zs], [0.05 - 0.026 * i / N for i in range(N + 1)], BARK, 5)
+        b.tube([at(z, 0.13, 0.012) for z in zs], [0.016] * N + [0.0], GLOW, 3)
+        for z, da, r, turn in flowers[br]:
+            c = at(z, da, 0.035)
+            b.tube([at(z, 0.0, 0.03), at(z, da * 0.5, 0.045), c], [0.026, 0.02, 0.016], BARK, 4)
+            _sakura(b, c, nrm(z, da), r, P4, P3, P1, HEART, turn)
+        for z, da in buds[br]:
+            c = at(z, da, 0.04); n = nrm(z, da)
+            M = Matrix.Translation(c) @ Vector((0, 0, 1)).rotation_difference((n + Vector((0, 0, 0.9))).normalized()).to_matrix().to_4x4()
+            b.lathe([(0.0, -0.02), (0.055, 0.05), (0, 0.19)], GLOW, 4, M, flat=True)
+    # the crown: blossoms breaking out round the top and one on the cap
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.9
+        out = Vector((math.cos(a), math.sin(a), 0))
+        _sakura(b, out * 0.40 + Vector((0, 0, 4.66)), out + Vector((0, 0, 0.75)), 0.31, P4, P3, P1, HEART, 0.3 * k)
+    _sakura(b, (0.0, 0.0, 4.90), (0.05, 0, 1), 0.30, P3, P4, P1, HEART, 0.4)
+    return b.build()
+
+ROSTER = [spikeheart, curseblade, stormclub, emberclub, icespire, tidepike, starcore, bloombat]
+
+def build_all(which=None):
+    out = {}
+    for i, fn in enumerate(ROSTER):
+        if which and fn.__name__ not in which:
+            continue
+        ob = fn()
+        ob.location = (i * 2.4, 0, 0)
+        out[fn.__name__] = {"triangles": ob["triangles"], "size": [round(x, 2) for x in ob.dimensions]}
+    return out
+
+def stage():
+    sc = bpy.context.scene
+    sc.render.engine = "BLENDER_EEVEE"
+    sc.render.resolution_x, sc.render.resolution_y = 1600, 900
+    sc.render.image_settings.file_format = "JPEG"
+    w = sc.world or bpy.data.worlds.new("World"); sc.world = w
+    w.use_nodes = True
+    bg = w.node_tree.nodes.get("Background")
+    bg.inputs[0].default_value = (0.035, 0.022, 0.07, 1); bg.inputs[1].default_value = 1.0
+    for name, kind, loc, energy, rot in (("Stage_Key", "SUN", (0, 0, 10), 3.2, (0.9, 0.2, 0.5)), ("Stage_Fill", "SUN", (0, 0, 10), 1.3, (1.2, 0, -2.2)), ("Stage_Rim", "SUN", (0, 0, 10), 2.4, (2.2, 0, 2.6))):
+        if name not in bpy.data.objects:
+            l = bpy.data.lights.new(name, kind); o = bpy.data.objects.new(name, l); sc.collection.objects.link(o)
+        o = bpy.data.objects[name]; o.data.energy = energy; o.rotation_euler = rot
+    if "Stage_Cam" not in bpy.data.objects:
+        c = bpy.data.cameras.new("Stage_Cam"); o = bpy.data.objects.new("Stage_Cam", c); sc.collection.objects.link(o)
+    sc.camera = bpy.data.objects["Stage_Cam"]
+    try:
+        sc.view_settings.view_transform = "Standard"
+    except Exception:
+        pass
+
+def shot(name, pos, target, lens=50, tilt=None):
+    os.makedirs(OUT, exist_ok=True)
+    stage()
+    cam = bpy.data.objects["Stage_Cam"]
+    cam.data.lens = lens
+    cam.location = pos
+    cam.rotation_euler = (Vector(target) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+    bpy.context.scene.render.filepath = os.path.join(OUT, name + ".jpg")
+    bpy.ops.render.render(write_still=True)
+    return bpy.context.scene.render.filepath
+
+
+def export(name):
+    """Writes MaP/launchers/export/<Name>.fbx for Studio: the launcher as two meshes, <Name>_Body with its
+    colours baked onto the vertices (one MeshPart, no texture) and <Name>_Glow for the parts that glow (Neon in
+    Studio). Blender +Z (grip to tip) becomes Roblox +Y. Returns what Studio needs to find the grip: the box of
+    the whole launcher and where the launcher's axis (x = y = 0) and the bottom of the grip (z = 0) sit in it."""
+    import bmesh
+    src = bpy.data.objects["Launcher_" + name]
+    scene = bpy.context.scene
+    made = []
+    mats = list(src.data.materials)
+    glow_i = {i for i, m in enumerate(mats) if m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value > 0}
+    for suffix, keep in (("_Body", lambda i: i not in glow_i), ("_Glow", lambda i: i in glow_i)):
+        bm = bmesh.new(); bm.from_mesh(src.data)
+        col = bm.loops.layers.float_color.new("Col")
+        for f in bm.faces:
+            c = tuple(mats[f.material_index].diffuse_color[:3])
+            for l in f.loops:
+                l[col] = (*c, 1)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(f.material_index)], context="FACES")
+        if not bm.faces:
+            bm.free(); continue
+        me = bpy.data.meshes.new(name + suffix)
+        bm.to_mesh(me); bm.free()
+        me.materials.clear()
+        m = bpy.data.materials.get("LauncherExport") or bpy.data.materials.new("LauncherExport")
+        me.materials.append(m)
+        for p in me.polygons:
+            p.material_index = 0
+        me.color_attributes.active_color = me.color_attributes["Col"]
+        o = bpy.data.objects.new(name + suffix, me)
+        scene.collection.objects.link(o)
+        made.append(o)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in made:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = made[0]
+    path = os.path.join(os.path.dirname(__file__), "export", name + ".fbx")
+    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={"MESH"}, axis_forward="Z", axis_up="Y",
+                             mesh_smooth_type="FACE", colors_type="SRGB", bake_anim=False)   # SRGB is right. LINEAR was tried Nov 12 and came out near black; the game's daylight just lifts dark colours, so dark parts are set darker in the spec
+    vs = [v.co for v in src.data.vertices]
+    lo = Vector((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs)))
+    hi = Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))
+    info = {"file": path, "kb": round(os.path.getsize(path) / 1024), "parts": [o.name for o in made],
+            "size": [round(x, 4) for x in (hi - lo)], "centre": [round(x, 4) for x in (lo + hi) / 2],
+            "grip_below_top": round(hi.z, 4), "grip_above_bottom": round(-lo.z, 4)}
+    for o in made:
+        d = o.data; bpy.data.objects.remove(o, do_unlink=True); bpy.data.meshes.remove(d)
+    return info

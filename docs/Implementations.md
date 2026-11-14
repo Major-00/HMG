@@ -122,14 +122,18 @@ The hub is a modest walled rectangle on top of a floating island in the sky (Nov
 
 ### The catch (POV)
 
+**Every lob catches (decided Nov 12; built, with these odds since Nov 13).** The empty landing is gone: it was a wait that gave the player nothing. Every landing is a catch, and distance still decides the biome and the Luck. The landings that used to be empty are filled with Commons and Uncommons, so duplicates and fusing arrive fast while Rare and up arrive at about the same hour as before. At Luck 1, of every catch: Common 66.5%, Uncommon 27.7%, Rare 4%, Epic 1.6%, Legendary 0.2%, Mythic 0.02%. The Mythic pity moves from 700 to 1,050 catches. The 25% catch chance and the 8-miss pity are retired. A catch costs more time than a miss did (the scene, the reveal, placing, a walk every three catches), so a grinder gets about 110 catches in the first hour against 65 before.
+
+**Which creature (decided Nov 12; built Nov 13, `Catch.BIOME_LEAN`).** Half of every catch is one of the creatures of the biome the orb lands in, of the rarity rolled; the other half is any creature of that rarity. If the biome has none of that rarity, it's any. This replaces "a home biome is a theme, not a lock" with a 50% lean. Why 50%: a typical player's first three of a kind comes in about 5 minutes (9 with no lean), every biome feels like it has its own creatures, and the Index can still be finished without going back. A full lock was modelled and refused: a grinder passes the Meadow in a minute, so they would end with half a copy of each Meadow Common. The first three of a kind is never scripted; when it happens, the tutorial tip takes over.
+
 Every catch plays as a short clip that ends with a mystery in your hand. The name waits for the Reveal Cloud.
 
 1. **Lob:** every tap hits, with no timing (per CLAUDE.md). "PERFECT!" plays on a new record or a biome crossing, never from tap accuracy.
 2. **Flight:** the camera rides the orb with your trail behind it. A big Luck counter climbs with distance in the color of the rarity it has reached, with a banner at each biome border.
-3. **Impact:** the orb lands. Most lobs end here as pure distance; some become a catch.
+3. **Impact:** the orb lands, and every landing is a catch (Nov 12: the empty landing is gone; before that a lob caught one time in four). The distance decides the biome and the Luck that set the rarity. Two landings still catch nothing: a new player's first lob, which only teaches the launch, and any lob while your hands are full.
 4. **The creature looks around:** the camera cuts to a creature's eyes near the landing. It looks around before it finds the orb, longer the rarer it is, then steps toward it, the orb glowing white with a pulse at every step.
 5. **The bang:** a white flash bangs into its eyes, the screen whites out, its lids shut, and the orb takes the rarity's color. The creature's body is never shown.
-6. **Return:** a beam of light in the rarity's color rises from the landing, then a quick shot of you with your hand raised as the orb drops out of the sky into it, shakes there (harder the rarer) and drops into a hand slot at the bottom of the screen. Lobs with no catch have no return.
+6. **Return:** a beam of light in the rarity's color rises from the landing, then a quick shot of you with your hand raised as the orb drops out of the sky into it, shakes there (harder the rarer) and drops into a hand slot at the bottom of the screen. A landing with no catch (full hands, the first lob) has no return.
 
 **Built live, not recorded:** the POV is a scripted camera sequence in the real scene, not a video. One template takes the biome, the rarity and a random approach, so it looks different every time and costs nothing per catch.
 
@@ -157,13 +161,15 @@ A cloud at the center of the hub where every orb gets opened. No nests, no eggs:
 
 **Opening is the player's choice.** During the tutorial the first orb must be opened here; after that, orbs wait in the hand slots until the player decides.
 
-### Hand slots (Nov 9; the Orbag is retired)
+### Hand slots (Nov 9; the Orbag is retired; the Roblox Backpack since Nov 13)
+
+**Nov 13:** the slots are a Roblox Backpack hotbar, not a row of our own (drawn by Satchel, an open-source copy of Roblox's backpack, for its backpack button in the top bar). Slot 1 is your launcher, which equips itself on the launch pad; then one slot per orb, its icon an orb in its rarity's colour, which turns into the creature's own picture once opened. Launcher plus 9 fills the 10 slots on PC; phones show what Roblox fits there, the rest in the backpack. Held, an orb rests on your palm and a creature stands on your hand at its real size (at most about 1.5 times the player). Opening, fusing, upgrades and the stall are Roblox's own hold prompts with a loading ring; placing is still a tap on your home's floor. Where this section says otherwise (the 3-to-7 cap, a card on tap), the Nov 13 lines win.
 
 Hand slots keep catching from ever stalling the loop, and show what you're carrying. They replace the Orbag and its button (Nov 9): a caught orb drops into a slot glowing in its rarity colour, the slot turns into the creature when you open the orb at the Reveal Cloud, and it clears when you place the creature at home.
 
 - **On screen:** a row of small slots at the bottom centre. Only filled slots show, so with empty hands there is nothing there, and the row hides during a lob's flight and the catch like the rest of the HUD. Tapping a slot shows what's in it: an orb, or a creature with Place, Sell and Fuse, so a full home never traps a creature in your hand. There's no bag button and no bag in the world.
 - **Cap:** 3 slots to start, up to 7 with upgrades (7 is what fits on a phone; PC gets no more). A slot stays taken from the catch until that creature is placed, sold or fused, so revealed creatures count too. With full hands, landings stop catching but the lob never stops, and it points you to the Reveal Cloud and your home.
-- **Duplicates:** fuse three at the Reveal Cloud (a Common or Uncommon into its Golden, three Goldens into its Diamond, a Rare or higher into a random creature one rarity up), or sell them for Cash from the Creatures panel. A locked creature is never sold or fused.
+- **Duplicates:** fuse three at the Reveal Cloud (a Common or Uncommon into its Golden, three Goldens into its Diamond, a Rare or Epic into a random creature one rarity up, a Legendary into a different Legendary), or sell them for Cash from the Creatures panel. A locked creature is never sold or fused.
 - **Index:** every reveal unlocks its card for good, even after the creature is sold.
 - **Safe at home:** no other player can take anything you own.
 - **Paid:** a More Hand Slots pass. Counts to tune in soft launch.
@@ -208,6 +214,10 @@ The Lift and Altitude version was built on Nov 7, so the code needs a rework. Nu
 
 ### Upgrades (Nov 9)
 
+**The launcher roster (Nov 13, final).** Eight launchers, in a provisional tier order: Spikeheart, Bloombat, Curseblade, Icespire, Tidepike, Emberclub, Stormclub, Starcore. The ladder still has seven tiers, so Starcore waits for a tier. Voidspike and Timebat are cut; Orbitbat and Sugarbat are built and kept back as event items for later biomes. Every launcher is drawn in the cut-facet style. Spikeheart and Curseblade are shapes of their own; the launchers that must read as bats share one club silhouette with their element wound round it and breaking out of the top (Bloombat's sakura branch, Emberclub's coil of flame, Tidepike's stream that swirls on past the top). Buying a launcher puts it in your hand at once.
+
+**Launchers are looks (decided Nov 12; built Nov 13: the launchers kept their old prices as looks, Starcore added as the eighth at 40M, a placeholder).** A launcher no longer multiplies reach. Distance is Power alone, and Power comes from training (about 97% of it already did), so the loop is: train to reach farther, lob to catch. Buying a launcher still changes what you hold and how the lob looks on the very next lob, and launcher looks can go in bundles and limited offers without selling distance. The launcher prices moved onto the rings so Cash keeps its weight: the rings cost 9.5K, 122K, 2.7M, 11M and 29M. The lane was rescaled to Power so every biome keeps its hour: the biomes start at 8, 60, 370, 4,000 and 13,500 Power and the closing cliff is at 36,000, where the top swing tier arrives. Where the table below still gives launchers Distance, this wins. Rainbow as a third layer was raised and closed the same day: Rare to Legendary trios already fuse up a rarity.
+
 Three ladders with one job each, bought with Cash the Throw Food For Animals way, plus your home. They never mix.
 
 | Upgrade | Gives | Where you buy it | Each tier |
@@ -233,7 +243,7 @@ Six rarity colors, from the cutest real birds up to dragons, griffins, the winge
 | Uncommon | Teal (was green until Nov 9, so it can't be mistaken for Cash) | 1.75–2.25× (9–11 studs) | 3 | 12 / 48 |
 | Rare | Blue | 2.25–3× (11–15 studs) | 10 | None: three fuse into a random Epic |
 | Epic | Purple | 3–4× (15–20 studs) | 35 | None: three fuse into a random Legendary |
-| Legendary | Gold | 4–5× (20–25 studs) | 120 | None: three fuse into a random Mythic |
+| Legendary | Gold | 4–5× (20–25 studs) | 120 | None: three fuse into a different Legendary |
 | Mythic | Rainbow | 5–6× (25–30 studs), inside its home | 400 | None: it can't be fused |
 
 Size is length: head to tail for walkers and hybrids, wingtip to wingtip or nose to tail (whichever is longer) for fliers. Size fits the plot (Nov 10, replacing the Nov 9 huge Mythics): every creature is clearly bigger than the player and always fits inside its own home, a Mythic filling a little over half its width. It climbs with rarity and creatures from deeper biomes run bigger; awe comes from the reveal, the pose and the finish, not sheer size (Design, Identity). A Mythic stays the hardest thing in the game to earn, and a second one should be tough. Sizes are fixed (Nov 9): each rarity has a range, a creature from the Meadow sits at its bottom and one from the Geyser Flats at its top, evenly between, so every creature has one size set by its rarity and home biome. No random size per catch; two of the same creature are the same size and run their loops out of step. A Golden is the same size in gold. Nothing leaves the home: the behind-the-wall cloud banks are cut. Crowding in a full home is accepted. The Cash numbers are in Tuning.
@@ -252,7 +262,7 @@ Size is length: head to tail for walkers and hybrids, wingtip to wingtip or nose
 - **Shapes:** true to life (Nov 9), built like the real animal at a giant size in faceted low-poly, flat colours and painted patterns, smooth with no studs. No big heads or big cartoon eyes: the eyes and face carry the mood (a glow, a snarl, a sleepy blink), they doze with Zs when idle, and every creature passes the squint test: shrunk to thumbnail size, you can still tell what it is and how it feels. Rarity shows in what it wears and gives off: richer patterns, glowing eyes, then glowing wings, an aura, a crown on the very top tiers.
 - **Color everywhere:** the same rarity color shows on the Index card, the Creatures panel, the catch after the bang, the orb's glow and the reveal.
 - **Lucky catches** show "1 in X" at the reveal and feed the Luckiest Catch board.
-- **Index:** it reads biome by biome (Nov 9). Each biome has a page of the creatures themed to it, showing what's caught and what isn't, with each one's Golden version, plus a page of hidden creatures. It isn't split into volumes. Unrevealed ones are "???" silhouettes on their rarity color. Each page shows its count and the book shows the total.
+- **Index:** it reads biome by biome (Nov 9). Each biome has a page of the creatures themed to it, showing what's caught and what isn't, with each one's Golden version, plus a page of hidden creatures. It isn't split into volumes. The whole roster shows from the start (Nov 12): an unrevealed creature is its own model blacked out on its rarity color under a "?", with no name; once revealed it shows in colour with its name and count. Tiles sit five to a row so the shapes read on a phone. The Creatures panel shows the same real models. Each page shows its count and the book shows the total.
 - **Completion reward:** finishing an Index page pays a permanent boost.
 - **Launch roster:** 60 creatures at launch (Nov 11), in a pyramid (17 Common, 15 Uncommon, 13 Rare, 8 Epic, 4 Legendary, 3 Mythic), mostly walkers and hybrids at the low end and fliers and dragons near the top, so flight itself reads as rare. The pyramid is spread across the biomes, so every biome's page holds rares as well as commons (Nov 9). Plus four hidden creatures (below), and a Golden version of every non-Mythic, which is a gold material on the same model. After launch (Nov 11): one new creature every second Saturday, and a batch of creatures with each new biome; the weekly drop itself is carried by trail looks, events and limited pets.
 
@@ -331,7 +341,7 @@ Why this roster: each biome's top creatures carry its element; birds are told ap
 - **Left close on purpose:** Duck and Quail, Duck and Goose, Capercaillie and Skylark, Ground Hornbill and Oystercatcher, Cassowary and Ostrich, Feathered Serpent and Tide Dragon (64 to 70%). They differ in other ways and stay.
 - **The rule from here:** a new creature is run through the same check before it is shown, and should score under about 60% against everything else.
 
-**Hidden creatures (Nov 9).** The one thing no other game has: our own sky world of floating islands, clouds and orbs. They live on the Index's hidden page as "???" cards, sit mid-range in their rarity's sizes (no home biome) and can't be fused, except into the Isle Turtle.
+**Hidden creatures (Nov 9).** The one thing no other game has: our own sky world of floating islands, clouds and orbs. They live on the Index's hidden page as blacked-out shapes under a "?" until revealed, sit mid-range in their rarity's sizes (no home biome) and can't be fused, except into the Isle Turtle.
 
 | Hidden | How you get it | Rarity | Moves | Size | Chance |
 | --- | --- | --- | --- | --- | --- |
@@ -381,7 +391,7 @@ The six-tier ladder below sets what a look adds and how high its price sits, so 
 
 **Built Nov 12:** the rules in `Shared/Fusing`, the server's FuseCreatures, the cloud's Fuse button with the preview line, the scene and the "FUSED!" card, the one-time tip, the "3/3" badge in Creatures and an ice-blue diamond in the Index for an owned Diamond. You carry the three in your hand slots (pick them up at home); the one you hold picks the trio. Not yet: the Put back button and stopping the lob while carrying three.
 
-Three of the same creature fuse (Nov 11). A Common or Uncommon becomes its Golden version, which earns more than the three combined (4× one of them), and three of the same Golden become its Diamond (16× the plain one, set Nov 12 by the Math page's layer rule: each layer earns 4× the one below, a third more than the three that make it). Only Commons and Uncommons have the two layers: they are caught most, so that is where duplicates pile up, and it keeps the art to 64 extra models. Three of the same Rare, Epic or Legendary fuse into a random creature one rarity up (any catchable one of that rarity, as an orb would roll it). The co-founders' call, after Steal An Egg. There's no fusion machine, so the hub keeps its space.
+Three of the same creature fuse (Nov 11). A Common or Uncommon becomes its Golden version, which earns more than the three combined (4× one of them), and three of the same Golden become its Diamond (16× the plain one, set Nov 12 by the Math page's layer rule: each layer earns 4× the one below, a third more than the three that make it). Only Commons and Uncommons have the two layers: they are caught most, so that is where duplicates pile up, and it keeps the art to 64 extra models. Three of the same Rare or Epic fuse into a random creature one rarity up (any catchable one of that rarity, as an orb would roll it). Three of the same Legendary fuse into a different Legendary, one you don't own yet if there is one (Nov 12: fusing up stops at Legendary, so Mythics stay caught or fused from the hidden creatures; with Legendary trios making Mythics, the Math page had all three Mythics at 3.5 hours against a 28-hour target). The co-founders' call, after Steal An Egg. There's no fusion machine, so the hub keeps its space.
 
 1. **Pick them up at home:** tap a creature in your home and it's in your hands, the reverse of placing one. You carry up to three of the same creature in the same layer, stacked above you. Locked creatures can't be picked up.
 2. **Walk to the cloud:** while you carry them they don't earn, and you can't lob. A Put back button, shown only while carrying, sends them home at once.
@@ -443,7 +453,7 @@ The second currency: the currency for looks. Runner-up name: Sky Shards.
 
 Keep their layout, which already works on phones, and beat them on feedback.
 
-- **Layout:** the Index (a book) and the Shop on the left; the Creatures button (a feather) on the right; Power, then Stardust, then Cash stacked at the bottom left; the hand slots at the bottom centre, only while you hold something. There is no Lob button: tapping anywhere lobs (a hard rule, Nov 9). Nothing else on screen during a lob.
+- **Layout:** the Index (a book) and the Shop on the left; the Creatures button (a feather) on the right; Power, then Stardust, then Cash stacked at the bottom left; Roblox's own Backpack hotbar at the bottom centre (Nov 13: launcher in slot 1, then what you carry), hidden during a lob. There is no Lob button: tapping anywhere lobs (a hard rule, Nov 9). Nothing else on screen during a lob.
 - **Numbers:** one abbreviation format everywhere (K, M, B, T, Qa and up), with count-up animations on every gain.
 - **New launcher unlocked:** a top-right toast with a Shop button the moment Cash covers the next launcher. Toasts queue in that corner and never stack mid-screen.
 - **Server banners:** top-tier reveals show in the same corner queue, never over a lob.
@@ -723,7 +733,7 @@ Post-launch updates, in order, live on the Updates tab.
 | "+1" games spike and fade; D8–28 decays | A content drop every Saturday (see Updates); the collection, fusing and orbs waiting in your hand slots pull players back |
 | The shaking orb reads as egg hatching | Every orb is earned by a lob and never sold unopened; the POV catch comes first; orbs open on the Reveal Cloud |
 | Walking to the zone slows the loop | Hand slots: keep lobbing, open in batches |
-| Catches feel too rare or too common | Catch chance rises with distance and Luck, a pity counter ends dry streaks, base rate tuned in soft launch |
+| Catches feel too rare or too common | Every landing catches (Nov 12); rarity rises with distance and Luck, and the Mythic pity ends the longest dry streak. Hands now fill in three lobs and the economy runs about 3.6 times faster than the Math page assumes: its retune is open |
 | The Limited Orb reads as gambling, or is blocked in some regions | Every pet is also a direct buy; odds shown; PolicyService hides the orb where restricted; trails and abilities have no chance at all |
 | Creature art for 60 creatures in 4 weeks | Met (Nov 11): toy style, built by script in about a second each; all 60 and the four hidden ones exist. Each Golden is a material on the same model |
 | Pop-culture-inspired creatures draw IP or look-alike flags | Originals only, checked against the no-MLB-IP gate before every drop |

@@ -5,14 +5,13 @@
 --     Numbers count up when they change; a "+N" drifts off Stardust and Cash when they grow.
 --   * Left side: Index and Shop. Right side: Creatures. Dark tiles with their picture and their
 --     name under it (the name alone until the art is in).
---   * Settings is a small round gear in the top bar, beside Roblox's own menus.
+--   * Settings is a gear in the top bar (SettingsController, Nov 13), not drawn here.
 --   * The buttons only say they were pressed (IndexPressed, ShopPressed, CreaturesPressed,
 --     SettingsPressed); the menus listen.
 --   * No Lob button, ever: tapping anywhere lobs.
 -- It also tells Ui when the screen is busy (a lob's flight or a scene), so toasts wait.
 -- Visual only: every number comes from the save.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -33,7 +32,6 @@ local player = Players.LocalPlayer
 
 local SIDE_BUTTON = 64
 local ROW = 40 -- a stat row's height
-local TOP_BUTTON = 36 -- the Settings gear in the top bar (Roblox's own are 44)
 local COUNT_TIME = 0.4
 
 local HudController = {}
@@ -216,25 +214,7 @@ local function sideButton(name: string, assetKey: string, word: string, wordColo
 	Ui.drop(button, 14, 4)
 end
 
--- Settings lives in the top bar, just right of Roblox's own buttons, a little smaller than them.
-local function topBarSettings()
-	local top = Instance.new("ScreenGui")
-	top.Name = "HudTopBar"
-	top.ResetOnSpawn = false
-	top.DisplayOrder = 20
-	top.IgnoreGuiInset = true -- so it can sit in the top bar's own strip
-	local button = hudButton("SettingsButton", "Ui.Button.Settings3", "\u{2699}", nil, TOP_BUTTON, HudController.SettingsPressed)
-	button.AnchorPoint = Vector2.new(0, 0.5)
-	button.Parent = top
-	local function place()
-		local inset = GuiService.TopbarInset -- the free strip between Roblox's left and right buttons
-		local height = if inset.Height > 0 then inset.Height else 58
-		button.Position = UDim2.fromOffset(inset.Min.X + 8, inset.Min.Y + height / 2)
-	end
-	place()
-	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
-	top.Parent = player:WaitForChild("PlayerGui")
-end
+-- (Settings moved to the top bar as a native button, Nov 13: SettingsController.)
 
 function HudController.Init() end
 
@@ -263,7 +243,6 @@ function HudController.Start()
 	sideButton("IndexButton", "Ui.Button.Index3", "Index", Color3.fromRGB(143, 224, 255), UDim2.new(0, 14, 0.42, -gap), Vector2.new(0, 0.5), HudController.IndexPressed)
 	sideButton("ShopButton", "Ui.Button.Shop3", "Shop", Color3.fromRGB(255, 224, 99), UDim2.new(0, 14, 0.42, gap), Vector2.new(0, 0.5), HudController.ShopPressed)
 	sideButton("CreaturesButton", "Ui.Button.Creatures3", "Creatures", UiTheme.Color.Text, UDim2.new(1, -18, 0.42, -gap), Vector2.new(1, 0.5), HudController.CreaturesPressed)
-	topBarSettings()
 
 	gui.Parent = player:WaitForChild("PlayerGui")
 

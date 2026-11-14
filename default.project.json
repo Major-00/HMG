@@ -8,6 +8,9 @@
       },
       "Animations": {
         "$path": "assets/Animations"
+      },
+      "Packages": {
+        "$path": "src/vendor"
       }
     },
     "ReplicatedFirst": {

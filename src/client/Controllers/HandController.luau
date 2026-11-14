@@ -1,33 +1,30 @@
 --!strict
--- HandController (Nov 10; it replaces OrbagController: the Orbag is retired): the caught orb's
--- way home, and your hand slots on screen.
+-- HandController (Nov 10; Nov 13: Roblox's own Backpack): the caught orb's way home, and what you
+-- carry.
 --   * The catch signal (CameraController.Caught): a pillar of light in the rarity's colour goes
 --     up from the landing, a chime, "CAUGHT!".
 --   * The return shot (CameraController.Receive): the glove arm goes up (SwingAnimator.OrbHold),
 --     the orb streaks home down the lane into the hand (Orbag.STREAK_TIME), lands with a flash,
---     shakes there (Orbag.HOLD_TIME, harder the rarer) and flies into its hand slot. The orb
---     looks the same here as at the Reveal Cloud (Modules/OrbLook). A skip lands it at once.
---   * Hand slots: a row of small tiles at the bottom centre, one for each thing you carry, shown
---     only while you carry something and hidden during a lob. A slot's rim is its rarity's
---     colour. It holds the orb, then (same slot) the creature once the orb is opened at the
---     Reveal Cloud, and goes when the creature is placed at home or sold. No button, no count.
---     A slot counts once its orb arrives, not while it's still in the air. Every few seconds the
---     rarest orb's slot gives a shake.
---   * A slot does one thing (Nov 10): tap it, or press its number, and you hold what's in it
---     in your hand, one at a time; tap it again to put it away. What happens next belongs to the
---     place you stand: at the Reveal Cloud the held orb opens (RevealController), inside your
---     home a tap sets the held creature down. Nothing is sold from a hand slot: selling is the
---     Creatures menu's.
+--     shakes there (Orbag.HOLD_TIME, harder the rarer) and drops into the hotbar. A skip lands it
+--     at once.
+--   * What you carry is Roblox's own hotbar and inventory (Nov 13, the developer's call: our own
+--     hand slots felt foreign to testers). The server makes the Tools (ToolService): slot 1 your
+--     launcher, then an orb for each one caught, which turns into its creature once opened at the
+--     Reveal Cloud. Roblox does the rest: the number keys, the phone's slots, the inventory
+--     behind the backpack button, and holding a Tool shows it in your hand for everyone.
+--   * What you hold decides what you can do where you stand: on the launch pad (and a Lob Ring
+--     stand) the launcher comes out by itself and goes back when you step off; at the Reveal Cloud
+--     a held orb opens (RevealController's prompt); inside your home a tap sets the held creature
+--     down. The hotbar is out of the way for the whole lob.
 --   * Full (Formulas.handCap): a line says what to do, and "OPEN YOUR ORBS" bobs over the Reveal
 --     Cloud while an orb is among them. While full the server catches nothing; the lob is never
 --     blocked.
--- Visual only: the server owns what you carry (CatchService, CreatureService). No per-frame work
--- unless an orb is in flight or in the hand.
+-- Visual only: the server owns what you carry (CatchService, CreatureService, ToolService).
 --   HandController.PlaceId()     -> the creature you hold in your hand (an id), or nil
 --   HandController.HeldOrb()     -> the orb you hold in your hand (an id), or nil
---   HandController.Conceal(id)   -> that slot keeps showing its orb while it opens at the Reveal
---                                   Cloud, so the slot never gives the creature away early
---   HandController.Arrive(id)    -> the creature has come to your hand: the slot turns into it
+--   HandController.Conceal(id)   -> (kept for RevealController: the hotbar is away during the scene)
+--   HandController.Hide(id)      -> (the same, for a fuse's result)
+--   HandController.Arrive(id)    -> the creature has come out: it goes into your hand
 --   HandController.PlaceChanged  -> Signal () when what you hold changes
 
 local Players = game:GetService("Players")
@@ -35,20 +32,21 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
-local CreatureLook = require(Shared:WaitForChild("CreatureLook"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
+local HitZone = require(Shared:WaitForChild("HitZone"))
 local Rarities = require(Config:WaitForChild("Rarities"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local RingZone = require(Shared:WaitForChild("RingZone"))
 local Signal = require(Shared:WaitForChild("Signal"))
 local Tuning = require(Config:WaitForChild("Tuning"))
 local UiTheme = require(Shared:WaitForChild("UiTheme"))
 
 local Modules = script.Parent.Parent:WaitForChild("Modules")
 local HomeZone = require(Shared:WaitForChild("HomeZone"))
+local Cutscene = require(Modules:WaitForChild("Cutscene"))
 local HeadLook = require(Modules:WaitForChild("HeadLook"))
 local OrbLook = require(Modules:WaitForChild("OrbLook"))
 local Sfx = require(Modules:WaitForChild("Sfx"))
@@ -62,43 +60,23 @@ local player = Players.LocalPlayer
 local ORB = Color3.fromRGB(150, 240, 255)
 local ORB_DEEP = Color3.fromRGB(40, 70, 160)
 local INK = Color3.fromRGB(38, 44, 66)
--- the navy tile every icon sits on (design board, Buttons and controls)
-local TILE_RIM = UiTheme.Color.Navy
-local TILE_FACE = UiTheme.Color.Row
-local SLOT = 56 -- a slot's side, pixels ...
-local GAP = 8 -- ... the gap between slots ...
-local BOTTOM = 18 -- ... and the row's distance from the bottom of the screen
-local SHAKE_EVERY = 3 -- seconds between an orb slot's shakes
-local RAINBOW = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 143, 163)),
-	ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 209, 102)),
-	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(140, 233, 154)),
-	ColorSequenceKeypoint.new(0.75, Color3.fromRGB(116, 192, 252)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(208, 169, 245)),
-})
+local ZONE_CHECK = 0.15 -- seconds between checks for the launch pad (the launcher comes out there)
 
 local HandController = {}
 HandController.PlaceChanged = Signal.new()
 
 type Coming = { orbId: number, rank: number, color: Color3 }
-type Item = { id: number, kind: string, rank: number, rarity: string, species: string?, golden: boolean?, locked: boolean? } -- kind: "orb" or "creature"
-type Slot = { button: TextButton, face: Frame, scale: UIScale, kind: string, rank: number, rest: number } -- rest: its scale at rest (bigger while held)
+type Item = { id: number, kind: string, rank: number }
 
 local pendingByHit: { [number]: Coming } = {} -- caught orbs waiting for the camera to come back
-local inFlight: { [number]: boolean } = {} -- orbIds on their way to the hand (no slot yet)
+local inFlight: { [number]: boolean } = {} -- orbIds on their way to the hand
 local rarityByRank: { [number]: any } = {}
 for _, r in Rarities do
 	rarityByRank[r.rank] = r
 end
 
 local gui: ScreenGui
-local row: Frame
-local slots: { [number]: Slot } = {} -- by orb / creature id (a creature keeps its orb's id)
-local placeId: number? = nil -- what you hold in your hand right now (an orb's or a creature's id)
-local heldModel: Instance? = nil -- ... and how it looks there
-local heldConn: RBXScriptConnection? = nil
-local concealed: { [number]: boolean } = {} -- slots whose orb is opening right now (Conceal)
-local lobbing = false -- from your hit until the camera is back: the row is hidden
+local lobbing = false -- from your hit until the camera is back: the hotbar is away
 local lobToken = 0
 local tip: TextLabel
 local marker: BillboardGui? = nil
@@ -108,46 +86,88 @@ local caughtScale: UIScale
 local sparks: ParticleEmitter
 local sparkAt: Attachment
 local wasFull = false
+local lastHeld: Tool? = nil
+local autoLauncher = false -- the launcher came out by itself (the pad): it goes back by itself
 
-local slotKind: (id: number) -> string?
+-- The Tool in your hand, if any.
+local function heldTool(): Tool?
+	local character = player.Character
+	local tool = character and character:FindFirstChildOfClass("Tool")
+	return tool
+end
+
+local function heldAs(kind: string): number?
+	local tool = heldTool()
+	if tool and tool:GetAttribute("Kind") == kind then
+		local id = tool:GetAttribute("ItemId")
+		return if type(id) == "number" then id else nil
+	end
+	return nil
+end
 
 function HandController.PlaceId(): number?
-	return if placeId and slotKind(placeId) == "creature" then placeId else nil
+	return heldAs("creature")
 end
 
 function HandController.HeldOrb(): number?
-	return if placeId and slotKind(placeId) == "orb" then placeId else nil
+	return heldAs("orb")
 end
 
--- What you carry, oldest catch first: orbs that have arrived, and creatures not placed yet. A
--- creature has its orb's id, so it sorts into the slot its orb had.
+-- What you carry: orbs that have arrived, and creatures not placed yet.
 local function held(): { Item }
 	local data = StateController.Get()
 	local list: { Item } = {}
 	if data then
 		for _, orb in data.orbag or {} do
 			if not inFlight[orb.id] then
-				table.insert(list, { id = orb.id, kind = "orb", rank = orb.rank, rarity = orb.rarity })
+				table.insert(list, { id = orb.id, kind = "orb", rank = orb.rank })
 			end
 		end
 		for _, c in data.creatures or {} do
-			if c.x == nil and concealed[c.id] then
-				-- still an orb on screen: it's opening over the cloud right now
-				table.insert(list, { id = c.id, kind = "orb", rank = c.rank, rarity = c.rarity })
-			elseif c.x == nil then
-				table.insert(list, { id = c.id, kind = "creature", rank = c.rank, rarity = c.rarity, species = c.species, golden = c.golden, locked = c.locked })
+			if c.x == nil then
+				table.insert(list, { id = c.id, kind = "creature", rank = c.rank })
 			end
 		end
 	end
-	table.sort(list, function(a, b)
-		return a.id < b.id
-	end)
 	return list
 end
 
 local function cap(): number
 	local data = StateController.Get()
 	return if data then Formulas.handCap(data) else Tuning.Hands.START
+end
+
+-- The hotbar is Satchel's (ReplicatedStorage.Packages.satchel, a copy of Roblox's backpack with a
+-- backpack button): away during a lob. A cutscene (the reveal) puts it away and back by itself
+-- (Modules/Cutscene hides its ScreenGui), so it's left alone then.
+local Satchel = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("satchel")) :: any
+local function showHotbar(on: boolean)
+	if Cutscene.Active() then
+		return
+	end
+	if Satchel:GetBackpackEnabled() ~= on then
+		Satchel:SetBackpackEnabled(on)
+	end
+end
+
+local function findTool(test: (Tool) -> boolean): Tool?
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if backpack then
+		for _, t in backpack:GetChildren() do
+			if t:IsA("Tool") and test(t) then
+				return t
+			end
+		end
+	end
+	return nil
+end
+
+local function equip(tool: Tool)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid:EquipTool(tool)
+	end
 end
 
 -- "OPEN YOUR ORBS" bobbing over the Reveal Cloud, while your hands are full with an orb among them. Local only.
@@ -213,238 +233,6 @@ local function showTip(text: string)
 	end)
 end
 
-local function corner(parent: Instance, radius: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius)
-	c.Parent = parent
-end
-
--- A rim in the rarity's colour; Mythic's is its rainbow.
-local function rim(parent: Instance, rank: number, thickness: number): UIStroke
-	local s = Instance.new("UIStroke")
-	s.Thickness = thickness
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Parent = parent
-	local g = Instance.new("UIGradient")
-	g.Name = "Rainbow"
-	g.Color = RAINBOW
-	g.Rotation = 45
-	g.Parent = s
-	local function set(r: number)
-		local top = r >= #Rarities
-		s.Color = if top then Color3.new(1, 1, 1) else (rarityByRank[r] or Rarities[1]).color
-		g.Enabled = top
-	end
-	set(rank)
-	s:SetAttribute("Rank", rank)
-	s:GetAttributeChangedSignal("Rank"):Connect(function()
-		set(s:GetAttribute("Rank") :: number)
-	end)
-	return s
-end
-
--- What a slot shows: the orb as a glowing ball in its colour, or the creature itself.
-local function fill(slot: Slot, item: Item)
-	for _, child in slot.face:GetChildren() do
-		if not child:IsA("UICorner") then
-			child:Destroy()
-		end
-	end
-	slot.kind = item.kind
-	slot.rank = item.rank
-	if item.kind == "orb" then
-		local color = OrbLook.color(item.rank)
-		local orb = Instance.new("Frame")
-		orb.Name = "Orb"
-		orb.AnchorPoint = Vector2.new(0.5, 0.5)
-		orb.Position = UDim2.fromScale(0.5, 0.5)
-		orb.Size = UDim2.fromScale(0.7, 0.7)
-		orb.BackgroundColor3 = Color3.new(1, 1, 1)
-		orb.BorderSizePixel = 0
-		local round = Instance.new("UICorner")
-		round.CornerRadius = UDim.new(1, 0)
-		round.Parent = orb
-		local shade = Instance.new("UIGradient")
-		shade.Color = ColorSequence.new(Color3.new(1, 1, 1):Lerp(color, 0.25), color:Lerp(Color3.new(0, 0, 0), 0.12))
-		shade.Rotation = 55
-		shade.Parent = orb
-		local edge = Instance.new("UIStroke")
-		edge.Thickness = 2
-		edge.Color = color:Lerp(Color3.new(0, 0, 0), 0.4)
-		edge.Parent = orb
-		orb.Parent = slot.face
-	else
-		local view = Instance.new("ViewportFrame")
-		view.Name = "Creature"
-		view.Size = UDim2.fromScale(1, 1)
-		view.BackgroundTransparency = 1
-		view.Ambient = Color3.fromRGB(200, 200, 210)
-		view.LightColor = Color3.new(1, 1, 1)
-		view.LightDirection = Vector3.new(-0.4, -1, 0.6)
-		local model = CreatureLook.build(item.species, item.golden)
-		model.Parent = view
-		local at, size = model:GetBoundingBox()
-		local camera = Instance.new("Camera")
-		camera.FieldOfView = 30
-		-- a little to its left and above, looking at its face (it faces -Z)
-		local away = Vector3.new(0.55, 0.3, -1).Unit * (size.Magnitude / 2) / math.sin(math.rad(15)) * 0.92
-		camera.CFrame = CFrame.lookAt(at.Position + away, at.Position)
-		camera.Parent = view
-		view.CurrentCamera = camera
-		view.Parent = slot.face
-	end
-end
-
-local function pop(slot: Slot, strength: number)
-	slot.scale.Scale = slot.rest + strength
-	TweenService:Create(slot.scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = slot.rest }):Play()
-end
-
-local function shake(slot: Slot, rank: number)
-	local amp = 4 + rank * 3
-	local info = TweenInfo.new(0.06, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 3 + rank, true)
-	slot.button.Rotation = -amp / 2
-	local t = TweenService:Create(slot.button, info, { Rotation = amp / 2 })
-	t:Play()
-	t.Completed:Once(function()
-		slot.button.Rotation = 0
-	end)
-end
-
-local hold: (id: number?) -> ()
-
-local function find(id: number): Item?
-	for _, item in held() do
-		if item.id == id then
-			return item
-		end
-	end
-	return nil
-end
-
-slotKind = function(id: number): string?
-	local slot = slots[id]
-	return if slot then slot.kind else nil
-end
-
-local function hand(): BasePart?
-	local character = player.Character
-	local h = character and (character:FindFirstChild("LeftHand") or character:FindFirstChild("Left Arm"))
-	return if h and h:IsA("BasePart") then h else nil
-end
-
-local function dropHeld()
-	if heldConn then
-		heldConn:Disconnect()
-		heldConn = nil
-	end
-	if heldModel then
-		heldModel:Destroy()
-		heldModel = nil
-	end
-end
-
--- What you hold, shown over your hand: the orb as it was caught, or the creature made small.
--- Only this one thing follows the hand, and only while you hold it.
-local function showHeld(item: Item)
-	dropHeld()
-	local thing: PVInstance
-	local lift = 0.9
-	if item.kind == "orb" then
-		thing = OrbLook.make(item.rank, 1.1)
-	else
-		local model = CreatureLook.build(item.species, item.golden)
-		local size = model:GetExtentsSize()
-		model:ScaleTo(math.clamp(2.2 / math.max(size.X, size.Y, size.Z, 0.1), 0.02, 1))
-		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.Anchored = true
-				d.CanCollide = false
-				d.CanQuery = false
-				d.CanTouch = false
-				d.CastShadow = false
-			end
-		end
-		thing = model
-		lift = 1.6
-	end
-	thing.Name = "HeldInHand"
-	thing.Parent = workspace
-	heldModel = thing
-	heldConn = RunService.RenderStepped:Connect(function()
-		local h = hand()
-		if h == nil or lobbing then
-			thing:PivotTo(CFrame.new(0, -500, 0))
-			return
-		end
-		local bob = math.sin(os.clock() * 2.4) * 0.12
-		local look = h.CFrame.LookVector * Vector3.new(1, 0, 1)
-		local facing = if look.Magnitude > 0.01 then CFrame.lookAlong(Vector3.zero, look.Unit) else CFrame.identity
-		thing:PivotTo(CFrame.new(h.Position + Vector3.new(0, h.Size.Y / 2 + lift + bob, 0)) * facing.Rotation)
-	end)
-end
-
-local function markHeld()
-	for id, slot in slots do
-		local on = id == placeId
-		slot.rest = if on then 1.18 else 1
-		TweenService:Create(slot.scale, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Scale = slot.rest }):Play()
-		slot.button.BackgroundColor3 = if on then UiTheme.Color.Text else TILE_RIM
-	end
-end
-
--- Hold what's in a slot (nil: put it away). One thing at a time.
-hold = function(id: number?)
-	local item = if id then find(id) else nil
-	placeId = if item then item.id else nil
-	if item then
-		showHeld(item)
-		Sfx.play("click", 0.4)
-		local lane = player:GetAttribute("Lane")
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if item.kind == "orb" then
-			showTip("Open it at the Reveal Cloud")
-		elseif type(lane) == "number" and root and root:IsA("BasePart") then
-			showTip(if HomeZone.inside(lane, root.Position) then "Tap your home's floor to place it" else "Walk into your home to place it")
-		end
-	else
-		dropHeld()
-	end
-	markHeld()
-	HandController.PlaceChanged:Fire()
-end
-
-local function makeSlot(item: Item): Slot
-	local button = Instance.new("TextButton")
-	button.Name = `Slot_{item.id}`
-	button.Size = UDim2.fromOffset(SLOT, SLOT)
-	button.BackgroundColor3 = TILE_RIM
-	button.AutoButtonColor = false
-	button.Text = ""
-	button.LayoutOrder = item.id
-	corner(button, 12)
-	local stroke = rim(button, item.rank, 3)
-	stroke.Name = "Rim"
-	local face = Instance.new("Frame")
-	face.Name = "Face"
-	face.AnchorPoint = Vector2.new(0.5, 0.5)
-	face.Position = UDim2.fromScale(0.5, 0.5)
-	face.Size = UDim2.new(1, -8, 1, -8)
-	face.BackgroundColor3 = TILE_FACE
-	face.BorderSizePixel = 0
-	corner(face, 9)
-	face.Parent = button
-	local scale = Instance.new("UIScale")
-	scale.Parent = button
-	local slot: Slot = { button = button, face = face, scale = scale, kind = item.kind, rank = item.rank, rest = 1 }
-	fill(slot, item)
-	button.Activated:Connect(function()
-		hold(if placeId == item.id then nil else item.id)
-	end)
-	button.Parent = row
-	return slot
-end
 
 local function fullText(list: { Item }): string
 	for _, item in list do
@@ -457,42 +245,11 @@ end
 
 local function refresh()
 	local list = held()
-	local seen: { [number]: boolean } = {}
 	local hasOrb = false
-	for i, item in list do
-		if i > Tuning.Hands.MAX then
-			break -- (an old save may hold more than fits: the oldest show)
-		end
-		seen[item.id] = true
+	for _, item in list do
 		hasOrb = hasOrb or item.kind == "orb"
-		local slot = slots[item.id]
-		if slot == nil then
-			slots[item.id] = makeSlot(item)
-		elseif slot.kind ~= item.kind then
-			-- the orb was opened: its creature takes the same slot
-			fill(slot, item)
-			pop(slot, 0.3)
-			if placeId == item.id then
-				-- the orb you held opened: you hold its creature now
-				showHeld(item)
-				HandController.PlaceChanged:Fire()
-			end
-		end
 	end
-	for id, slot in slots do
-		if not seen[id] then
-			slot.button:Destroy()
-			slots[id] = nil
-		end
-	end
-	if placeId and not seen[placeId] then
-		-- placed, opened away or sold: the hand is empty again
-		placeId = nil
-		dropHeld()
-		HandController.PlaceChanged:Fire()
-	end
-	markHeld()
-	row.Visible = #list > 0 and not lobbing
+	showHotbar(not lobbing)
 	local full = #list >= cap()
 	setMarker(full and hasOrb)
 	if full ~= wasFull then
@@ -504,21 +261,86 @@ local function refresh()
 	end
 end
 
-function HandController.Conceal(id: number)
-	concealed[id] = true
+-- What you hold changed (Roblox's hotbar, a number key, the pad): say what it's for.
+local function onHeldChanged()
+	local tool = heldTool()
+	if tool == lastHeld then
+		return
+	end
+	lastHeld = tool
+	if tool then
+		local kind = tool:GetAttribute("Kind")
+		local lane = player:GetAttribute("Lane")
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if kind == "orb" then
+			showTip("Open it at the Reveal Cloud")
+		elseif kind == "creature" and type(lane) == "number" and root and root:IsA("BasePart") then
+			showTip(if HomeZone.inside(lane, root.Position) then "Tap your home's floor to place it" else "Walk into your home to place it")
+		end
+		if kind ~= "launcher" then
+			autoLauncher = false
+		end
+	end
+	HandController.PlaceChanged:Fire()
 end
 
+-- The launcher comes out by itself on the launch pad and on a Lob Ring stand, and goes back by
+-- itself when you step off (unless you took it out yourself).
+local function zoneCheck()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if root == nil or humanoid == nil or not root:IsA("BasePart") or humanoid.Health <= 0 then
+		return
+	end
+	local on = HitZone.onPad(root.Position) or RingZone.onAnyStand(root.Position)
+	local tool = heldTool()
+	local holdingLauncher = tool ~= nil and tool:GetAttribute("Kind") == "launcher"
+	if on and tool == nil then
+		local launcher = findTool(function(t)
+			return t:GetAttribute("Kind") == "launcher"
+		end)
+		if launcher then
+			autoLauncher = true
+			equip(launcher)
+		end
+	elseif not on and holdingLauncher and autoLauncher then
+		autoLauncher = false
+		humanoid:UnequipTools()
+	end
+end
+
+function HandController.Conceal(_id: number) end
+
+function HandController.Hide(_id: number) end
+
+-- It came out of its orb (or a fuse) into your hand: you hold it (walk home and tap to set it
+-- down). Its Tool may still be on its way from the server: wait a moment for it.
 function HandController.Arrive(id: number)
-	if concealed[id] then
-		concealed[id] = nil
-		refresh()
-	end
-	-- it came out of its orb into your hand: you hold it (walk home and tap to set it down)
-	if find(id) then
-		hold(id)
-	end
+	task.spawn(function()
+		for _ = 1, 20 do
+			local tool = findTool(function(t)
+				return t:GetAttribute("ItemId") == id and t:GetAttribute("Kind") == "creature"
+			end)
+			if tool then
+				equip(tool)
+				return
+			end
+			local h = heldTool()
+			if h and h:GetAttribute("ItemId") == id then
+				return
+			end
+			task.wait(0.1)
+		end
+	end)
 end
 
+local function hand(): BasePart?
+	local character = player.Character
+	local h = character and (character:FindFirstChild("LeftHand") or character:FindFirstChild("Left Arm"))
+	return if h and h:IsA("BasePart") then h else nil
+end
 
 -- Where the orb sits in the raised glove hand: just past the fingertips.
 local function palm(h: BasePart): Vector3
@@ -601,14 +423,10 @@ type Scene = { orbId: number, finish: () -> () }
 local flyToHand: (hitId: number, c: Coming, orb: BasePart) -> ()
 local scenes: { [number]: Scene } = {}
 
--- Ends the return (on time, skipped, or the camera never came): the orb is in its slot.
+-- Ends the return (on time, skipped, or the camera never came): the orb is in the hotbar.
 local function arrive(c: Coming)
 	inFlight[c.orbId] = nil
 	refresh()
-	local slot = slots[c.orbId]
-	if slot then
-		pop(slot, 0.3)
-	end
 end
 
 local function landInHand(hitId: number, c: Coming)
@@ -617,7 +435,7 @@ local function landInHand(hitId: number, c: Coming)
 	arrive(c)
 end
 
--- From the raised hand into its slot: the orb leaves the world as a glowing dot that flies down
+-- From the raised hand into the hotbar: the orb leaves the world as a glowing dot that flies down
 -- the screen to where its slot is about to appear (the row comes back for it), so you see where
 -- caught orbs go. Off screen, it just lands.
 flyToHand = function(hitId: number, c: Coming, orb: BasePart)
@@ -650,11 +468,10 @@ flyToHand = function(hitId: number, c: Coming, orb: BasePart)
 	glow.Transparency = 0.2
 	glow.Parent = dot
 	dot.Parent = gui
-	-- its slot is the next one on the right (the newest catch); the row is centred
-	local n = math.min(#held(), Tuning.Hands.MAX - 1)
-	local target = Vector2.new(gui.AbsoluteSize.X / 2 + n / 2 * (SLOT + GAP), gui.AbsoluteSize.Y - BOTTOM - SLOT / 2)
+	-- down into the hotbar along the bottom of the screen
+	local target = Vector2.new(gui.AbsoluteSize.X / 2, gui.AbsoluteSize.Y - 34)
 	local info = TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	local goal = { Position = UDim2.fromOffset(target.X, target.Y), Size = UDim2.fromOffset(SLOT * 0.6, SLOT * 0.6) }
+	local goal = { Position = UDim2.fromOffset(target.X, target.Y), Size = UDim2.fromOffset(26, 26) }
 	TweenService:Create(dot, info, goal):Play()
 	task.delay(0.42, function()
 		dot:Destroy()
@@ -767,14 +584,14 @@ local function onHit(result: any)
 	if type(result) ~= "table" or type(result.hitId) ~= "number" then
 		return
 	end
-	-- the row is out of the way for the whole lob (and comes back with the camera, or for the orb)
+	-- the hotbar is out of the way for the whole lob (and comes back with the camera, or for the orb)
 	lobbing = true
 	lobToken += 1
 	local token = lobToken
 	refresh()
 	-- A result that came after the camera was already back (a slow connection) would hide the
-	-- row with nothing left to bring it back: once the ball-cam should be away, if it isn't,
-	-- the row returns.
+	-- hotbar with nothing left to bring it back: once the ball-cam should be away, if it isn't,
+	-- it returns.
 	task.delay(Tuning.Fungo.CONTACT_AT + Tuning.Fungo.CAMERA_BEAT + 0.6, function()
 		if lobbing and lobToken == token and not CameraController.IsActive() then
 			lobbing = false
@@ -790,7 +607,7 @@ local function onHit(result: any)
 	local catch = result.catch
 	if type(catch) == "table" and type(catch.orbId) == "number" then
 		local r = rarityByRank[catch.rank] or Rarities[1]
-		inFlight[catch.orbId] = true -- no slot until it arrives
+		inFlight[catch.orbId] = true -- not counted until it arrives
 		pendingByHit[result.hitId] = { orbId = catch.orbId, rank = catch.rank, color = r.color }
 		-- Backup: a camera that never came back (a respawn mid-flight) still lands it.
 		task.delay(30, function()
@@ -828,44 +645,10 @@ local function build()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 20
 
-	-- The hand slots: a centred row along the bottom. Only what you carry shows; empty slots
-	-- aren't drawn.
-	row = Instance.new("Frame")
-	row.Name = "Slots"
-	row.AnchorPoint = Vector2.new(0.5, 1)
-	row.Position = UDim2.new(0.5, 0, 1, -BOTTOM)
-	row.Size = UDim2.new(1, 0, 0, SLOT)
-	row.BackgroundTransparency = 1
-	row.Visible = false
-	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.VerticalAlignment = Enum.VerticalAlignment.Center
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, GAP)
-	layout.Parent = row
-	row.Parent = gui
-
-	-- The number keys hold a slot too (1 is the leftmost).
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed or input.UserInputType ~= Enum.UserInputType.Keyboard or not row.Visible then
-			return
-		end
-		local n = input.KeyCode.Value - Enum.KeyCode.One.Value + 1
-		if n < 1 or n > Tuning.Hands.MAX then
-			return
-		end
-		local list = held()
-		local item = list[n]
-		if item then
-			hold(if placeId == item.id then nil else item.id)
-		end
-	end)
-
 	tip = Instance.new("TextLabel")
 	tip.Name = "Tip"
 	tip.AnchorPoint = Vector2.new(0.5, 1)
-	tip.Position = UDim2.fromScale(0.5, 0.78) -- clear of the slots
+	tip.Position = UDim2.fromScale(0.5, 0.78) -- clear of the hotbar
 	tip.Size = UDim2.fromScale(0.6, 0.065)
 	tip.BackgroundTransparency = 1
 	tip.FontFace = UiTheme.Font.Tip
@@ -928,28 +711,32 @@ function HandController.Start()
 			refresh()
 		end
 	end)
+	local function watch(character: Model)
+		lastHeld = nil
+		autoLauncher = false
+		character.ChildAdded:Connect(function(child)
+			if child:IsA("Tool") then
+				onHeldChanged()
+			end
+		end)
+		character.ChildRemoved:Connect(function(child)
+			if child:IsA("Tool") then
+				onHeldChanged()
+			end
+		end)
+	end
+	player.CharacterAdded:Connect(watch)
+	if player.Character then
+		watch(player.Character)
+	end
 	StateController.WaitForData()
 	refresh()
-	-- Now and then the rarest orb's slot shakes (harder the rarer), and full hands pulse. A
-	-- timer, not per frame.
+	-- the launch pad and the Lob Ring stands: a timer, not per frame
 	task.spawn(function()
 		while true do
-			task.wait(SHAKE_EVERY)
-			if row.Visible then
-				local best: Slot? = nil
-				for _, slot in slots do
-					if slot.kind == "orb" and (best == nil or slot.rank > best.rank) then
-						best = slot
-					end
-				end
-				if best then
-					shake(best, best.rank)
-				end
-				if wasFull then
-					for _, slot in slots do
-						pop(slot, 0.08)
-					end
-				end
+			task.wait(ZONE_CHECK)
+			if not lobbing then
+				zoneCheck()
 			end
 		end
 	end)

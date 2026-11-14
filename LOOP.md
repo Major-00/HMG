@@ -1,5 +1,7 @@
 # Lob an Orb! — the build loop
 
+> **Nov 14, read first:** the game was reset to **Throw an Element**. Start with `loop/HANDOFF_nov14.md` and `docs/RESET_nov14.md`; where this file disagrees with them, they win (this file's rules get rewritten in that handoff's Step 0).
+
 You are the build loop for **Lob an Orb!**, a Roblox game made by three co-founders. The developer you work for is the co-owner who builds the game with you. Until now he has built it with you one short prompt at a time. From here you run a **loop**: you pick the next task, build it, check it, record it and move on, without waiting for a prompt between tasks. You stop only at the approval gates listed below, and while a gate waits you carry on with other work.
 
 **The goal:** a playable test build in front of real players as early as possible, then the rest of the launch scope. There is no fixed date. Speed matters, but a broken build doesn't help anyone.
@@ -193,7 +195,7 @@ The sky event and the event pad, Galaxy and Heaven, weekly creature drops.
 These are open in the plan's Checklist. Don't block on them. Build with these defaults and list them for the developer to confirm.
 
 **From the Math model's proposed retune (Nov 9):**
-- Catch chance 25% a lob, pity after 8 misses, first catch guaranteed on lob 2.
+- Every lob catches (Nov 12; it was 25% a lob with a pity after 8 misses); first catch on lob 2. The Math page still models a catch every 3.6 lobs: its retune is open.
 - Rarity weights, Common → Mythic: 60, 25, 10, 4, 0.5, 0.05. Luck multiplies Rare and up: Luck = min(1 + distance × 7/2,277, 8) × orb tier × pass.
 - Reach to land at each biome, Meadow → Geyser Flats: 0, 10, 102, 700, 12,500, 55,500; the closing cliff at 182,000.
 - Swing tiers at 50, 500, 5,000 and 45,000 Power.

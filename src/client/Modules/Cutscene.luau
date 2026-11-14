@@ -15,8 +15,9 @@ local Cutscene = {}
 Cutscene.BARS = 0.11
 local SLIDE = 0.3 -- seconds for the bars to slide in or out
 -- Our HUD, by ScreenGui name. The reveal's own card (Reveal) stays.
-local HUD = { "Hud", "Progress", "Cash", "Hands", "LobRings", "Toasts", "Shop", "RobuxShop", "CreaturesMenu", "IndexMenu", "RanksMenu", "SettingsMenu", "Tips" }
-local CORE = { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Chat, Enum.CoreGuiType.Backpack, Enum.CoreGuiType.EmotesMenu }
+local HUD = { "Hud", "Progress", "Cash", "Hands", "LobRings", "Toasts", "Shop", "RobuxShop", "CreaturesMenu", "IndexMenu", "RanksMenu", "SettingsMenu", "Tips",
+	"BackpackGui", "TopbarStandard", "TopbarCentered" } -- the last three: the hotbar and its backpack button (Satchel, Nov 13)
+local CORE = { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Chat, Enum.CoreGuiType.EmotesMenu }
 
 local player = Players.LocalPlayer
 local depth = 0

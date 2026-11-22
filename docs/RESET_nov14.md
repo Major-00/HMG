@@ -1,6 +1,6 @@
 # The elemental reset (Nov 14, 2026)
 
-The source of truth for **Throw an Element**. Decided by the developer and his co-founders on
+The source of truth for **Throw a Element**. Decided by the developer and his co-founders on
 Nov 13 and 14. Where `docs/Implementations.md`, `docs/Design.md`, `CLAUDE.md` or `LOOP.md` disagree
 with this file, **this file wins** until those are rewritten to match. The team's Game Plan doc
 (claude.ai) carries most of this already; today's later decisions (limited creatures, Luck back,
@@ -11,7 +11,7 @@ ability value below, replayed by a simulated player. Use its numbers; don't inve
 
 ## Name and words
 
-- The game is **Throw an Element**, tagline **for creatures**. The old name was Lob an Orb!.
+- The game is **Throw a Element**, tagline **for creatures**. The old name was Lob an Orb!. (Nov 21, the developer: the name is "Throw a Element", as on the Roblox experience, not "Throw an Element".)
 - The word on screen is **throw**: "Throw Power", "TAP TO THROW". The old rule "the word is lob,
   never throw" is retired with the old name.
 - The Nov 3 naming rule that kept "Throw" off-limits is deleted.

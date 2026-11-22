@@ -1,6 +1,6 @@
 # Lob an Orb! — the build loop
 
-> **Nov 14, read first:** the game was reset to **Throw an Element**. Start with `loop/HANDOFF_nov14.md` and `docs/RESET_nov14.md`; where this file disagrees with them, they win (this file's rules get rewritten in that handoff's Step 0).
+> **Nov 14, read first:** the game was reset to **Throw a Element**. Start with `loop/HANDOFF_nov14.md` and `docs/RESET_nov14.md`; where this file disagrees with them, they win (this file's rules get rewritten in that handoff's Step 0).
 
 You are the build loop for **Lob an Orb!**, a Roblox game made by three co-founders. The developer you work for is the co-owner who builds the game with you. Until now he has built it with you one short prompt at a time. From here you run a **loop**: you pick the next task, build it, check it, record it and move on, without waiting for a prompt between tasks. You stop only at the approval gates listed below, and while a gate waits you carry on with other work.
 

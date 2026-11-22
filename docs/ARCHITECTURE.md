@@ -37,7 +37,9 @@ HMG/
 ├─ CLAUDE.md               design guardrails and hard rules
 ├─ LOOP.md                 the build loop's instructions
 ├─ README.md               setup and repo layout
-├─ default.project.json    Rojo: maps src/ and assets/Animations into the place, plus Workspace and Lighting settings
+├─ default.project.json    Rojo: maps src/ into the place, plus Workspace and Lighting settings (for rojo serve)
+├─ place.project.json      Rojo: the same plus the place/ models, for rojo build of a whole place
+├─ place/                  the Studio-only parts as .rbxm (map, creature, bench and element models, sky, studs)
 ├─ rokit.toml              pinned tools (rojo, selene, stylua)
 ├─ selene.toml, stylua.toml
 ├─ docs/                   ARCHITECTURE.md (this file), Design.md and Implementations.md (the game plan's

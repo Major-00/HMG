@@ -1,13 +1,10 @@
 {
-  "name": "LobAnOrb",
+  "name": "ThrowAnElement",
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
-      },
-      "Animations": {
-        "$path": "assets/Animations"
       },
       "Packages": {
         "$path": "src/vendor"

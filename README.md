@@ -30,8 +30,12 @@ is built: tap, launch, flight, ball-cam and saved Power.
    rojo serve
    ```
 
-4. Open the place in Studio, open the Rojo plugin and click **Connect**. Rojo syncs `src/`,
-   `assets/` and the `Workspace` and `Lighting` settings from `default.project.json`.
+4. Open the place in Studio, open the Rojo plugin and click **Connect**. Rojo syncs `src/` and the
+   `Workspace` and `Lighting` settings from `default.project.json`.
+
+The game's place (since Nov 21, 2026): **Throw a Element**, universe 10775454270, place
+137411477609102, owned by the Up Studio! group. The old Lob an Orb! place (70731980302656) is no longer
+the game. To build the whole place from the repo, models included, see [place/README.md](place/README.md).
 
 Before committing, check style and lint:
 

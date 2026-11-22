@@ -11,34 +11,34 @@ local Remotes = {}
 
 -- Client -> Server (RemoteEvent)
 Remotes.Events = {
-	"Swing", -- (pitchId: number). Always a hit if it matches the pitch in play; otherwise ignored.
-	"Ready", -- (hitId: number). The catch reveal for that hit was skipped; the next pitch may come sooner.
+	"Swing", -- (id: number) a Fungo toss id or the machine's pitch id. One hit per cycle; repeats are ignored.
+	"Ready", -- (hitId: number). The landing hold for that hit was skipped; the next pitch may come sooner.
+	"SetSetting", -- (key: "music" | "sfx" | "lowGraphics" | "hideOthers" | "volume", value) one of your own settings; booleans, and volume 0 to 5
+	"TipSeen", -- (name: string) a first-session tip was shown, so it never shows again. Only known tip names count.
+	"RingTap", -- (glowId: number) your Lob Ring's glow was tapped: the next few hits count double. Only the shown id counts.
 }
 
 -- Client -> Server (RemoteFunction, returns { ok: boolean, err: string?, ... })
 Remotes.Functions = {
 	"GetData", -- () -> full snapshot of the caller's own save, or nil if it never loaded
-	"BuyBat", -- (batId: string) the next bat in order; equips it
-	"EquipBat", -- (batId: string) a bat you own
-	"BuyBall", -- (ballId: string) the next ball tier in order; Cash only
-	"BuyParkUpgrade", -- (upgradeId: string) the next level of a park upgrade (Config/Park)
-	"Promote", -- () stadium promotion, if the next tier's requirements are met
-	"SellMascot", -- (uid: string) -> { ok, err?, cash?, species? }; refused if locked
-	"LockMascot", -- (uid: string, locked: boolean)
-	"MoveMascot", -- (uid: string, place: "seats" | "hotbar" | "onDeck", slot: number); swaps if taken
-	"EquipBest", -- () seats the top 10 earners
-	"SetAutoSell", -- (on: boolean) sells nothing by itself
-	"MarkIndexSeen", -- () every caught species counts as seen in the Index (clears the "new" dot)
-	"GetWelcomeBack", -- () -> { seconds, cash } once after offline earnings were paid, else nil
+	"OpenOrb", -- (id?) -> { ok, creature: Types.Creature?, isNew: boolean?, stardust: number?, err? } opens the orb you hold (id), else the oldest in your hand slots; only on the Reveal Cloud
+	"PlaceCreature", -- (id, x, z) -> { ok, err? } puts an unplaced creature at (x, z) in your own home; only while you stand in it
+	"SellCreature", -- (id) -> { ok, cash: number?, err? } sells one of your creatures (in hand or at home) for Formulas.sellPrice
+	"PickUpCreature", -- (id) -> { ok, err? } takes one of your creatures at home back into a free hand slot
+	"LockCreature", -- (id, locked: boolean) -> { ok, err? } locks or unlocks one of your creatures; a locked one can't be sold or fused
+	"FuseCreatures", -- ({ id, id, id }) -> { ok, err?, creature, isNew, hidden, kind, gone } fuses three creatures from your hands at the Reveal Cloud (Shared/Fusing)
+	"GetRanks", -- () -> { creatures = { top = { { name, value } }, rank: number?, value, beyond }, cash = { ... } } the UI boards and where you stand
+	"BuyUpgrade", -- (kind: "launcher" | "orb" | "ring" | "home", tier) -> { ok, tier?, err? } buys that tier with Cash; any affordable tier above your own
 }
 
 -- Server -> Client (RemoteEvent)
 Remotes.ServerEvents = {
 	"Pitch", -- HookTypes.Pitch
-	"HitResult", -- { hitId, powerGained, pitcherBonus, segments: {FlightSegment}, distance, biomeIndex, catch: HookTypes.Catch? }
-	"Highlight", -- HookTypes.Highlight without the player field
+	"HitResult", -- { hitId, powerGained, pitcherBonus, segments: {FlightSegment}, distance, biomeIndex, catch: HookTypes.Catch?, cashGained }
 	"DataChanged", -- { [topLevelKey]: newValue } for keys changed since the last frame
-	"ShopNotice", -- { kind = "ball", id }: your Cash first covers this ball (once per tier per run)
+	"RingHit", -- { lane, player: UserId, power, doubled: boolean } a hit at a home's Lob Rings popped (to everyone)
+	"OtherReveal", -- { player: UserId, rank, species } someone opened an orb at the Reveal Cloud, to everyone else (they see it from the world)
+	"OtherHit", -- { player: UserId, hitId, tier, segments: {FlightSegment}, distance } another player's lob, so everyone sees it (OthersController)
 }
 
 local FOLDER_NAME = "Remotes"

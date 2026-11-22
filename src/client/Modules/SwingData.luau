@@ -19,6 +19,10 @@ export type Tier = {
 return {
 	STANCE = "FungoStance",
 	CARRY = "FungoCarry",
+	-- The bat on the back (Nov 7): drawn on the launch pad, stowed off it (timing and the
+	-- back's weld in shared/BatBack).
+	DRAW = "FungoDraw",
+	STOW = "FungoStow",
 	TIERS = {
 		{
 			name = "FungoSwingPop",

@@ -1,50 +1,19 @@
 --!strict
 -- Formulas: pure math for the core loop. Every number comes from Config/Tuning.
--- The server uses these to decide stats; the client only uses them for display.
+-- The server uses these to decide stats; the client only uses them to draw the hit at once.
 
 local Config = script.Parent.Config
 local HookTypes = require(script.Parent.HookTypes)
 local Tuning = require(Config.Tuning)
-local Balls = require(Config.Balls)
 local Biomes = require(Config.Biomes)
-local Bats = require(Config.Bats)
-local Mascots = require(Config.Mascots)
-local Park = require(Config.Park)
-local Stadium = require(Config.Stadium)
+local Creatures = require(Config.Creatures)
 
 local Formulas = {}
 
--- The player's stadium tier entry (tier 1 if the save holds an unknown tier).
-function Formulas.stadiumTier(data: any): Stadium.StadiumTier
-	return Stadium[data.stadiumTier] or Stadium[1]
-end
-
-export type PromotionStatus = {
-	next: Stadium.StadiumTier?, -- nil at the top tier
-	cashOk: boolean,
-	biomeOk: boolean,
-	ready: boolean,
-}
-
--- Whether the player can promote to the next stadium tier, and which requirement is missing.
--- The server enforces this; the promotion panel shows the same thing.
-function Formulas.promotionStatus(data: any): PromotionStatus
-	local nextTier = Stadium[(data.stadiumTier or 1) + 1]
-	local requires = nextTier and nextTier.requires
-	if nextTier == nil or requires == nil then
-		return { next = nil, cashOk = false, biomeOk = false, ready = false }
-	end
-	local cashOk = data.cash >= requires.cash
-	local biomeOk = data.highestBiome >= requires.biome
-	return { next = nextTier, cashOk = cashOk, biomeOk = biomeOk, ready = cashOk and biomeOk }
-end
-
--- A player's total Power multiplier from their save: bat x stadium tier x pitcher bonus.
--- Shared so the client can predict a hit exactly (boosts join the product when they exist).
-function Formulas.multiplier(data: any, pitcherBonus: number): number
-	local bat = Bats.ById[data.bats.equipped]
-	local batMultiplier = if bat then bat.powerMultiplier else 1
-	return batMultiplier * Formulas.stadiumTier(data).powerMultiplier * pitcherBonus
+-- A player's total Power multiplier. For now only the pitcher's bonus; launchers and boosts join
+-- the product when they exist. Shared so the client can predict a hit exactly.
+function Formulas.multiplier(_data: any, pitcherBonus: number): number
+	return pitcherBonus
 end
 
 -- Power gained from one hit, given the player's total multiplier.
@@ -52,35 +21,79 @@ function Formulas.powerGain(multiplier: number): number
 	return Tuning.Power.PER_HIT * multiplier
 end
 
--- Hit distance in whole studs for a player's total Power.
-function Formulas.distance(power: number): number
-	local d = Tuning.Distance
-	return math.floor(d.BASE + d.PER_POWER * math.max(power, 0) ^ d.EXPONENT)
+-- A save's upgrade tiers, clamped to the ladders (Tuning.Launchers, Orbs, Rings, HomeTiers).
+local function tier(ladder: { any }, value: any): any
+	local index = if type(value) == "number" then math.clamp(math.floor(value), 1, #ladder) else 1
+	return ladder[index]
 end
 
--- The highest record milestone passed when the best distance goes from `previousBest` to
--- `newBest`, or nil if none was passed.
-function Formulas.recordMilestone(previousBest: number, newBest: number): number?
-	local list = Tuning.Highlight.RECORD_MILESTONES
-	local passed: number? = nil
-	local milestone = list[1]
-	local i = 1
-	while milestone <= newBest do
-		if milestone > previousBest then
-			passed = milestone
+function Formulas.launcher(data: any): any
+	return tier(Tuning.Launchers, data and data.launcher)
+end
+
+function Formulas.orb(data: any): any
+	return tier(Tuning.Orbs, data and data.orb)
+end
+
+function Formulas.ring(data: any): any
+	return tier(Tuning.Rings, data and data.ring)
+end
+
+-- Creature slots in this save's home.
+function Formulas.homeSlots(data: any): number
+	return tier(Tuning.HomeTiers, data and data.homeTier).slots
+end
+
+-- Reach: Power alone (Nov 12: launchers are looks). Distance comes from reach alone. `data` is
+-- kept so callers needn't change if anything multiplies reach again.
+function Formulas.reach(power: number, _data: any): number
+	return math.max(power, 0)
+end
+
+-- Where a reach lands, in whole studs past the hit line: Reach.BIOMES[i] lands at biome i's
+-- start, Reach.CLIFF at the closing cliff, a straight line between two of them. Nothing lands
+-- past the cliff.
+function Formulas.distanceAt(reach: number): number
+	local starts = Tuning.BiomeStarts
+	local needs = Tuning.Reach.BIOMES
+	for i = #needs, 1, -1 do
+		if reach >= needs[i] then
+			local nextNeed = needs[i + 1] or Tuning.Reach.CLIFF
+			local nextStart = starts[i + 1] or Tuning.LANE_END
+			local share = math.clamp((reach - needs[i]) / (nextNeed - needs[i]), 0, 1)
+			return math.floor(starts[i] + share * (nextStart - starts[i]))
 		end
-		i += 1
-		-- Past the list, keep the 1 - 2.5 - 5 - 10 pattern (x2.5, x2, x2).
-		local ratio = ({ 2.5, 2, 2 })[(i - #list - 1) % 3 + 1]
-		milestone = list[i] or milestone * ratio
 	end
-	return passed
+	return 0
 end
 
--- The world a save plays: its stadium tier, capped at the last world that exists. There's no
--- way back to an earlier world (the tier only goes up).
-function Formulas.world(data: any): number
-	return math.clamp(math.floor(data.stadiumTier or 1), 1, #Biomes)
+-- Lob distance in whole studs for a total Power (after the lob's own +Power) on this save.
+function Formulas.distance(power: number, data: any): number
+	return Formulas.distanceAt(Formulas.reach(power, data))
+end
+
+-- The reach that lands at the far end of biome `biomeIndex` (the next biome's start, or the
+-- cliff). The Lob Rings train at full speed up to the end of your farthest biome.
+function Formulas.reachToLeave(biomeIndex: number): number
+	local needs = Tuning.Reach.BIOMES
+	return needs[math.clamp(biomeIndex, 1, #needs) + 1] or Tuning.Reach.CLIFF
+end
+
+-- The Lob Rings run slow once your reach already lands past the end of your farthest biome:
+-- hits at home never catch, so training alone never carries you through the lane.
+function Formulas.ringSlow(data: any): boolean
+	return Formulas.reach(data.power, data) >= Formulas.reachToLeave(data.highestBiome)
+end
+
+-- Seconds between hits at the Lob Rings for this save.
+function Formulas.ringBeat(data: any): number
+	local t = Tuning.RingTraining
+	return if Formulas.ringSlow(data) then t.BEAT / t.SLOW else t.BEAT
+end
+
+-- The world a save plays. There is one world: the island's lane.
+function Formulas.world(_data: any): number
+	return 1
 end
 
 -- The biome list for `world` (default 1; past the last world, the last one).
@@ -98,6 +111,10 @@ function Formulas.biomeIndexAt(distance: number, world: number?): number
 		end
 	end
 	return index
+end
+
+function Formulas.biomeNameAt(distance: number, world: number?): string
+	return Formulas.biomes(world)[Formulas.biomeIndexAt(distance, world)].displayName
 end
 
 -- The Fungo swing tier for a Power total (Tuning.Fungo.TIERS): the last tier whose minPower it
@@ -126,250 +143,179 @@ function Formulas.slowedAirTime(distance: number): number
 	return base + base * c.SLOWMO_PORTION * (1 / c.SLOWMO_SPEED - 1)
 end
 
--- Seconds the catch reveal holds the camera on the landing: FULL for a new species of
--- Reveal.FULL_FROM_RARITY or rarer, SHORT otherwise (and when there's no catch).
--- `catch` is a HookTypes.Catch (only rarity and isNewSpecies are read).
-function Formulas.revealTime(catch: any?): number
+-- The POV catch's timeline (Nov 7, slowed): when each beat happens, in seconds from the landing
+-- hold's start. It flies down (longer in the full POV: Rare and up, or a player's first), settles,
+-- looks one way, pauses, looks the other (all longer the rarer: Tuning.Reveal.LOOK), snaps onto
+-- the orb and sizes it up, then steps in toward it, a step at a time, while the orb flashes with
+-- each step; at `grab` the orb bangs its light into its eyes (a white-out, blinded, caught) and
+-- the view comes back on the orb glowing in the rarity's colour. The client plays it
+-- (CatchController); the server times the next ball by `total` (revealTime), so both agree.
+export type CatchBeats = {
+	total: number,
+	land: number,
+	settle: number,
+	look1: number,
+	hold: number,
+	look2: number,
+	spot: number,
+	lock: number,
+	go: number,
+	steps: number,
+	grab: number,
+	blink: number?,
+}
+
+function Formulas.catchBeats(catch: any): CatchBeats
 	local r = Tuning.Reveal
-	if catch and catch.isNewSpecies then
-		local rank = Mascots.RarityRank[catch.rarity] or 1
-		if rank >= (Mascots.RarityRank[r.FULL_FROM_RARITY] or math.huge) then
-			return r.FULL
-		end
-	end
-	return r.SHORT
+	local L = r.LOOK
+	local rank = math.clamp(if type(catch.rank) == "number" then catch.rank else 1, 1, 6)
+	local full = catch.full == true
+	local up = rank - 1
+	local land = if full then L.FLY_FULL else L.FLY
+	local settle = land + 0.3
+	local look1 = settle + L.LOOK1 + L.PER_RANK1 * up
+	local hold = look1 + L.PAUSE + L.PER_RANK_PAUSE * up
+	local look2 = hold + L.LOOK2 + L.PER_RANK2 * up
+	local spot = look2 + 0.1
+	local lock = spot + 0.22
+	local go = lock + L.SIZE_UP + L.PER_RANK_SIZE * up
+	local steps = L.STEPS + math.floor(rank / 2)
+	local grab = go + L.STEP_TIME * steps
+	-- A quick catch (a Common or Uncommon once you've seen a few): the same scene, played faster.
+	local k = if catch.quick == true then r.QUICK else 1
+	return {
+		total = (grab + L.AFTER) * k,
+		land = land * k,
+		settle = settle * k,
+		look1 = look1 * k,
+		hold = hold * k,
+		look2 = look2 * k,
+		spot = spot * k,
+		lock = lock * k,
+		go = go * k,
+		steps = steps,
+		grab = grab * k,
+		blink = if full then (land + 0.45) * k else nil,
+	}
 end
 
--- Seconds the camera takes to come back to the batter after the reveal: a swoop, or a fade cut
+-- Seconds the camera holds on the landing: the POV catch's whole timeline (catchBeats) for a
+-- catch, else the short hold of a landing that can't catch (full hands, the lob before the
+-- first catch).
+function Formulas.revealTime(catch: any?): number
+	if type(catch) == "table" then
+		return Formulas.catchBeats(catch).total
+	end
+	return Tuning.Reveal.EMPTY
+end
+
+-- Seconds a catch adds after the landing hold (Nov 7): the signal at the landing and the return
+-- shot at the batter (Tuning.Orbag). Nothing when nothing was caught.
+function Formulas.receiveTime(catch: any?): number
+	if type(catch) == "table" and type(catch.orbId) == "number" then
+		return Tuning.Orbag.SIGNAL_TIME + Tuning.Orbag.RECEIVE_TIME
+	end
+	return 0
+end
+
+-- Hand slots (Nov 9): how many are taken (orbs not opened yet, plus creatures not placed yet) ...
+function Formulas.handCount(data: any): number
+	local n = #data.orbag
+	for _, c in data.creatures do
+		if c.x == nil then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- ... and how many this save has. Everyone has Hands.START until a pass raises it (to Hands.MAX
+-- at most).
+function Formulas.handCap(_data: any): number
+	return math.min(Tuning.Hands.START, Tuning.Hands.MAX)
+end
+
+-- Cash a second one creature earns in a home: by rarity, x Cash.GOLDEN for a Golden, x Cash.DIAMOND for a Diamond.
+function Formulas.creatureCash(creature: any): number
+	local base = Tuning.Cash.PER_SECOND[creature.rarity] or 0
+	return if creature.diamond then base * Tuning.Cash.DIAMOND elseif creature.golden then base * Tuning.Cash.GOLDEN else base
+end
+
+-- How many biome pages of the Index this save has finished: every catchable creature of that
+-- biome revealed at least once (the hidden ones never count).
+function Formulas.pagesDone(data: any): number
+	local index = (data and data.index) or {}
+	local total: { [number]: number } = {}
+	local found: { [number]: number } = {}
+	for _, c in Creatures.list do
+		if not c.hidden then
+			total[c.biome] = (total[c.biome] or 0) + 1
+			if (index[c.id] or 0) > 0 then
+				found[c.biome] = (found[c.biome] or 0) + 1
+			end
+		end
+	end
+	local done = 0
+	for biome, n in total do
+		if (found[biome] or 0) >= n then
+			done += 1
+		end
+	end
+	return done
+end
+
+-- Cash a second from this save's home: every creature placed there, plus Index.PAGE_BONUS for
+-- each finished biome page.
+function Formulas.cashRate(data: any): number
+	local rate = 0
+	for _, c in data.creatures do
+		if c.x ~= nil then
+			rate += Formulas.creatureCash(c)
+		end
+	end
+	return rate * (1 + Tuning.Index.PAGE_BONUS * Formulas.pagesDone(data))
+end
+
+-- Cash a creature sells for: Cash.SELL_SECONDS of what it earns. 0: it can't be sold.
+function Formulas.sellPrice(creature: any): number
+	if Tuning.Cash.NO_SELL[creature.rarity] then
+		return 0
+	end
+	return Formulas.creatureCash(creature) * Tuning.Cash.SELL_SECONDS
+end
+
+-- Luck at a landing distance: farther lobs catch rarer creatures, up to Catch.LUCK_CAP at the
+-- cliff, times the orb's Luck (Tuning.Orbs). `data` nil: the distance's Luck alone.
+function Formulas.luck(distance: number, data: any?): number
+	local c = Tuning.Catch
+	local base = math.min(1 + math.max(distance, 0) * c.LUCK_PER_STUD, c.LUCK_CAP)
+	return base * Formulas.orb(data).luck
+end
+
+-- The rarity weights at a landing distance (Tuning.Catch.WEIGHTS with Luck applied). The server
+-- rolls with these, and an odds screen must show these same numbers (CLAUDE.md, odds first).
+function Formulas.rarityWeights(distance: number, data: any?): { number }
+	local c = Tuning.Catch
+	local luck = Formulas.luck(distance, data)
+	local weights = table.clone(c.WEIGHTS)
+	for i = c.LUCKY_FROM, #weights do
+		weights[i] *= luck
+	end
+	return weights
+end
+
+-- Seconds the camera takes to come back to the batter after the hold: a swoop, or a fade cut
 -- for long hits.
 function Formulas.returnTime(distance: number): number
 	local c = Tuning.Camera
 	return if distance > c.CUT_BEYOND then c.CUT_TIME else c.RETURN_TIME
 end
 
--- Seconds from contact until the ball-cam is back on the batter, with a reveal of `reveal`
--- seconds at the landing (default Reveal.SHORT). The server uses this to time the next pitch,
--- so it must match the client's camera.
+-- Seconds from contact until the ball-cam is back on the batter, with a hold of `reveal` seconds
+-- at the landing (default Reveal.EMPTY). The server uses this to time the next pitch, so it must
+-- match the client's camera.
 function Formulas.ballCamTime(distance: number, reveal: number?): number
-	return Formulas.slowedAirTime(distance) + (reveal or Tuning.Reveal.SHORT) + Formulas.returnTime(distance)
-end
-
-function Formulas.biomeNameAt(distance: number, world: number?): string
-	return Formulas.biomes(world)[Formulas.biomeIndexAt(distance, world)].displayName
-end
-
--- MASCOT CATCH -------------------------------------------------------------------------------
-
--- The next ball tier to buy: the first one in Config/Balls order the save doesn't own (balls
--- are bought in order), or nil when every tier is owned.
-function Formulas.nextBall(data: any): Balls.Ball?
-	for _, ball in Balls do
-		if not data.balls.owned[ball.id] then
-			return ball
-		end
-	end
-	return nil
-end
-
--- Each rarity's total chance (0..1) from catchOdds, for showing a ball's odds.
-function Formulas.rarityOdds(
-	world: number,
-	ballId: string,
-	biomeIndex: number,
-	distance: number,
-	luckMult: number?
-): { [string]: number }
-	local out = {}
-	for _, entry in Formulas.catchOdds(world, ballId, biomeIndex, distance, luckMult) do
-		out[entry.rarity] = (out[entry.rarity] or 0) + entry.chance
-	end
-	return out
-end
-
--- The best ball the save owns (the last one in Config/Balls order).
-function Formulas.bestBall(data: any): Balls.Ball
-	local best = Balls[1]
-	for _, ball in Balls do
-		if data.balls.owned[ball.id] then
-			best = ball
-		end
-	end
-	return best
-end
-
--- Luck at a landing distance, times any boost (`luckMult`, default 1).
-function Formulas.luck(distance: number, luckMult: number?): number
-	local l = Tuning.Catch.LUCK
-	local base = 1 + l.PER_DOUBLING * math.log(1 + math.max(distance, 0) / l.BASE_STUDS, 2)
-	return math.min(l.MAX_LUCK, base) * (luckMult or 1)
-end
-
-export type SpeciesOdds = {
-	species: string,
-	rarity: string,
-	chance: number, -- 0..1; all entries add up to 1
-}
-
--- Every species' chance of being caught at a landing. The server rolls from this list and every
--- odds screen shows it, so they can never disagree.
---   world, ballId: the player's world and best ball
---   biomeIndex: the biome the ball landed in; distance: where it landed (drives Luck)
---   luckMult: any luck boost (default 1)
--- Each rarity's weight is the ball's weight x luck ^ ((rank - 1) x LUCK_POWER), split evenly
--- between the species of that rarity in the biome. Rarities with no species there drop out.
-function Formulas.catchOdds(
-	world: number,
-	ballId: string,
-	biomeIndex: number,
-	distance: number,
-	luckMult: number?
-): { SpeciesOdds }
-	local ball = Balls[1]
-	for _, b in Balls do
-		if b.id == ballId then
-			ball = b
-		end
-	end
-	local biome = Formulas.biomes(world)[biomeIndex]
-	local worldMascots = Mascots.Worlds[math.clamp(world, 1, #Mascots.Worlds)]
-	local list = if biome then worldMascots[biome.id] else nil
-	if list == nil or #list == 0 then
-		return {}
-	end
-
-	local byRarity: { [string]: { string } } = {}
-	for _, species in list do
-		byRarity[species.rarity] = byRarity[species.rarity] or {}
-		table.insert(byRarity[species.rarity], species.id)
-	end
-
-	local luck = Formulas.luck(distance, luckMult)
-	local odds: { SpeciesOdds } = {}
-	local total = 0
-	for rank, rarity in Mascots.Rarities do
-		local ids = byRarity[rarity.id]
-		local weight = ball.weights[rarity.id] or 0
-		if ids and weight > 0 then
-			local rarityWeight = weight * luck ^ ((rank - 1) * Tuning.Catch.LUCK_POWER)
-			for _, id in ids do
-				local each = rarityWeight / #ids
-				table.insert(odds, { species = id, rarity = rarity.id, chance = each })
-				total += each
-			end
-		end
-	end
-	for _, entry in odds do
-		entry.chance /= total
-	end
-	return odds
-end
-
--- Picks a species from catchOdds using the server's Random.
-function Formulas.rollSpecies(odds: { SpeciesOdds }, rng: Random): string?
-	local roll = rng:NextNumber()
-	local sum = 0
-	for _, entry in odds do
-		sum += entry.chance
-		if roll < sum then
-			return entry.species
-		end
-	end
-	local last = odds[#odds]
-	return if last then last.species else nil -- float rounding at the very top
-end
-
--- Rolls one id from a list of { id, chance }; whatever chance is left goes to `default`.
-local function rollExtra(list: { any }, default: string, rng: Random): string
-	local roll = rng:NextNumber()
-	local sum = 0
-	for _, entry in list do
-		sum += entry.chance
-		if roll < sum then
-			return entry.id
-		end
-	end
-	return default
-end
-
-function Formulas.rollVariant(rng: Random): string
-	return rollExtra(Tuning.Catch.VARIANTS, "none", rng)
-end
-
-function Formulas.rollSize(rng: Random): string
-	return rollExtra(Tuning.Catch.SIZES, "normal", rng)
-end
-
-local function multiplierOf(list: { any }, id: string): number
-	for _, entry in list do
-		if entry.id == id then
-			return entry.multiplier
-		end
-	end
-	return 1
-end
-
--- Cash per second a Mascot earns while seated, before park upgrades and the stadium tier.
--- Its world counts (WORLD_CASH), not the world the player is in now.
--- `mascot` is a saved MascotEntry ({ species, variant, size, ... }); 0 for an unknown species.
-function Formulas.mascotCashPerSec(mascot: any): number
-	local species = Mascots.ById[mascot.species]
-	if species == nil then
-		return 0
-	end
-	local c = Tuning.Catch
-	local base = (c.RARITY_CASH[species.rarity] or 0)
-		* (c.BIOME_CASH[species.biomeIndex] or 1)
-		* (c.WORLD_CASH[species.world] or 1)
-	return base * multiplierOf(c.VARIANTS, mascot.variant) * multiplierOf(c.SIZES, mascot.size)
-end
-
--- Cash paid when a Mascot is sold (by tap, Auto-Sell or the On Deck rule): always this full value.
-function Formulas.mascotSellValue(mascot: any): number
-	return math.floor(Formulas.mascotCashPerSec(mascot) * Tuning.Catch.SELL_SECONDS)
-end
-
--- INCOME ------------------------------------------------------------------------------------
-
--- The park's Cash multiplier from its upgrades: 1 + each upgrade's level x its bonus per level.
-function Formulas.parkMultiplier(data: any): number
-	local multiplier = 1
-	for _, upgrade in Park.Upgrades do
-		local level = math.clamp(data.park[upgrade.id] or 0, 0, Park.MAX_LEVEL)
-		multiplier += level * upgrade.bonusPerLevel
-	end
-	return multiplier
-end
-
--- Cash for the next level of a park upgrade when it's at `level`, or nil at the max level.
-function Formulas.parkUpgradeCost(upgradeId: string, level: number): number?
-	local upgrade = Park.UpgradeById[upgradeId]
-	if upgrade == nil or level >= Park.MAX_LEVEL then
-		return nil
-	end
-	return math.floor(upgrade.baseCost * upgrade.costGrowth ^ level)
-end
-
--- Cash per second the player earns: seated Mascots only (hotbar and On Deck don't earn),
--- times the park upgrades and the stadium tier's Cash multiplier. The server pays this; the
--- client uses the same number to count the HUD up smoothly.
-function Formulas.cashRate(data: any): number
-	local seated = 0
-	for _, uid in data.seats do
-		local mascot = if uid then data.mascots[uid] else nil
-		if mascot then
-			seated += Formulas.mascotCashPerSec(mascot)
-		end
-	end
-	return seated * Formulas.parkMultiplier(data) * Formulas.stadiumTier(data).cashMultiplier
-end
-
--- Seconds of offline time that pay out: time since the save was last written, never negative
--- (a clock that went backwards pays nothing), capped at Tuning.Offline.CAP_SECONDS.
-function Formulas.offlineSeconds(lastOnline: number, now: number): number
-	if lastOnline <= 0 or now <= lastOnline then
-		return 0
-	end
-	return math.min(now - lastOnline, Tuning.Offline.CAP_SECONDS)
+	return Formulas.slowedAirTime(distance) + (reveal or Tuning.Reveal.EMPTY) + Formulas.returnTime(distance)
 end
 
 return Formulas

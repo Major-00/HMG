@@ -1,362 +1,262 @@
 --!strict
--- HudController: placeholder HUD (the UI pass comes later).
---   Top-left: Power, Cash (counting up smoothly between the server's payouts) and Cash/s.
---   Top-center: distance bar with one equal-width section per biome,
---   filled to the last hit. A short "+Power" popup per hit (bottom-right). There is no SWING
---   button: a tap anywhere on the game view swings (InputController).
--- Display only: every value comes from the server (StateController and HitResult).
---   HudController.Celebrate(hitId) -> "PERFECT!" (once per hit). Given on milestones, never for skill.
+-- HudController (Nov 10; the bold look, W16): the HUD (Design, UI rules).
+--   * Bottom left: Lob Power, Stardust and Cash, each a big icon and a big outlined number in
+--     its job's colour, no plate behind them (a coloured dot until the icon is uploaded).
+--     Numbers count up when they change; a "+N" drifts off Stardust and Cash when they grow.
+--   * Left side: Index and Shop. Right side: Creatures. Dark tiles with their picture and their
+--     name under it (the name alone until the art is in).
+--   * Settings is a gear in the top bar (SettingsController, Nov 13), not drawn here.
+--   * The buttons only say they were pressed (IndexPressed, ShopPressed, CreaturesPressed,
+--     SettingsPressed); the menus listen.
+--   * No Lob button, ever: tapping anywhere lobs.
+-- It also tells Ui when the screen is busy (a lob's flight or a scene), so toasts wait.
+-- Visual only: every number comes from the save.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Config = Shared:WaitForChild("Config")
-local Format = require(Shared:WaitForChild("Format"))
-local Formulas = require(Shared:WaitForChild("Formulas"))
-local Remotes = require(Shared:WaitForChild("Remotes"))
-local Tuning = require(Config:WaitForChild("Tuning"))
+local Assets = require(Shared:WaitForChild("Assets"))
+local Signal = require(Shared:WaitForChild("Signal"))
+local UiTheme = require(Shared:WaitForChild("UiTheme"))
 
-local BallController = require(script.Parent.BallController)
+local Modules = script.Parent.Parent:WaitForChild("Modules")
+local Cutscene = require(Modules:WaitForChild("Cutscene"))
+local Ui = require(Modules:WaitForChild("Ui"))
+
+local CameraController = require(script.Parent.CameraController)
 local StateController = require(script.Parent.StateController)
-local UILayout = require(script.Parent.Parent:WaitForChild("Modules"):WaitForChild("UILayout"))
+
+local player = Players.LocalPlayer
+
+local SIDE_BUTTON = 64
+local ROW = 40 -- a stat row's height
+local COUNT_TIME = 0.4
 
 local HudController = {}
 
-local powerLabel: TextLabel
-local cashLabel: TextLabel
-local rateLabel: TextLabel
-local barFill: Frame
--- Cash counts up smoothly between the server's once-a-second payouts: the last Cash the server
--- sent, when it arrived, and the earning rate (Formulas.cashRate, the same number the server pays).
-local cashBase = 0
-local cashBaseAt = 0
-local cashRate = 0
-local cashShown = 0 -- what the label shows; only goes down when Cash is spent
-local bestMarker: Frame
-local hitLabel: TextLabel
-local popup: TextLabel
-local judgement: TextLabel
+HudController.IndexPressed = Signal.new()
+HudController.ShopPressed = Signal.new()
+HudController.CreaturesPressed = Signal.new()
+HudController.SettingsPressed = Signal.new()
 
-local function label(props: { [string]: any }): TextLabel
-	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1
-	l.Font = Enum.Font.GothamBold
-	l.TextColor3 = Color3.new(1, 1, 1)
-	l.TextStrokeTransparency = 0.4
-	l.TextScaled = true
-	for key, value in props do
-		(l :: any)[key] = value
+type Stat = {
+	label: TextLabel,
+	shown: NumberValue, -- what the label shows right now (it counts up to the real value)
+	last: number?,
+	write: (number) -> string,
+	pop: ((number) -> string)?,
+	color: Color3,
+}
+
+local gui: ScreenGui
+local pill: Frame
+local stats: { [string]: Stat } = {}
+
+local function pop(stat: Stat, text: string)
+	local label = stat.label
+	-- just after the number, as a child of its label, so it sits right on any screen
+	local t = Ui.text(label, UiTheme.Font.Number, {
+		Position = UDim2.new(0, label.TextBounds.X + 10, 0, 0),
+		Size = UDim2.new(0, 120, 1, 0),
+		Text = text,
+		TextColor3 = stat.color,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, true)
+	local stroke = t:FindFirstChildOfClass("UIStroke") :: UIStroke
+	local info = TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(t, info, { Position = t.Position + UDim2.fromOffset(40, 0), TextTransparency = 1 }):Play()
+	TweenService:Create(stroke, info, { Transparency = 1 }):Play()
+	task.delay(0.95, t.Destroy, t)
+end
+
+local function set(key: string, value: number)
+	local stat = stats[key]
+	if stat.last ~= nil and value > stat.last and stat.pop then
+		pop(stat, stat.pop(value - stat.last))
 	end
-	return l
+	if stat.last == nil then
+		stat.shown.Value = value -- the first value just appears
+		stat.label.Text = stat.write(value) -- (a 0 changes nothing, so write it here)
+	else
+		TweenService:Create(stat.shown, TweenInfo.new(COUNT_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = value }):Play()
+	end
+	stat.last = value
 end
 
-local barNames: { TextLabel } = {}
-
--- The world the player is in (stadium tier N plays World N), World 1 before the first snapshot.
-local function currentWorld(): number
-	local data = StateController.Get()
-	return if data then Formulas.world(data) else 1
-end
-
--- 0..1 position on the bar. Each biome gets an equal share, so early biomes aren't squashed.
-local function barPosition(distance: number): number
-	local starts = Tuning.BiomeStarts
-	local count = #Formulas.biomes(currentWorld())
-	local index = Formulas.biomeIndexAt(distance, currentWorld())
-	local from = starts[index]
-	local to = starts[index + 1]
-	local within = if to
-		then (distance - from) / (to - from)
-		else math.min((distance - from) / math.max(from, 1), 1)
-	return math.clamp((index - 1 + within) / count, 0, 1)
-end
-
-local function build(): ScreenGui
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "Hud"
-	gui.ResetOnSpawn = false
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-
-	-- Stats
-	local stats = Instance.new("Frame")
-	stats.Name = "Stats"
-	stats.BackgroundColor3 = Color3.fromRGB(20, 24, 32)
-	stats.BackgroundTransparency = 0.35
-	stats.Position = UDim2.fromOffset(12, 12)
-	stats.Size = UDim2.fromOffset(190, 100)
-	Instance.new("UICorner").Parent = stats
-	stats.Parent = gui
-	powerLabel = label({
-		Name = "Power",
-		Text = "Power: ...",
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Position = UDim2.fromOffset(10, 6),
-		Size = UDim2.new(1, -20, 0, 30),
-		Parent = stats,
-	})
-	cashLabel = label({
-		Name = "Cash",
-		Text = "Cash: ...",
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Color3.fromRGB(255, 220, 90),
-		Position = UDim2.fromOffset(10, 40),
-		Size = UDim2.new(1, -20, 0, 30),
-		Parent = stats,
-	})
-	rateLabel = label({
-		Name = "CashRate",
+-- A stat row: its icon (or a dot in the job's colour) and a big outlined number in that colour.
+local function addStat(key: string, order: number, color: Color3, iconKey: string, prefix: string, popText: ((number) -> string)?)
+	local y = (order - 1) * ROW
+	if Assets.has(iconKey) then
+		Ui.icon(pill, Assets.id(iconKey), {
+			Name = key .. "Icon",
+			Position = UDim2.fromOffset(0, y + 1),
+			Size = UDim2.fromOffset(ROW + 2, ROW - 2),
+		})
+	else
+		local dot = Instance.new("Frame")
+		dot.Name = key .. "Dot"
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Position = UDim2.fromOffset((ROW + 2) / 2, y + ROW / 2)
+		dot.Size = UDim2.fromOffset(20, 20)
+		dot.BackgroundColor3 = color
+		dot.BorderSizePixel = 0
+		Ui.corner(dot, 10)
+		Ui.stroke(dot, UiTheme.Color.Ink, 2.5)
+		dot.Parent = pill
+	end
+	local label = Ui.text(pill, UiTheme.Font.Number, {
+		Name = key,
+		Position = UDim2.fromOffset(ROW + 10, y + 4),
+		Size = UDim2.new(0, 170, 0, ROW - 8),
 		Text = "",
+		TextColor3 = color,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Color3.fromRGB(255, 235, 160),
-		Position = UDim2.fromOffset(10, 72),
-		Size = UDim2.new(1, -20, 0, 20),
-		Parent = stats,
-	})
+	}, true)
+	local edge = label:FindFirstChildOfClass("UIStroke") :: UIStroke
+	edge.Thickness = 3
+	local function write(v: number): string
+		return prefix .. UiTheme.format(v)
+	end
+	local shown = Instance.new("NumberValue")
+	shown.Changed:Connect(function(v)
+		label.Text = write(v)
+	end)
+	stats[key] = { label = label, shown = shown, write = write, pop = popText, color = color }
+end
 
-	-- Distance bar
-	local bar = Instance.new("Frame")
-	bar.Name = "DistanceBar"
-	bar.AnchorPoint = Vector2.new(0.5, 0)
-	bar.Position = UDim2.new(0.5, 0, 0, 12)
-	bar.Size = UDim2.new(0.5, 0, 0, 22)
-	bar.BackgroundColor3 = Color3.fromRGB(20, 24, 32)
-	bar.BackgroundTransparency = 0.35
-	bar.Parent = gui
-	barFill = Instance.new("Frame")
-	barFill.Name = "Fill"
-	barFill.BorderSizePixel = 0
-	barFill.BackgroundColor3 = Color3.fromRGB(90, 200, 120)
-	barFill.Size = UDim2.fromScale(0, 1)
-	barFill.Parent = bar
-	bestMarker = Instance.new("Frame")
-	bestMarker.Name = "Best"
-	bestMarker.BorderSizePixel = 0
-	bestMarker.BackgroundColor3 = Color3.fromRGB(255, 220, 90)
-	bestMarker.AnchorPoint = Vector2.new(0.5, 0)
-	bestMarker.Size = UDim2.new(0, 3, 1, 0)
-	bestMarker.Visible = false
-	bestMarker.Parent = bar
-	local biomes = Formulas.biomes(1) -- names follow the world (refreshWorld); every world has as many biomes
-	for i, biome in biomes do
-		local x = (i - 1) / #biomes
-		local tick = Instance.new("Frame")
-		tick.Name = `Marker{i}`
-		tick.BorderSizePixel = 0
-		tick.BackgroundColor3 = Color3.new(1, 1, 1)
-		tick.Position = UDim2.fromScale(x, 0)
-		tick.Size = UDim2.new(0, 2, 1, 6)
-		tick.Parent = bar
-		barNames[i] = label({
-			Name = `Name{i}`,
-			Text = biome.displayName,
-			Font = Enum.Font.Gotham,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Position = UDim2.new(x, 4, 1, 4),
-			Size = UDim2.new(1 / #biomes, -6, 0, 14),
-			Parent = bar,
+-- A HUD button: a dark tile holding its picture (its name alone until the art is in). It grows
+-- a little under the pointer and presses in. `word` set: the name sits across its bottom edge.
+local function hudButton(name: string, assetKey: string, word: string, wordColor: Color3?, size: number, pressed: any): TextButton
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.Size = UDim2.fromOffset(size, size)
+	button.BackgroundColor3 = UiTheme.Color.Navy
+	button.AutoButtonColor = false
+	button.Text = ""
+	Ui.corner(button, if wordColor then 14 else size / 2)
+	Ui.stroke(button, UiTheme.Color.Ink, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local has = Assets.has(assetKey)
+	-- a faint light ring inside the dark outline, and a shadow under the tile (as in the mock-up)
+	local ring = Instance.new("Frame")
+	ring.Name = "Ring"
+	ring.BackgroundTransparency = 1
+	ring.Position = UDim2.fromOffset(2, 2)
+	ring.Size = UDim2.new(1, -4, 1, -4)
+	Ui.corner(ring, if wordColor then 12 else size / 2)
+	local ringLine = Instance.new("UIStroke")
+	ringLine.Color = Color3.new(1, 1, 1)
+	ringLine.Transparency = 0.8
+	ringLine.Thickness = 1.5
+	ringLine.Parent = ring
+	ring.Parent = button
+	local image: ImageLabel? = nil
+	if has then
+		image = Ui.icon(button, Assets.id(assetKey), {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, if wordColor then 0.43 else 0.5),
+			Size = if wordColor then UDim2.fromScale(0.94, 0.94) else UDim2.fromScale(0.78, 0.78),
 		})
 	end
-	hitLabel = label({
-		Name = "LastHit",
-		Text = "Tap to swing!",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 56),
-		Size = UDim2.new(0.5, 0, 0, 20),
-		Parent = gui,
-	})
-
-	popup = label({
-		Name = "Popup",
-		Text = "",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -24, 1, -24 - UILayout.BOTTOM_BAR),
-		Size = UDim2.fromOffset(200, 28),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextTransparency = 1,
-		TextStrokeTransparency = 1,
-		Parent = gui,
-	})
-
-	judgement = label({
-		Name = "Judgement",
-		Text = "",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.62),
-		Size = UDim2.new(0.5, 0, 0, 48),
-		Font = Enum.Font.GothamBlack,
-		TextTransparency = 1,
-		TextStrokeTransparency = 1,
-		Parent = gui,
-	})
-
-	return gui
-end
-
-local function refresh()
-	local data = StateController.Get()
-	if data == nil then
-		return
+	if wordColor then
+		-- the name: across the bottom edge under the picture, or in the middle while there is none
+		Ui.text(button, UiTheme.Font.Title, {
+			Name = "Word",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, if has then 0.98 else 0.5),
+			Size = UDim2.new(1.5, 0, 0, 17),
+			Text = word,
+			TextColor3 = wordColor,
+		}, true)
+	elseif not has then
+		Ui.text(button, UiTheme.Font.Title, {
+			Position = UDim2.fromScale(0.14, 0.14),
+			Size = UDim2.fromScale(0.72, 0.72),
+			Text = word,
+		})
 	end
-	powerLabel.Text = `Power: {Format.number(data.power)}`
-	if data.lifetime.bestDistance > 0 then
-		bestMarker.Visible = true
-		bestMarker.Position = UDim2.fromScale(barPosition(data.lifetime.bestDistance), 0)
-	end
-end
-
--- A new Cash value from the server.
-local function refreshCash()
-	local data = StateController.Get()
-	if data == nil then
-		return
-	end
-	if data.cash < cashBase then
-		cashShown = 0 -- Cash really went down (a purchase): let the display drop with it
-	end
-	cashBase = data.cash
-	cashBaseAt = os.clock()
-end
-
--- The earning rate changes when seats, Mascots or the stadium tier change.
-local function refreshRate()
-	local data = StateController.Get()
-	if data == nil then
-		return
-	end
-	cashRate = Formulas.cashRate(data)
-	rateLabel.Text = if cashRate > 0 then `+${Format.number(cashRate)}/s` else "Seat Mascots to earn"
-end
-
--- Every frame: the last server Cash plus what's been earned since, for at most a little over
--- one payout (so a late or stopped update never runs the number away). Never counts backwards
--- when a payout arrives a little late; it only drops for a real spend.
-local function tickCash()
-	local since = math.min(os.clock() - cashBaseAt, Tuning.Income.PAY_EVERY * 1.5)
-	cashShown = math.max(cashShown, cashBase + cashRate * since)
-	cashLabel.Text = `Cash: ${Format.number(cashShown)}`
-end
-
-local popupTween: Tween? = nil
-local judgementTween: Tween? = nil
-local lastCelebrated: number? = nil
-
--- "PERFECT!" for a given moment (a record milestone or a new biome). Once per hit.
-function HudController.Celebrate(hitId: number)
-	if lastCelebrated == hitId then
-		return
-	end
-	lastCelebrated = hitId
-	judgement.Text = "PERFECT!"
-	judgement.TextColor3 = Color3.fromRGB(255, 215, 70)
-	judgement.TextTransparency = 0
-	judgement.TextStrokeTransparency = 0.3
-	if judgementTween then
-		judgementTween:Cancel()
-	end
-	judgementTween = TweenService:Create(
-		judgement,
-		TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-		{ TextTransparency = 1, TextStrokeTransparency = 1 }
-	);
-	(judgementTween :: Tween):Play()
-end
-
-local function showHit(result: any)
-	barFill.Size = UDim2.fromScale(barPosition(result.distance), 1)
-	hitLabel.Text = `Last hit: {Format.number(result.distance)} studs - {Formulas.biomeNameAt(
-		result.distance,
-		currentWorld()
-	)}`
-
-	popup.Text = `+{Format.number(result.powerGained)} Power`
-	popup.TextTransparency = 0
-	popup.TextStrokeTransparency = 0.4
-	if popupTween then
-		popupTween:Cancel()
-	end
-	popupTween = TweenService:Create(
-		popup,
-		TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-		{ TextTransparency = 1, TextStrokeTransparency = 1 }
-	);
-	(popupTween :: Tween):Play()
-end
-
--- The bar's biome names for the current world.
-local function refreshWorld()
-	for i, biome in Formulas.biomes(currentWorld()) do
-		if barNames[i] then
-			barNames[i].Text = biome.displayName
+	local scale = Instance.new("UIScale")
+	scale.Parent = button
+	-- under the pointer the tile springs up and its picture tips and grows; pressed, it dips
+	local press = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local spring = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	local function lift(on: boolean)
+		TweenService:Create(scale, if on then spring else press, { Scale = if on then 1 + math.min(0.1, 8 / size) else 1 }):Play()
+		button.BackgroundColor3 = if on then UiTheme.Color.Row else UiTheme.Color.Navy
+		if image then
+			TweenService:Create(image, if on then spring else press, { Rotation = if on then -7 else 0 }):Play()
 		end
 	end
+	button.MouseEnter:Connect(function()
+		lift(true)
+	end)
+	button.MouseButton1Down:Connect(function()
+		TweenService:Create(scale, press, { Scale = 0.92 }):Play()
+	end)
+	button.MouseButton1Up:Connect(function()
+		lift(true)
+	end)
+	button.MouseLeave:Connect(function()
+		lift(false)
+	end)
+	button.Activated:Connect(function()
+		pressed:Fire()
+	end)
+	return button
 end
 
-function HudController.Init()
-	local gui = build()
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+local function sideButton(name: string, assetKey: string, word: string, wordColor: Color3, position: UDim2, anchor: Vector2, pressed: any)
+	local button = hudButton(name, assetKey, word, wordColor, SIDE_BUTTON, pressed)
+	button.AnchorPoint = anchor
+	button.Position = position
+	button.Parent = gui
+	Ui.drop(button, 14, 4)
 end
+
+-- (Settings moved to the top bar as a native button, Nov 13: SettingsController.)
+
+function HudController.Init() end
 
 function HudController.Start()
-	local function refreshAll()
-		refresh()
-		refreshCash()
-		refreshRate()
-		refreshWorld()
-	end
-	StateController.Ready:Connect(refreshAll)
-	StateController.Changed:Connect(function(key: string)
-		if key == "power" or key == "lifetime" then
-			refresh()
-		elseif key == "cash" then
-			refreshCash()
-		elseif key == "seats" or key == "mascots" or key == "stadiumTier" or key == "park" then
-			refreshRate()
-		end
-		if key == "stadiumTier" then
-			refreshWorld()
-		end
+	gui = Instance.new("ScreenGui")
+	gui.Name = "Hud"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 20
+
+	pill = Instance.new("Frame")
+	pill.Name = "Stats"
+	pill.BackgroundTransparency = 1
+	pill.AnchorPoint = Vector2.new(0, 1)
+	pill.Position = UDim2.new(0, 14, 1, -12)
+	pill.Size = UDim2.fromOffset(230, ROW * 3)
+	pill.Parent = gui
+	addStat("power", 1, UiTheme.Color.Power, "Ui.Icon.Power2", "", nil)
+	addStat("stardust", 2, UiTheme.Color.Stardust, "Ui.Icon.Stardust2", "", function(gain)
+		return `+{UiTheme.format(gain)}`
 	end)
-	refreshAll()
-	RunService.RenderStepped:Connect(tickCash)
-	-- Show each hit's numbers at bat-on-ball, not when the server's result arrives (with Fungo
-	-- that's usually during the toss, before the ball leaves the bat).
-	local waiting: { [number]: { result: any, at: number } } = {} -- results whose ball hasn't launched yet
-	local launched: { [number]: number } = {} -- launched balls whose result hasn't come yet
-	local function prune(now: number)
-		for id, at in launched do
-			if now - at > 15 then
-				launched[id] = nil
-			end
-		end
-		for id, entry in waiting do
-			if now - entry.at > 15 then
-				waiting[id] = nil
-			end
-		end
-	end
-	Remotes.Event("HitResult").OnClientEvent:Connect(function(result: any)
-		if type(result) ~= "table" or type(result.hitId) ~= "number" then
-			return
-		end
-		if launched[result.hitId] then
-			launched[result.hitId] = nil
-			showHit(result)
-		else
-			waiting[result.hitId] = { result = result, at = os.clock() }
-		end
+	addStat("cash", 3, UiTheme.Color.Cash, "Ui.Icon.Cash2", "$", function(gain)
+		return `+${UiTheme.format(gain)}`
 	end)
-	BallController.Launched:Connect(function(hitId: number)
-		local now = os.clock()
-		prune(now)
-		local entry = waiting[hitId]
-		if entry then
-			waiting[hitId] = nil
-			showHit(entry.result)
-		else
-			launched[hitId] = now
+
+	local gap = SIDE_BUTTON / 2 + 12
+	sideButton("IndexButton", "Ui.Button.Index3", "Index", Color3.fromRGB(143, 224, 255), UDim2.new(0, 14, 0.42, -gap), Vector2.new(0, 0.5), HudController.IndexPressed)
+	sideButton("ShopButton", "Ui.Button.Shop3", "Shop", Color3.fromRGB(255, 224, 99), UDim2.new(0, 14, 0.42, gap), Vector2.new(0, 0.5), HudController.ShopPressed)
+	sideButton("CreaturesButton", "Ui.Button.Creatures3", "Creatures", UiTheme.Color.Text, UDim2.new(1, -18, 0.42, -gap), Vector2.new(1, 0.5), HudController.CreaturesPressed)
+
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	Ui.Quiet = function()
+		return CameraController.IsActive() or Cutscene.Active()
+	end
+
+	local data = StateController.WaitForData()
+	for key in stats do
+		set(key, (data :: any)[key])
+	end
+	StateController.Changed:Connect(function(key, value)
+		if stats[key] and type(value) == "number" then
+			set(key, value)
 		end
 	end)
 end

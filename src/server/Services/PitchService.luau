@@ -134,7 +134,8 @@ end
 -- QueueNext sets the real time.
 local function backupDelay(player: Player, state: State): number
 	local lead = if state.pitcher.mode == "toss" then state.pitcher.travelTime(player) else 0
-	return Formulas.ballCamTime(math.huge, Tuning.Reveal.FULL) + lead
+	local longest = { rank = 6, full = true, orbId = 0 }
+	return Formulas.ballCamTime(math.huge, Formulas.revealTime(longest) + Formulas.receiveTime(longest)) + lead
 end
 
 -- Returns the hit's id if `id` may hit now, ending this cycle. Otherwise nil (repeat taps in a

@@ -4,16 +4,20 @@
 -- version-`old` save into version old + 1. New keys with simple defaults don't need a
 -- step; the Template fills them in.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Creatures = require(ReplicatedStorage.Shared.Config.Creatures)
+
 local Migrations = {}
 
-Migrations.CURRENT_VERSION = 3
+Migrations.CURRENT_VERSION = 5
 
 -- Steps[n] upgrades a version-n save to version n + 1, editing it in place.
 local Steps: { [number]: (data: any) -> () } = {
-	-- v1 -> v2: the HomeRun Mascots economy. There were no live players, only test saves,
-	-- so v1 saves are wiped and the Template refills them on load. ProfileStore's Reconcile
-	-- only adds missing keys and never removes old ones (wins, pets, rebirths ...), so the
-	-- wipe has to be explicit. Run bumps the version after this step.
+	-- v1 -> v2 (history): this project started as another game, HomeRun Mascots, and v2 was
+	-- that game's save. There were no live players, only test saves, so v1 saves are wiped and
+	-- the Template refills them on load. ProfileStore's Reconcile only adds missing keys and
+	-- never removes old ones, so the wipe has to be explicit. Run bumps the version after this
+	-- step.
 	[1] = function(data)
 		table.clear(data)
 		data.version = 1
@@ -24,6 +28,57 @@ local Steps: { [number]: (data: any) -> () } = {
 		if data.pitcher == "pitching_machine" then
 			data.pitcher = "fungo"
 		end
+	end,
+	-- v3 -> v4: Lob an Orb! keeps only the hit: the old game's Cash, bats, balls, park, Mascots,
+	-- Index, stadium tiers and their settings are removed. Reconcile never removes keys, so
+	-- they go here. Only test saves exist.
+	[3] = function(data)
+		local oldKeys = {
+			"cash",
+			"bats",
+			"balls",
+			"park",
+			"mascots",
+			"nextMascotUid",
+			"seats",
+			"hotbar",
+			"onDeck",
+			"autoSell",
+			"index",
+			"stadiumTier",
+		}
+		for _, key in oldKeys do
+			data[key] = nil
+		end
+		if type(data.settings) == "table" then
+			data.settings.tipsSeen = nil
+			data.settings.indexSeen = nil
+		end
+		if type(data.lifetime) == "table" then
+			data.lifetime.cashEarned = nil
+			data.lifetime.mascotsCaught = nil
+		end
+		data.highestBiome = 1 -- the biomes changed
+	end,
+	-- v4 -> v5 (Nov 10): the roster. Until now a creature was only a rarity; each one becomes a
+	-- creature of that rarity (spread evenly by its id, so the same save always gets the same
+	-- ones), and the Index starts with everything the save holds. The upgrade tiers, Stardust
+	-- and the Mythic pity are new keys the Template fills in.
+	[4] = function(data)
+		local index = {}
+		if type(data.creatures) == "table" then
+			for _, creature in data.creatures do
+				if type(creature) == "table" and creature.species == nil then
+					local pool = Creatures.catchable(if type(creature.rank) == "number" then creature.rank else 1)
+					local id = if type(creature.id) == "number" then creature.id else 0
+					creature.species = pool[id % #pool + 1].id
+				end
+				if type(creature) == "table" and type(creature.species) == "string" then
+					index[creature.species] = (index[creature.species] or 0) + 1
+				end
+			end
+		end
+		data.index = index
 	end,
 }
 

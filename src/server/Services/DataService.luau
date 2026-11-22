@@ -21,7 +21,11 @@ local Tuning = require(Shared.Config.Tuning)
 local Types = require(Shared.Types)
 
 -- Studio uses its own DataStore so test saves never mix with live player saves.
-local STORE_NAME = if RunService:IsStudio() then "PlayerData_Studio" else "PlayerData"
+-- Game-wide resets: each one is a new store name, so every player starts fresh and the old
+-- stores are kept untouched (switching a name back undoes it). "_v2": Nov 6, Power also from the
+-- home's training machine. "_v3": Nov 6, bench levels with caps. "_v4": Nov 6, training by XP and
+-- levels (after Throw Food For Animals).
+local STORE_NAME = if RunService:IsStudio() then "PlayerData_Studio_v4" else "PlayerData_v4"
 
 local KICK_MESSAGES = {
 	LoadFailed = "We couldn't load your save, so we stopped you from playing on a blank one. "
@@ -41,7 +45,33 @@ DataService.Changed = Signal.new()
 local store: any
 local profiles: { [Player]: any } = {}
 
+-- Studio only: the build loop's play tests run on throwaway saves, so the developer's own Studio
+-- save is never touched. While Workspace has the attribute LoopTestSave = "<name>@<os.time() it
+-- expires>", every save in that play test is the separate save "<name>" (a new name is a
+-- brand-new player). The expiry means a forgotten attribute can't strand anyone on a test save.
+local function testSave(): string?
+	if not RunService:IsStudio() then
+		return nil
+	end
+	local flag = workspace:GetAttribute("LoopTestSave")
+	if type(flag) ~= "string" then
+		return nil
+	end
+	local name, expires = flag:match("^([%w_]+)@(%d+)$")
+	if name and (tonumber(expires) or 0) > os.time() then
+		return name
+	end
+	return nil
+end
+
+-- The throwaway test save's name while a build-loop play test is running (Studio only), else nil.
+DataService.TestSave = testSave
+
 local function profileKey(player: Player): string
+	local test = testSave()
+	if test then
+		return `Test_{test}_{player.UserId}`
+	end
 	return `Player_{player.UserId}`
 end
 
@@ -89,8 +119,8 @@ local function loadPlayer(player: Player)
 		data.firstJoin = profile.FirstSessionTime
 	end
 	data.lastJoin = os.time()
-	-- Stamp every save (autosaves and the final save on leave) with the time, so offline
-	-- earnings count from the last moment this save was known to be current. Bookkeeping only:
+	-- Stamp every save (autosaves and the final save on leave) with the time, so it always
+	-- shows the last moment this save was known to be current. Bookkeeping only:
 	-- nothing on the client shows it, so it doesn't go through Update.
 	profile.OnSave:Connect(function()
 		profile.Data.lastOnline = os.time()

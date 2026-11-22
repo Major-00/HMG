@@ -4,9 +4,10 @@
 -- load, swing, follow-through), the ball leaves the glove hand on its "Release" marker and comes
 -- down onto the bat, which it follows as the batter moves; "Contact" plays the crack, sparks and
 -- camera punch and starts the hit-stop, and the ball leaves the bat Fungo.CONTACT_AT after the
--- tap. It starts inside the hitting zone (shared/HitZone: from the bat, or the zone's nearest
--- point if the batter is outside it) and flies straight down +Z from the batter's X
--- (BallController.Launch). Every toss is a hit, with or without a lane.
+-- tap. Taps throw only from the launch pad (the hitting zone, shared/HitZone, plus a forgiving
+-- World.PAD_MARGIN); anywhere else a hint says to walk there. The ball starts at the bat, kept
+-- inside the zone, and flies straight down +Z from the batter's X (BallController.Launch).
+-- Every toss is a hit, with or without a lane.
 -- A white swoosh trail follows the bat from the "SwooshOn" to the "SwooshOff" marker, with a
 -- whoosh. Local only (others see the swing animation, not the trail).
 --   FungoController.Toss() -> true if this tap tossed (or will, see below); false if a toss is
@@ -20,6 +21,10 @@
 -- shockwave. Visual and audio only: the result and the cycle time are the same at every tier.
 -- If the camera came back before the server's minimum gap (a skipped reveal), a tap is held
 -- until then rather than dropped, so it still hits.
+-- The bat (Nov 7) rides on the back off the pad. Stepping onto the pad plays the draw
+-- (SwingAnimator.Draw) and moves the bat to the hand at its "Grab" marker; stepping off plays the
+-- stow. Done here for this player at once; the server makes the same move for everyone else
+-- (BatService). A tap during the draw is held until the bat is in the hand.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,11 +33,16 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BatBack = require(Shared:WaitForChild("BatBack"))
+local BatPose = require(Shared:WaitForChild("BatPose"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local HitZone = require(Shared:WaitForChild("HitZone"))
+local Assets = require(Shared:WaitForChild("Assets"))
+local RingZone = require(Shared:WaitForChild("RingZone"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Signal = require(Shared:WaitForChild("Signal"))
 local Tuning = require(Shared:WaitForChild("Config"):WaitForChild("Tuning"))
+local UiTheme = require(Shared:WaitForChild("UiTheme"))
 
 local Controllers = script.Parent
 local BallController = require(Controllers.BallController)
@@ -43,9 +53,13 @@ local BatSwing = require(Modules:WaitForChild("BatSwing"))
 local SwingAnimator = require(Modules:WaitForChild("SwingAnimator"))
 local SwingData = require(Modules:WaitForChild("SwingData"))
 
-local CRACK_SOUND = "rbxasset://sounds/snap.wav" -- built into the Roblox client
-local BOOM_SOUND = "rbxasset://sounds/bass.wav" -- under the shockwave tiers
-local WHOOSH_SOUND = "rbxasset://sounds/swordslash.wav" -- the swing, at SwooshOn (built in)
+-- The game's own sounds once uploaded (shared/Assets), else ones built into the Roblox client.
+local function own(key: string, builtIn: string): string
+	return if Assets.has(key) then Assets.id(key) else builtIn
+end
+local CRACK_SOUND = own("Sfx.Lob.Contact", "rbxasset://sounds/snap.wav")
+local BOOM_SOUND = own("Sfx.Lob.Boom", "rbxasset://sounds/bass.wav") -- under the shockwave tiers
+local WHOOSH_SOUND = own("Sfx.Lob.Whoosh", "rbxasset://sounds/swordslash.wav") -- the swing, at SwooshOn
 local TURN_TIME = 0.08 -- seconds to turn to face the field at the tap
 local BALL_SIZE = 0.9
 local FIELD = Vector3.zAxis -- lanes fire down +Z
@@ -76,6 +90,10 @@ local held = false -- a tap is waiting for nextReadyAt
 local lastId = 0 -- toss ids go up by one; the server refuses any it has seen
 local turnId = 0 -- the latest facing turn; an older one never restores AutoRotate
 local swooshId = 0 -- the latest swoosh; an older one's backup never turns it off
+local batWant = false -- the bat should be out (on the pad, not seated)
+local batOut = false -- it's in the hand (on this client)
+local batMove = 0 -- the latest draw or stow; an older one's callback does nothing
+local drawReadyAt = 0 -- os.clock() the bat will be in the hand (a tap waits for it)
 
 local function settings(): any
 	local data = StateController.Get()
@@ -142,6 +160,26 @@ local function playImpact(tier: any, strike: Vector3)
 			:Play()
 	end
 
+	if tier.punch > 0 and not options.lowGraphics then
+		-- Screen shake at contact, harder the bigger the swing: a short tremble of the camera
+		-- that settles in a moment. Looks only.
+		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			local amp = 0.06 * tier.punch
+			local t0 = os.clock()
+			local shaking: RBXScriptConnection
+			shaking = RunService.RenderStepped:Connect(function()
+				local a = (os.clock() - t0) / 0.2
+				if a >= 1 or humanoid.Parent == nil then
+					shaking:Disconnect()
+					humanoid.CameraOffset = Vector3.zero
+					return
+				end
+				local left = (1 - a) * amp
+				humanoid.CameraOffset = Vector3.new((math.random() - 0.5) * left, (math.random() - 0.5) * left, 0)
+			end)
+		end
+	end
 	if tier.punch > 0 then
 		local camera = workspace.CurrentCamera
 		camera.FieldOfView = baseFov - tier.punch
@@ -203,14 +241,128 @@ local function playToss(
 	end)
 end
 
--- Where a hit's ball starts: the bat's point inside the hitting zone (or behind it, between its
--- sides), else the zone's nearest point. Every tap hits from somewhere in the zone.
+-- Where a hit's ball starts: the bat's point, kept inside the hitting zone (the batter may stand
+-- on its forgiving border, World.PAD_MARGIN).
 local function ballStart(point: Vector3): Vector3
-	local back = Tuning.World.HIT_ZONE.back
-	if HitZone.contains(point) or (point.Z < back and math.abs(point.X) <= HitZone.halfWidth()) then
-		return point
-	end
 	return HitZone.clamp(point)
+end
+
+-- Throwing is only from the launch pad: the batter stands in the zone or on its border.
+local function onPad(): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root == nil then
+		return false
+	end
+	return HitZone.onPad((root :: BasePart).Position)
+end
+
+-- On a home's Lob Ring stand the bat is out too (the training swings, LobRingController), but a
+-- tap there never lobs.
+local function onRingStand(): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return root ~= nil and RingZone.onAnyStand((root :: BasePart).Position)
+end
+
+-- Moves this player's bat between the back and the hand on this client (the same weld the
+-- server sets for everyone else, BatService).
+local function placeBat(out: boolean)
+	local character = player.Character
+	local bat = character and character:FindFirstChild("Bat")
+	local grip = bat and bat:FindFirstChild("BatGrip")
+	if character == nil or grip == nil or not grip:IsA("Motor6D") then
+		return
+	end
+	if out then
+		local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
+		if hand and hand:IsA("BasePart") then
+			grip.Part0 = hand
+			grip.C0 = BatPose.grip(BatPose.READY, hand.Name == "Right Arm")
+		end
+	else
+		local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+		if torso and torso:IsA("BasePart") then
+			grip.Part0 = torso
+			grip.C0 = BatBack.C0
+		end
+	end
+	batOut = out
+	SwingAnimator.SetBatOut(out)
+end
+
+-- The launcher (slot 1 of Roblox's hotbar, Nov 13) is held: the bat is drawn; put away, it goes
+-- back on the back. HandController equips it by itself on the pad and on a Lob Ring stand.
+local function holdingLauncher(): boolean
+	local character = player.Character
+	local tool = character and character:FindFirstChildOfClass("Tool")
+	return tool ~= nil and tool:GetAttribute("Kind") == "launcher"
+end
+
+-- Draw while the launcher is held, stow otherwise: checked each frame (a few comparisons), acted
+-- on only when it changes. A swing in progress finishes before the stow.
+local function updateBat()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local want = humanoid ~= nil and humanoid.SeatPart == nil and humanoid.Health > 0 and holdingLauncher()
+	if want == batWant or (not want and os.clock() < busyUntil) then
+		return
+	end
+	batWant = want
+	batMove += 1
+	local mine = batMove
+	local function done()
+		if batMove == mine then
+			placeBat(want)
+		end
+	end
+	if want then
+		drawReadyAt = os.clock() + BatBack.DRAW_GRAB + 0.02
+		if not SwingAnimator.Draw(done) then
+			drawReadyAt = 0
+			done()
+		end
+	elseif not SwingAnimator.Stow(done) then
+		done()
+	end
+end
+
+-- "Walk to the launch pad", shown for a moment when a tap comes from anywhere else.
+local hint: TextLabel? = nil
+local hintId = 0
+local function showPadHint()
+	if hint == nil then
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "PadHint"
+		gui.ResetOnSpawn = false
+		gui.DisplayOrder = 30
+		local label = Instance.new("TextLabel")
+		label.AnchorPoint = Vector2.new(0.5, 1)
+		label.Position = UDim2.fromScale(0.5, 0.82)
+		label.Size = UDim2.fromScale(0.5, 0.06)
+		label.BackgroundTransparency = 1
+		label.FontFace = UiTheme.Font.Tip
+		label.TextScaled = true
+		label.TextColor3 = Color3.new(1, 1, 1)
+		label.Text = "Walk to the LAUNCH pad to lob!"
+		label.Visible = false
+		local stroke = Instance.new("UIStroke")
+		stroke.Thickness = 3
+		stroke.Color = Color3.fromRGB(176, 110, 24)
+		stroke.Parent = label
+		label.Parent = gui
+		gui.Parent = player:WaitForChild("PlayerGui")
+		hint = label
+	end
+	local label = hint :: TextLabel
+	hintId += 1
+	local mine = hintId
+	label.Visible = true
+	task.delay(1.6, function()
+		if hintId == mine then
+			label.Visible = false
+		end
+	end)
 end
 
 -- The swoosh: a white trail between the bat's TrailBase and TrailTip (WorldService), made once
@@ -389,7 +541,14 @@ local function startToss(): boolean
 		impact()
 		SwingAnimator.ContactDone()
 		local strike = ballStart(onBat())
-		BallController.Launch(hitId, strike, HitZone.lineOrigin(strike.X), { trailWidth = tier.trailWidth })
+		-- The base trail grows with Lob Power, for free: longer, wider and brighter by its size
+		-- (each tenfold step adds the same amount), on top of the swing tier's own width.
+		local grown = math.log10(1 + math.max(data.power, 0))
+		BallController.Launch(hitId, strike, HitZone.lineOrigin(strike.X), {
+			trailWidth = tier.trailWidth * (1 + 0.12 * grown),
+			trailLife = math.min(Tuning.Flight.TRAIL_LIFETIME * (1 + 0.6 * grown), 0.9),
+			trailGlow = math.min(0.18 * grown, 1),
+		})
 		FungoController.Contact:Fire(hitId, tierIndex)
 	end
 
@@ -452,12 +611,36 @@ function FungoController.Toss(): boolean
 	if now < busyUntil then
 		return false -- one toss per cycle
 	end
-	if now < nextReadyAt then
-		-- The camera is back but the server's minimum gap isn't over (a skipped reveal): hold
-		-- this tap until then so it still hits. Only one tap is held.
+	if not onPad() then
+		if not onRingStand() then
+			showPadHint() -- no hint at the Lob Rings: you're training, not lobbing
+		end
+		return false
+	end
+	if not holdingLauncher() then
+		-- on the pad with an orb or a creature in hand: the tap takes the launcher back out,
+		-- and the lob follows once it's drawn (the held tap below)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local backpack = player:FindFirstChildOfClass("Backpack")
+		if humanoid and backpack then
+			for _, tool in backpack:GetChildren() do
+				if tool:IsA("Tool") and tool:GetAttribute("Kind") == "launcher" then
+					humanoid:EquipTool(tool)
+					break
+				end
+			end
+		end
+		drawReadyAt = os.clock() + BatBack.DRAW_GRAB + 0.1
+	end
+	local readyAt = math.max(nextReadyAt, if batOut then 0 else drawReadyAt)
+	if now < readyAt then
+		-- The camera is back but the server's minimum gap isn't over (a skipped reveal), or the
+		-- bat is still coming off the back: hold this tap until then so it still hits. Only one
+		-- tap is held.
 		if not held then
 			held = true
-			task.delay(nextReadyAt - now, function()
+			task.delay(readyAt - now, function()
 				held = false
 				if not CameraController.IsActive() and os.clock() >= busyUntil then
 					startToss()
@@ -523,8 +706,11 @@ end
 function FungoController.Start()
 	baseFov = workspace.CurrentCamera.FieldOfView
 	SwingAnimator.Start(CameraController.IsActive)
+	RunService.Heartbeat:Connect(updateBat)
 	player.CharacterAdded:Connect(function(character)
 		turnId += 1 -- a fresh Humanoid already has AutoRotate on
+		batWant, batOut = false, false -- a new character's bat starts on its back
+		batMove += 1
 		task.spawn(setupTrail, character)
 	end)
 	if player.Character then

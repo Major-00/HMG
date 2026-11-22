@@ -1,88 +1,120 @@
 --!strict
--- BatService: buying and equipping bats with Cash. Bats are bought in order (Config/Bats);
--- buying one equips it, and any owned bat can be equipped again. The equipped bat multiplies
--- the Power each hit gives (Formulas.multiplier). Cash only: no Robux path to a bat.
---   BuyBat(batId)   (RemoteFunction) -> { ok, err? }: the next bat, and affordable
---   EquipBat(batId) (RemoteFunction) -> { ok, err? }: a bat you own
+-- BatService (Nov 7): where each batter's bat is. It rides on the back, diagonal over the right
+-- shoulder (shared/BatBack.C0), and is in the right hand while the launcher is held: slot 1 of
+-- Roblox's hotbar (Nov 13, ToolService; the client equips it by itself on the launch pad and a
+-- Lob Ring stand, HandController). The server owns the bat's Motor6D (BatGrip, made by WorldService), so every
+-- player sees the same thing:
+--   * stepping onto the pad: after BatBack.DRAW_GRAB (the hand reaches the handle in the
+--     FungoDraw animation the batter's client plays) the bat moves to the hand;
+--   * stepping off: after BatBack.STOW_RELEASE the bat goes back on the back;
+--   * on a home's Lob Ring stand (shared/RingZone): in the hand too, for the training swings.
+-- The batter's own client makes the same move at the animation's marker without waiting for
+-- this, so it never lags for them (FungoController). Checked ZONE_CHECK times a second; no
+-- per-frame work. The attribute BatOut on the character says where the server has put it.
+--   BatService.Stow(character) / BatService.Draw(character): put the bat there now.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage.Shared
-local Bats = require(Shared.Config.Bats)
-local Remotes = require(Shared.Remotes)
-
-local DataService = require(script.Parent.DataService)
-local RateLimit = require(script.Parent.Parent.Util.RateLimit)
+local BatBack = require(Shared.BatBack)
+local BatPose = require(Shared.BatPose)
 
 local BatService = {}
 
-local limit = RateLimit.new(5)
+local ZONE_CHECK = 0.1
 
-type Result = { ok: boolean, err: string? }
+type State = { out: boolean, want: boolean, at: number }
+local states: { [Model]: State } = {}
 
--- The next bat to buy: the first in order you don't own.
-local function nextBat(data: any): Bats.Bat?
-	for _, bat in Bats.List do
-		if not data.bats.owned[bat.id] then
-			return bat
+local function grip(character: Model): Motor6D?
+	local bat = character:FindFirstChild("Bat")
+	local m = bat and bat:FindFirstChild("BatGrip")
+	return if m and m:IsA("Motor6D") then m else nil
+end
+
+local function put(character: Model, out: boolean)
+	local m = grip(character)
+	if m == nil then
+		return
+	end
+	if out then
+		local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
+		if hand and hand:IsA("BasePart") then
+			m.Part0 = hand
+			m.C0 = BatPose.grip(BatPose.READY, hand.Name == "Right Arm")
+		end
+	else
+		local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+		if torso and torso:IsA("BasePart") then
+			m.Part0 = torso
+			m.C0 = BatBack.C0
 		end
 	end
-	return nil
+	character:SetAttribute("BatOut", out)
+	local s = states[character]
+	if s then
+		s.out = out
+	end
 end
 
-function BatService.Buy(player: Player, batId: string): Result
-	local data = DataService.Get(player)
-	if data == nil then
-		return { ok = false, err = "not loaded" }
-	end
-	local bat = nextBat(data)
-	if bat == nil or bat.id ~= batId then
-		return { ok = false, err = "not next" }
-	end
-	if data.cash < bat.price then
-		return { ok = false, err = "not enough cash" }
-	end
-	DataService.Update(player, "cash", function(cash)
-		return cash - bat.price
-	end)
-	DataService.Update(player, "bats", function(bats)
-		bats.owned[bat.id] = true
-		bats.equipped = bat.id
-		return bats
-	end)
-	return { ok = true }
+function BatService.Draw(character: Model)
+	put(character, true)
 end
 
-function BatService.Equip(player: Player, batId: string): Result
-	local data = DataService.Get(player)
-	if data == nil then
-		return { ok = false, err = "not loaded" }
-	end
-	if not data.bats.owned[batId] or Bats.ById[batId] == nil then
-		return { ok = false, err = "not owned" }
-	end
-	DataService.Update(player, "bats", function(bats)
-		bats.equipped = batId
-		return bats
-	end)
-	return { ok = true }
+function BatService.Stow(character: Model)
+	put(character, false)
 end
 
-local function handle(name: string, fn: (Player, string) -> Result)
-	Remotes.Function(name).OnServerInvoke = function(player: Player, batId: unknown): Result
-		if not limit:Allow(player) then
-			return { ok = false, err = "too fast" }
+-- WorldService calls this once the bat is made.
+function BatService.Track(character: Model)
+	states[character] = { out = false, want = false, at = 0 }
+	put(character, false)
+	character.AncestryChanged:Connect(function(_, parent)
+		if parent == nil then
+			states[character] = nil
 		end
-		if type(batId) ~= "string" or #batId > 40 then
-			return { ok = false, err = "bad args" }
+	end)
+end
+
+local nextCheck = 0
+local function step()
+	local now = os.clock()
+	if now < nextCheck then
+		return
+	end
+	nextCheck = now + ZONE_CHECK
+	for character, s in states do
+		local root = character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if root and root:IsA("BasePart") and humanoid then
+			local tool = character:FindFirstChildOfClass("Tool")
+			local want = humanoid.SeatPart == nil
+				and humanoid.Health > 0
+				and tool ~= nil
+				and tool:GetAttribute("Kind") == "launcher"
+			if want ~= s.want then
+				s.want = want
+				-- the moment the hand meets the handle in the draw or stow
+				s.at = now + (if want then BatBack.DRAW_GRAB else BatBack.STOW_RELEASE)
+			end
+			if s.want ~= s.out and now >= s.at then
+				put(character, s.want)
+			end
 		end
-		return fn(player, batId)
 	end
 end
+
+function BatService.Init() end
 
 function BatService.Start()
-	handle("BuyBat", BatService.Buy)
-	handle("EquipBat", BatService.Equip)
+	RunService.Heartbeat:Connect(step)
+	Players.PlayerRemoving:Connect(function(player)
+		if player.Character then
+			states[player.Character] = nil
+		end
+	end)
 end
 
 return BatService
